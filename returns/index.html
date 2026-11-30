@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مرتجعات أبو سمرة - مدقق</title>
+<link rel="icon" href="../icon.png">
+<meta name="theme-color" content="#D9480F">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root { --main: #D9480F; --main-2: #B23A0A; --navy: #0B3D6E; --soft: #FFF1EA; --red: #E0393E; --green: #22A04B;
+    --bg: #F6F7FB; --card: #fff; --text: #17212E; --muted: #6B7785; --line: #E3E8F0; --shadow: 0 4px 18px rgba(11,61,110,.07); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; background: var(--bg); color: var(--text); font-size: 15px; }
+  button { font-family: inherit; font-size: 15px; cursor: pointer; border: 0; border-radius: 12px; padding: 9px 16px; font-weight: 700; }
+  button:disabled { opacity: .5; cursor: default; }
+  input, select { font-family: inherit; font-size: 15px; padding: 9px 12px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; }
+  .btn { background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; }
+  .btn.green { background: linear-gradient(135deg, #2BB45A, #1A8A3E); }
+  .btn.soft { background: var(--soft); color: var(--main-2); }
+  .btn.ghost { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
+  .hidden { display: none !important; }
+  #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .login-card { width: 100%; max-width: 400px; background: #fff; padding: 30px 26px; border-radius: 24px; box-shadow: 0 20px 50px rgba(11,61,110,.12); }
+  .login-card img { display: block; width: 220px; max-width: 70%; margin: 0 auto 6px; }
+  .login-card h2 { margin: 6px 0 16px; text-align: center; color: var(--navy); }
+  .login-card input { width: 100%; margin-bottom: 12px; }
+  .login-card button { width: 100%; padding: 13px; font-size: 17px; }
+  .err { color: var(--red); margin: 10px 0; text-align: center; font-weight: 600; }
+  header { background: #fff; box-shadow: var(--shadow); position: sticky; top: 0; z-index: 5; }
+  .hbar { display: flex; align-items: center; gap: 14px; padding: 8px 18px; flex-wrap: wrap; }
+  .hbar img { height: 44px; }
+  .hbar .title { font-weight: 800; color: var(--navy); font-size: 18px; border-inline-start: 2px solid var(--line); padding-inline-start: 14px; }
+  .hbar .sp { flex: 1; }
+  main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; background: #fff; padding: 14px; border-radius: 18px; box-shadow: var(--shadow); }
+  .filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin: 14px 0; }
+  .stat { background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat .v { font-size: 26px; font-weight: 800; }
+  .stat .l { color: var(--muted); font-size: 13px; font-weight: 600; }
+  .tbl { width: 100%; border-collapse: separate; border-spacing: 0; background: #fff; border-radius: 18px; overflow: hidden; box-shadow: var(--shadow); }
+  .tbl th { background: #FAFBFD; color: var(--muted); font-size: 13px; text-align: right; padding: 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .tbl td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .tbl tr.row:hover td { background: #FFFAF6; cursor: pointer; }
+  .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .chip { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  .c-bad { background: #FFE6E6; color: #B42318; } .c-ok { background: #E3F6E8; color: #18794E; } .c-wait { background: #EEF1F6; color: #475467; } .c-warn { background: #FFF4DB; color: #9A6700; }
+  .empty { text-align: center; color: var(--muted); padding: 40px; background: #fff; border-radius: 18px; }
+  #modal { position: fixed; inset: 0; background: rgba(11,30,50,.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; }
+  .mbox { background: #fff; border-radius: 22px; width: 100%; max-width: 820px; max-height: 92vh; overflow: auto; padding: 20px; }
+  .mhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mhead h3 { margin: 0; color: var(--navy); }
+  .tot { display: flex; justify-content: space-between; padding: 4px 0; }
+  .tot.big { font-size: 20px; font-weight: 800; border-top: 2px solid var(--line); margin-top: 6px; padding-top: 8px; }
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--navy); color: #fff; padding: 12px 20px; border-radius: 14px; z-index: 30; font-weight: 700; }
+  #printArea { display: none; }
+  @media print {
+    body > *:not(#printArea) { display: none !important; }
+    #printArea { display: block !important; padding: 8mm; font-size: 11pt; }
+    #printArea table { width: 100%; border-collapse: collapse; }
+    #printArea th, #printArea td { border: 1px solid #999; padding: 4px 6px; text-align: right; }
+  }
+  @media (max-width: 800px) { .hide-sm { display: none; } }
+</style>
+</head>
+<body>
+
+<section id="login">
+  <div class="login-card">
+    <img src="../logo_wide.png" alt="مدقق">
+    <h2>مرتجعات أبو سمرة</h2>
+    <input id="lEmail" placeholder="الاسم أو الإيميل" autocomplete="username">
+    <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
+    <button class="btn" id="lBtn" onclick="login()">دخول</button>
+    <div class="err" id="lErr"></div>
+  </div>
+</section>
+
+<section id="app" class="hidden">
+  <header>
+    <div class="hbar">
+      <img src="../logo_wide.png" alt="مدقق">
+      <span class="title">↩️ مرتجعات أبو سمرة</span>
+      <span class="sp"></span>
+      <span id="me" style="color:var(--muted);font-weight:600"></span>
+      <button class="btn ghost" onclick="logout()">خروج</button>
+    </div>
+  </header>
+  <main>
+    <div class="filters">
+      <label>من<input type="date" id="fFrom"></label>
+      <label>لحد<input type="date" id="fTo"></label>
+      <label>الفرع<select id="fStore"><option value="">كل الفروع</option></select></label>
+      <label>النوع<select id="fType"><option value="">الكل</option><option>تالف</option><option>سليم</option></select></label>
+      <label>حالة المخزن<select id="fWh"><option value="">الكل</option><option value="wait">مستني المخزن</option><option value="ok">المخزن أكد</option></select></label>
+      <button class="btn" onclick="load()">عرض</button>
+      <button class="btn green" onclick="exportXlsx()">⬇️ نزّل إكسل</button>
+      <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="list"></div>
+  </main>
+</section>
+
+<div id="modal" class="hidden" onclick="if (event.target === this) closeModal()"><div class="mbox" id="mbox"></div></div>
+<div id="toast" class="hidden"></div>
+<div id="printArea"></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbxUjxuVtROKO7MrxHtmBfzOxsjgwgfvWMVodCHxUdxuFszmgTyWMQFavjt82iJ8U0s/exec';
+const $ = id => document.getElementById(id);
+let token = '', me = '', all = [], shown = [];
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function num(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function dt(s) { if (!s) return ''; const d = new Date(s); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', year: '2-digit' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); }
+function day(d) { const z = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+function msg(e) { const m = (e && e.message) ? e.message : String(e); return /Failed to fetch|NetworkError|Load failed|network/i.test(m) ? 'النت فصل أو السيرفر ما ردّش - حاول تاني' : m; }
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.remove('hidden'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 3800); }
+
+async function api(action, data) {
+  let res;
+  try { res = await fetch(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, data || {})) }); }
+  catch (e) { throw new Error('النت فصل أو السيرفر ما ردّش - حاول تاني'); }
+  const j = await res.json();
+  if (!j.ok) {
+    if ((j.error || '').indexOf('انتهت الجلسة') !== -1) { toast(j.error); setTimeout(logout, 1500); }
+    if (j.error === 'action غير معروف' || j.error === 'مفتاح غلط') throw new Error('المرتجعات لسه مش شغالة على السيرفر - كلّم الدعم');
+    throw new Error(j.error || 'حصلت مشكلة');
+  }
+  return j;
+}
+
+async function login() {
+  $('lErr').textContent = '';
+  $('lBtn').disabled = true;
+  try {
+    const j = await api('retDLogin', { email: $('lEmail').value.trim(), password: $('lPass').value });
+    token = j.token; me = j.name;
+    try { localStorage.setItem('retd', JSON.stringify({ token, me })); } catch (e) {}
+    start();
+  } catch (e) { $('lErr').textContent = msg(e); }
+  $('lBtn').disabled = false;
+}
+$('lPass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+function logout() { try { localStorage.removeItem('retd'); } catch (e) {} token = ''; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+
+function start() {
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  $('me').textContent = me;
+  const now = new Date(), from = new Date(now.getTime() - 6 * 864e5);
+  if (!$('fFrom').value) $('fFrom').value = day(from);
+  if (!$('fTo').value) $('fTo').value = day(now);
+  load();
+}
+
+async function load() {
+  $('list').innerHTML = '<div class="empty">بيحمّل…</div>';
+  try {
+    const j = await api('retDList', { from: $('fFrom').value, to: $('fTo').value });
+    all = j.list || [];
+    const stores = [...new Set(all.map(r => r.store))].sort();
+    const cur = $('fStore').value;
+    $('fStore').innerHTML = '<option value="">كل الفروع</option>' + stores.map(s => '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
+    render();
+  } catch (e) { $('list').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+['fStore', 'fType', 'fWh'].forEach(id => $(id).addEventListener('change', render));
+
+function render() {
+  const st = $('fStore').value, ty = $('fType').value, wh = $('fWh').value;
+  shown = all.filter(r => (!st || r.store === st) && (!ty || r.type === ty) && (!wh || (wh === 'ok') === (r.wh === 'المخزن أكد')));
+  const sum = f => shown.reduce((a, r) => a + Number(r[f] || 0), 0);
+  const wait = shown.filter(r => r.wh !== 'المخزن أكد').length;
+  $('stats').innerHTML = [
+    ['عدد المرتجعات', shown.length],
+    ['مستني المخزن يأكد', wait],
+    ['تالف', money(shown.filter(r => r.type === 'تالف').reduce((a, r) => a + r.total, 0)) + ' ج'],
+    ['سليم', money(shown.filter(r => r.type === 'سليم').reduce((a, r) => a + r.total, 0)) + ' ج'],
+    ['نسبة المخزن', money(sum('rateVal')) + ' ج'],
+    ['الإجمالي', money(sum('total')) + ' ج']
+  ].map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
+  if (!shown.length) { $('list').innerHTML = '<div class="empty">مفيش مرتجعات في الفترة دي</div>'; return; }
+  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th></th></tr></thead><tbody>' +
+    shown.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' +
+      '<td class="num"><b>' + r.no + '</b></td><td>' + esc(r.store) + '</td>' +
+      '<td><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span></td>' +
+      '<td class="num">' + dt(r.at) + '</td><td class="hide-sm">' + esc(r.by) + '</td>' +
+      '<td class="num">' + r.items + '</td><td class="num hide-sm">' + num(r.qty) + '</td>' +
+      '<td class="num hide-sm">' + money(r.sub) + '</td><td class="num hide-sm">' + money(r.rateVal) + '</td>' +
+      '<td class="num"><b>' + money(r.total) + '</b></td>' +
+      '<td>' + (r.prints ? '<span class="chip c-ok">اتطبع ' + r.prints + '</span>' : '<span class="chip c-warn">لسه</span>') + '</td>' +
+      '<td>' + (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ أكد</span>' : '<span class="chip c-wait">مستني</span>') + '</td>' +
+      '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
+      '</tr>').join('') + '</tbody></table>';
+}
+
+let cur = null, curLines = [];
+async function openRet(id) {
+  const r = all.find(x => x.id === id); if (!r) return;
+  cur = r; curLines = [];
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML = '<div class="empty">بيحمّل الأصناف…</div>';
+  try { const j = await api('retDLines', { id }); cur = j.ret; curLines = j.lines || []; drawModal(); }
+  catch (e) { $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+function drawModal() {
+  const r = cur;
+  $('mbox').innerHTML =
+    '<div class="mhead"><h3>مرتجع رقم ' + r.no + ' · ' + esc(r.store) + '</h3><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span>' +
+    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ المخزن أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + '</div>' +
+    '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
+    '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
+    curLines.map(l => '<tr><td class="num">' + l.n + '</td><td>' + esc(l.name) + '</td><td class="num">' + esc(l.barcode) + '</td><td class="num">' + num(l.qty) + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.total) + '</td></tr>').join('') +
+    '</tbody></table>' +
+    '<div style="max-width:360px;margin:12px 0 0 auto">' +
+    '<div class="tot"><span>المجموع (' + r.items + ' صنف · ' + num(r.qty) + ' قطعة)</span><b class="num">' + money(r.sub) + '</b></div>' +
+    '<div class="tot"><span>+ نسبة المخزن ' + num(r.rate) + '%</span><b class="num">' + money(r.rateVal) + '</b></div>' +
+    '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
+    (r.wh === 'المخزن أكد' ? '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
+    '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+function closeModal() { $('modal').classList.add('hidden'); cur = null; }
+
+async function confirmRet(id, undo) {
+  const r = all.find(x => x.id === id);
+  if (!undo && !confirm('تأكيد إن المخزن استلم مرتجع رقم ' + (r ? r.no : '') + ' (' + (r ? r.store : '') + ')؟')) return;
+  try {
+    const j = await api('retDConfirm', { id, undo: !!undo });
+    const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
+    if (cur && cur.id === id) { cur = j.ret; drawModal(); }
+    render();
+    toast(undo ? 'رجع «مستني المخزن»' : 'اتأكد ✓');
+  } catch (e) { toast(msg(e)); }
+}
+
+// ---------- إكسل ----------
+const HEAD = r => ({ 'رقم المرتجع': r.no, 'الفرع': r.store, 'النوع': r.type, 'التاريخ': dt(r.at), 'عمله': r.by, 'عدد الأصناف': r.items, 'عدد القطع': r.qty,
+  'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt) });
+function sheet(rows) { const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; return ws; }
+async function exportXlsx() {
+  if (!shown.length) return toast('مفيش مرتجعات تنزل');
+  toast('بيجهّز الملف…');
+  try {
+    const j = await api('retDList', { from: $('fFrom').value, to: $('fTo').value, withLines: true });
+    const ids = new Set(shown.map(r => r.id));
+    const list = (j.list || []).filter(r => ids.has(r.id));
+    const wb = XLSX.utils.book_new();
+    wb.Workbook = { Views: [{ RTL: true }] };
+    XLSX.utils.book_append_sheet(wb, sheet(list.map(HEAD)), 'المرتجعات');
+    const lines = [];
+    list.forEach(r => (r.lines || []).forEach(l => lines.push({ 'رقم المرتجع': r.no, 'الفرع': r.store, 'النوع': r.type, 'التاريخ': dt(r.at), 'م': l.n, 'الكود': l.code, 'اسم الصنف': l.name, 'الباركود': l.barcode, 'الكمية': l.qty, 'سعر الشراء': l.price, 'الإجمالي': l.total })));
+    XLSX.utils.book_append_sheet(wb, sheet(lines), 'الأصناف');
+    XLSX.writeFile(wb, 'مرتجعات أبو سمرة ' + $('fFrom').value + ' - ' + $('fTo').value + '.xlsx');
+  } catch (e) { toast(msg(e)); }
+}
+function exportOne() {
+  const r = cur; if (!r) return;
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, sheet(curLines.map(l => ({ 'م': l.n, 'الكود': l.code, 'اسم الصنف': l.name, 'الباركود': l.barcode, 'الكمية': l.qty, 'سعر الشراء': l.price, 'الإجمالي': l.total }))
+    .concat([{}, { 'اسم الصنف': 'المجموع', 'الإجمالي': r.sub }, { 'اسم الصنف': 'نسبة المخزن ' + r.rate + '%', 'الإجمالي': r.rateVal }, { 'اسم الصنف': 'الإجمالي', 'الإجمالي': r.total }])), 'مرتجع ' + r.no);
+  XLSX.writeFile(wb, 'مرتجع ' + r.no + ' - ' + r.store + '.xlsx');
+}
+
+// ---------- طباعة (فيها لوجو مدقق) ----------
+function doPrint(html) {
+  $('printArea').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="../logo_wide.png" style="height:50px"><b style="font-size:16pt">مرتجعات أبو سمرة</b></div>' + html;
+  setTimeout(() => window.print(), 300);
+}
+function printOne() {
+  const r = cur; if (!r) return;
+  doPrint('<h3>مرتجع رقم ' + r.no + ' · ' + esc(r.store) + ' · ' + esc(r.type) + '</h3><div>اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + '</div><br>' +
+    '<table><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
+    curLines.map(l => '<tr><td>' + l.n + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.barcode) + '</td><td>' + num(l.qty) + '</td><td>' + money(l.price) + '</td><td>' + money(l.total) + '</td></tr>').join('') +
+    '</tbody></table><br><div>المجموع: <b>' + money(r.sub) + '</b> · نسبة المخزن ' + num(r.rate) + '%: <b>' + money(r.rateVal) + '</b> · الإجمالي: <b>' + money(r.total) + ' ج</b></div>' +
+    '<br><br><div>توقيع المخزن: ....................</div>');
+}
+function printList() {
+  if (!shown.length) return toast('مفيش مرتجعات تتطبع');
+  doPrint('<div>من ' + esc($('fFrom').value) + ' لحد ' + esc($('fTo').value) + '</div><br><table><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th>أصناف</th><th>المجموع</th><th>النسبة</th><th>الإجمالي</th><th>المخزن</th></tr></thead><tbody>' +
+    shown.map(r => '<tr><td>' + r.no + '</td><td>' + esc(r.store) + '</td><td>' + esc(r.type) + '</td><td>' + dt(r.at) + '</td><td>' + r.items + '</td><td>' + money(r.sub) + '</td><td>' + money(r.rateVal) + '</td><td>' + money(r.total) + '</td><td>' + esc(r.wh) + '</td></tr>').join('') +
+    '</tbody></table><br><div>الإجمالي: <b>' + money(shown.reduce((a, r) => a + r.total, 0)) + ' ج</b></div>');
+}
+
+// دخول محفوظ
+try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; start(); } } catch (e) {}
+</script>
+</body>
+</html>
