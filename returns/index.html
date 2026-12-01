@@ -216,23 +216,47 @@ function posCell(r) {
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
 }
 let pushing = false;
-async function pushRet(id, force) {
+// نافذة تأكيد الرفع (فيها اختيار «تالف»)
+function askPush(r) {
+  return new Promise(res => {
+    const box = document.createElement('div');
+    box.id = 'pushAsk';
+    box.style.cssText = 'position:fixed;inset:0;background:rgba(11,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40';
+    box.innerHTML = '<div class="mbox" style="max-width:460px">' +
+      '<h3 style="margin:0 0 10px;color:var(--navy)">⬆️ رفع مرتجع رقم ' + r.no + ' على نسخة المخزن</h3>' +
+      '<div style="line-height:1.9">الفرع: <b>' + esc(r.store) + '</b> · النوع: <b>' + esc(r.type) + '</b><br>' + r.items + ' صنف · ' + money(r.sub) +
+      ' ج + نسبة الفرع (البرنامج بيحسبها) · <b>آجل</b></div>' +
+      '<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0;padding:10px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer">' +
+      '<input type="checkbox" id="pushTainted" style="margin-top:6px;width:18px;height:18px">' +
+      '<span><b>علّم الأصناف «تالف» في البرنامج</b><br><span style="color:var(--muted);font-size:13px">التالف ما بيرجعش لمخزون المخزن، والبرنامج مش بيبعته للفرع كمرتجع مشتريات</span></span></label>' +
+      '<div style="color:var(--muted);font-size:13px;margin-bottom:12px">من غير «تالف»: البرنامج بيبعت المرتجع للفرع كـ«مرتجع مشتريات» لوحده.</div>' +
+      '<div style="display:flex;gap:10px"><button class="btn" id="pushYes">ارفع</button><button class="btn ghost" id="pushNo">رجوع</button></div></div>';
+    document.body.appendChild(box);
+    const done = v => { box.remove(); res(v); };
+    box.querySelector('#pushYes').onclick = () => done({ tainted: box.querySelector('#pushTainted').checked });
+    box.querySelector('#pushNo').onclick = () => done(null);
+    box.onclick = e => { if (e.target === box) done(null); };
+  });
+}
+async function pushRet(id, force, tainted) {
   if (pushing) return;
   const r = all.find(x => x.id === id); if (!r) return;
-  if (!force && !confirm('ترفع مرتجع رقم ' + r.no + ' (' + r.store + ' - ' + r.type + ') على نسخة المخزن؟\n\n' +
-      r.items + ' صنف • ' + money(r.sub) + ' ج + نسبة الفرع (البرنامج بيحسبها) • آجل\n' +
-      'البرنامج هيبعته للفرع كـ«مرتجع مشتريات» لوحده.')) return;
+  if (!force) {
+    const a = await askPush(r);
+    if (!a) return;
+    tainted = a.tainted;
+  }
   pushing = true;
   toast('بيرفع مرتجع رقم ' + r.no + ' على نسخة المخزن…');
   try {
-    const j = await api('retDPush', { id, force: !!force });
+    const j = await api('retDPush', { id, force: !!force, tainted: !!tainted });
     const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
     render();
     alert('✅ اترفع على نسخة المخزن - فاتورة مرتجع رقم ' + j.posId + (j.branch ? '\n' + j.branch : ''));
   } catch (e) {
     const m = msg(e);
-    if (!force && /الرد ما رجعش/.test(m) && confirm(m + '\n\nاتأكدت إنه مش موجود في نسخة المخزن وعايز ترفعه دلوقتي؟')) { pushing = false; return pushRet(id, true); }
+    if (!force && /الرد ما رجعش/.test(m) && confirm(m + '\n\nاتأكدت إنه مش موجود في نسخة المخزن وعايز ترفعه دلوقتي؟')) { pushing = false; return pushRet(id, true, tainted); }
     alert('❌ ' + m);
     load();
   } finally { pushing = false; }
