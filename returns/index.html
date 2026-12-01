@@ -203,7 +203,7 @@ function render() {
     ['الإجمالي', money(sum('total')) + ' ج']
   ].map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
   if (!shown.length) { $('list').innerHTML = '<div class="empty">مفيش مرتجعات في الفترة دي</div>'; return; }
-  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th></th></tr></thead><tbody>' +
+  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th>مرتجع الفرع</th><th></th></tr></thead><tbody>' +
     shown.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' +
       '<td class="num"><b>' + r.no + '</b></td><td>' + esc(r.store) + '</td>' +
       '<td><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span></td>' +
@@ -214,6 +214,7 @@ function render() {
       '<td>' + (r.prints ? '<span class="chip c-ok">اتطبع ' + r.prints + '</span>' : '<span class="chip c-warn">لسه</span>') + '</td>' +
       '<td>' + (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ أكد</span>' : '<span class="chip c-wait">مستني</span>') + '</td>' +
       '<td onclick="event.stopPropagation()">' + posCell(r) + '</td>' +
+      '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
       '</tr>').join('') + '</tbody></table>';
 }
@@ -226,6 +227,24 @@ function posCell(r) {
   if (r.posId === 'جاري الرفع') return '<button class="btn soft" onclick="pushRet(\'' + esc(r.id) + '\')">⚠️ راجع وارفع</button>';
   if (r.wh !== 'المخزن أكد') return '<button class="btn" disabled title="أكّد المرتجع الأول" style="opacity:.35;cursor:not-allowed;filter:grayscale(1)">🔒 ارفع</button>';
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
+}
+// رقم «فاتورة مرتجع الشراء» اللي اتعملت في برنامج الفرع
+function brCell(r) {
+  if (r.brNo) return '<span class="chip c-ok" title="فاتورة مرتجع شراء في برنامج الفرع">#' + esc(r.brNo) + '</span>';
+  if (!posDone(r)) return '<span style="color:var(--muted)">—</span>';
+  if (brBusy === r.id) return '<span class="pp" style="min-width:0;padding:4px 8px"><img src="../icon.png" alt="مدقق" style="width:22px;height:22px"><span style="font-size:12px;font-weight:700;color:var(--main-2)">بيدوّر…</span></span>';
+  return '<button class="btn soft" style="padding:6px 10px;font-size:13px" title="' + esc(r.posBranch || '') + '" onclick="getBrNo(\'' + esc(r.id) + '\')">🔄 هات الرقم</button>';
+}
+let brBusy = '';
+async function getBrNo(id) {
+  if (brBusy) return;
+  brBusy = id; render();
+  try {
+    const j = await api('retDBranchNo', { id });
+    const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
+    toast('رقم مرتجع الفرع: ' + j.ret.brNo);
+  } catch (e) { alert('❌ ' + msg(e)); }
+  finally { brBusy = ''; render(); }
 }
 let pushing = false;
 // مؤشر الرفع: لوجو مدقق بينوّر ويطفي + خط بيتملّى (السيرفر بيرد مرة واحدة في الآخر، فالخط ماشي على الوقت المعتاد)
@@ -291,7 +310,7 @@ async function pushRet(id, force) {
     const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
     render();
-    alert('✅ اترفع على نسخة المخزن - فاتورة مرتجع رقم ' + j.posId + (j.branch ? '\n' + j.branch : ''));
+    alert('✅ اترفع على نسخة المخزن - فاتورة مرتجع رقم ' + j.posId + (j.branch ? '\n' + j.branch : '') + (j.brNo ? '\nرقم مرتجع المشتريات في الفرع: ' + j.brNo : ''));
   } catch (e) {
     const m = msg(e);
     await ppEnd(false, '✗ ما اترفعش');
@@ -327,7 +346,7 @@ function drawModal() {
     '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
     (r.wh === 'المخزن أكد' ? (r.posId ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
-    (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
+    (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + (r.brNo ? ' · مرتجع الفرع #' + esc(r.brNo) : '') + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
       : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
     '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
@@ -350,7 +369,7 @@ async function confirmRet(id, undo) {
 // ---------- إكسل ----------
 const HEAD = r => ({ 'رقم المرتجع': r.no, 'الفرع': r.store, 'النوع': r.type, 'التاريخ': dt(r.at), 'عمله': r.by, 'عدد الأصناف': r.items, 'عدد القطع': r.qty,
   'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt),
-  'فاتورة نسخة المخزن': posDone(r) ? r.posId : '', 'رفعها': r.posBy, 'وقت الرفع': dt(r.posAt), 'الفرع (مرتجع مشتريات)': r.posBranch });
+  'فاتورة نسخة المخزن': posDone(r) ? r.posId : '', 'رفعها': r.posBy, 'وقت الرفع': dt(r.posAt), 'الفرع (مرتجع مشتريات)': r.posBranch, 'رقم مرتجع الفرع': r.brNo || '' });
 function sheet(rows) { const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; return ws; }
 async function exportXlsx() {
   if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
