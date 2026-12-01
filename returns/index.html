@@ -174,7 +174,6 @@
       <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة على أصناف المخزن المعتمدة. «ولا قطعة» = الصنف ما حصلش عليه أي بيع في الفترة. نوع التقرير والفترة بيأثّروا على كل الفروع. «ملف واحد» = تاب لكل فرع · «مضغوط» = ملف إكسل لكل فرع.</div>
       <div id="sgProgress" class="hidden" style="margin:12px 0"></div>
       <div id="sgBranches"><div class="empty">بيحمّل الفروع…</div></div>
-      <div id="sgView" style="margin-top:14px"></div>
     </div>
   </main>
 </section>
@@ -409,7 +408,7 @@ function drawModal() {
     '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
     '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
 }
-function closeModal() { $('modal').classList.add('hidden'); cur = null; }
+function closeModal() { if (typeof sgLoadingStop === 'function') sgLoadingStop(); $('modal').classList.add('hidden'); cur = null; }
 
 async function confirmRet(id, undo) {
   const r = all.find(x => x.id === id);
@@ -681,7 +680,7 @@ function sgPeriodChange() {
 function stagPeriodReset() {
   for (const k in stagCache) delete stagCache[k];
   stagRows = null; stagMeta = null;
-  $('sgView').innerHTML = '';
+  if (!$('modal').classList.contains('hidden')) closeModal();
   stagBranches.forEach((s, i) => { const el = $('sgc' + i); if (el) el.innerHTML = '<span style="color:var(--muted)">—</span>'; });
 }
 function sgTypeChange() {
@@ -694,7 +693,7 @@ function sgReflow() {
     const c = stagCache[s], el = $('sgc' + i);
     if (c && el) el.innerHTML = sgFilterRows(c.rows, c.meta).length;
   });
-  if (stagRows) sgRenderView();
+  if (stagRows && !$('modal').classList.contains('hidden')) sgRenderModal();
 }
 function sgRange() {
   const p = $('sgPeriod').value;
@@ -726,35 +725,58 @@ async function pullBranch(store) {
   return d;
 }
 
+// شريط التحميل (لوجو مدقق بينوّر + خط بيتملّى) جوه الـ pop up
+let sgLoadTimer = null;
+function sgLoadingModal(store) {
+  $('modal').classList.remove('hidden');
+  const t0 = Date.now();
+  const draw = () => {
+    const sec = (Date.now() - t0) / 1000, pct = 92 * (1 - Math.exp(-sec / 6));
+    $('mbox').innerHTML = '<div style="padding:10px 6px"><h3 style="margin:0 0 16px;color:var(--navy)">📉 ' + esc(store) + '</h3>' +
+      '<div class="pp" style="min-width:0"><img src="../icon.png" alt="مدقق"><div class="ppb">' +
+      '<div class="ppt">بيدخل المحل… بيسحب المبيعات… بيقارن بأصناف المخزن…</div>' +
+      '<div class="ppl"><div class="ppf" style="width:' + pct.toFixed(1) + '%"></div></div></div></div></div>';
+  };
+  draw();
+  sgLoadTimer = setInterval(draw, 300);
+}
+function sgLoadingStop() { if (sgLoadTimer) { clearInterval(sgLoadTimer); sgLoadTimer = null; } }
+
 async function viewBranch(i) {
   if (stagBusy) return;
   const store = stagBranches[i];
   stagBusy = true;
-  $('sgView').innerHTML = '<div class="empty">بيسحب تقرير ' + esc(store) + '… (ممكن ياخد لحظة)</div>';
+  sgLoadingModal(store);
   try {
     const d = await pullBranch(store);
     stagRows = d.rows; stagMeta = d.meta;
     const el = $('sgc' + i); if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
-    sgRenderView();
-    $('sgView').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  } catch (e) { $('sgView').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+    sgLoadingStop();
+    sgRenderModal();
+  } catch (e) {
+    sgLoadingStop();
+    $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div><div style="text-align:center;margin-top:10px"><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+  }
   stagBusy = false;
 }
 
-function sgRenderView() {
+// عرض تقرير الفرع في الـ pop up (بيتفتح على عينه من قايمة الفروع)
+function sgRenderModal() {
   if (!stagRows) return;
   const rows = sgFilterRows(stagRows, stagMeta), ty = $('sgType').value;
   const showStock = ty !== 'never' && stagMeta.hasStock;
   const stockVal = rows.reduce((a, r) => a + (r.stock || 0) * (r.cost || 0), 0);
   const stats = [['أصناف المخزن المعتمدة', stagMeta.approved], ['طالع في التقرير', rows.length]];
   if (showStock) stats.push(['قيمة الرصيد الراكد', money(stockVal) + ' ج']);
-  let h = '<div class="dcard"><div class="dhead"><b>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</b>' +
-    '<span style="color:var(--muted)">الفترة: ' + esc(stagMeta.from) + ' ← ' + esc(stagMeta.to) + '</span>' +
+  $('modal').classList.remove('hidden');
+  let h = '<div class="mhead"><h3>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</h3>' +
+    '<span class="chip c-wait">' + esc(stagMeta.from) + ' ← ' + esc(stagMeta.to) + '</span>' +
     '<span style="flex:1"></span>' +
     '<button class="btn green" onclick="stagXlsxCur()">⬇️ إكسل</button> ' +
-    '<button class="btn soft" onclick="stagPrintCur()">🖨️ PDF</button></div>' +
+    '<button class="btn soft" onclick="stagPrintCur()">🖨️ PDF</button> ' +
+    '<button class="btn ghost" onclick="closeModal()">قفل</button></div>' +
     '<div class="stats">' + stats.map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
-  if (!rows.length) { $('sgView').innerHTML = h + '<div class="empty">👌 مفيش أصناف في التقرير ده</div></div>'; return; }
+  if (!rows.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف في التقرير ده</div>'; return; }
   const head = '<tr><th>م</th><th>اسم الصنف</th><th>الباركود</th>' +
     (showStock ? '<th>الرصيد</th>' : '') + (ty !== 'never' ? '<th>المباع</th>' : '') +
     (showStock ? '<th>قيمة الرصيد</th>' : '') + '<th>سعر الشراء</th></tr>';
@@ -765,8 +787,8 @@ function sgRenderView() {
       (ty !== 'never' ? '<td class="num">' + num(r.sold) + '</td>' : '') +
       (showStock ? '<td class="num">' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
       '<td class="num">' + money(r.cost) + '</td></tr>').join('') +
-    '</tbody></table></div>';
-  $('sgView').innerHTML = h;
+    '</tbody></table>';
+  $('mbox').innerHTML = h;
 }
 
 // ---------- بناء الإكسل (بلوجو مدقق جوه الملف) ----------
