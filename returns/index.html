@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
 <!-- مكتبة الإكسل بتتحمّل بعد الصفحة (لو النت بطيء الصفحة ما تفضلش بيضا) -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<!-- ExcelJS لتقرير الأصناف الراكدة (بيحط لوجو مدقق جوه ملف الإكسل) -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
   :root { --main: #D9480F; --main-2: #B23A0A; --navy: #0B3D6E; --soft: #FFF1EA; --red: #E0393E; --green: #22A04B;
     --bg: #F6F7FB; --card: #fff; --text: #17212E; --muted: #6B7785; --line: #E3E8F0; --shadow: 0 4px 18px rgba(11,61,110,.07); }
@@ -129,6 +131,7 @@
     <div class="tabs">
       <button class="tab on" id="tabRet" onclick="showTab('ret')">↩️ المرتجعات</button>
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
+      <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -151,6 +154,27 @@
         <span style="color:var(--muted);font-size:13px">الطلبات المفتوحة بتظهر دايمًا، واللي خلصت حسب التاريخ اللي فوق.</span>
       </div>
       <div id="dList"></div>
+    </div>
+    <div id="stagSec" class="hidden">
+      <div class="filters">
+        <label>الفرع<select id="sgStore"><option value="">—</option></select></label>
+        <label>الفترة<select id="sgPeriod" onchange="sgPeriodChange()">
+          <option value="1">آخر شهر</option><option value="2">آخر شهرين</option>
+          <option value="3" selected>آخر 3 شهور</option><option value="x">مخصص</option></select></label>
+        <label id="sgFromL" class="hidden">من<input type="date" id="sgFrom"></label>
+        <label id="sgToL" class="hidden">لحد<input type="date" id="sgTo"></label>
+        <label>نوع التقرير<select id="sgType" onchange="sgTypeChange()">
+          <option value="never">ما اتباعش خالص (ولا قطعة)</option>
+          <option value="slow">راكد (اتباع منه قليل)</option>
+          <option value="all">التقرير العام</option></select></label>
+        <label id="sgLessL" class="hidden">اتباع منه لحد (قطعة)<input type="number" id="sgLess" min="0" value="3" style="width:110px" onchange="sgRender()"></label>
+        <button class="btn" id="sgRunBtn" onclick="runStag()">📊 جهّز التقرير</button>
+        <button class="btn green" onclick="stagXlsx()">⬇️ نزّل إكسل</button>
+        <button class="btn soft" onclick="stagPrint()">🖨️ PDF</button>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة بتتعمل على أصناف المخزن المعتمدة (شيت الأصناف اللي بيتحدّث يوميًا). «ولا قطعة» معناها الصنف ما حصلش عليه أي بيع في الفترة.</div>
+      <div class="stats" id="sgStats"></div>
+      <div id="sgList"><div class="empty">اختار الفرع والفترة ودوس «جهّز التقرير».</div></div>
     </div>
   </main>
 </section>
@@ -486,10 +510,13 @@ const DK = { ret: { t: '↩️ مرتجع (ناقص أو ما جاش)', btn: '�
              sale: { t: '🧾 فاتورة مبيعات (جه زيادة)', btn: '🧾 اعمل فاتورة مبيعات', inv: 'فاتورة مبيعات' } };
 function showTab(t) {
   tab = t;
-  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff');
-  $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff');
+  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag');
+  $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
+  // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
+  if (t === 'stag') stagInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -607,6 +634,166 @@ async function dPush(id, kind) {
     alert('❌ ' + msg(e));
     loadDiffs(true);
   }
+}
+
+// =====================================================================
+// ===== 📉 الأصناف الراكدة =====
+// بنسحب مبيعات الفرع في الفترة من سيستم المحل، ونقارنها بأصناف المخزن
+// المعتمدة (شيت الأصناف اللي بيتحدّث يوميًا). الفيصل: الصنف من ضمن المعتمدين.
+//   • ما اتباعش خالص = sold == 0
+//   • راكد           = sold <= الحد (وعنده رصيد لو الرصيد متوفّر)
+//   • العام          = كل الأصناف المعتمدة بالمباع والرصيد
+// =====================================================================
+let stagRows = null, stagMeta = null, stagLoadedStores = false, stagBusy = false;
+
+async function stagInit() {
+  if (stagLoadedStores) return;
+  try {
+    const j = await api('stagStores');
+    const sel = $('sgStore'), stores = j.stores || [];
+    sel.innerHTML = stores.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('') || '<option value="">مفيش فروع</option>';
+    if (j.default) sel.value = j.default;
+    stagLoadedStores = true;
+  } catch (e) {
+    $('sgList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 تقرير الأصناف الراكدة لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
+  }
+}
+function sgPeriodChange() {
+  const custom = $('sgPeriod').value === 'x';
+  $('sgFromL').classList.toggle('hidden', !custom);
+  $('sgToL').classList.toggle('hidden', !custom);
+  if (custom && !$('sgFrom').value) { const n = new Date(); $('sgTo').value = day(n); $('sgFrom').value = day(new Date(n.getTime() - 90 * 864e5)); }
+}
+function sgTypeChange() {
+  $('sgLessL').classList.toggle('hidden', $('sgType').value !== 'slow');
+  sgRender();
+}
+function sgRange() {
+  const p = $('sgPeriod').value;
+  if (p === 'x') return { from: $('sgFrom').value, to: $('sgTo').value };
+  const to = new Date(), from = new Date(); from.setMonth(from.getMonth() - Number(p));
+  return { from: day(from), to: day(to) };
+}
+async function runStag() {
+  if (stagBusy) return;
+  const store = $('sgStore').value;
+  if (!store) return toast('اختار الفرع الأول');
+  const r = sgRange();
+  if (!r.from || !r.to) return toast('اختار الفترة');
+  stagBusy = true; const b = $('sgRunBtn'); b.disabled = true; b.textContent = '⏳ بيجهّز…';
+  $('sgStats').innerHTML = ''; $('sgList').innerHTML = '<div class="empty">بيسحب المبيعات ويقارن بأصناف المخزن… (ممكن ياخد لحظة)</div>';
+  try {
+    const j = await api('stagReport', { store, from: r.from, to: r.to });
+    stagRows = j.rows || [];
+    stagMeta = { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? stagRows.length };
+    sgRender();
+  } catch (e) {
+    $('sgList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 التقرير لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
+  }
+  stagBusy = false; b.disabled = false; b.textContent = '📊 جهّز التقرير';
+}
+function sgFilter() {
+  if (!stagRows) return [];
+  const ty = $('sgType').value, less = Number($('sgLess').value) || 0;
+  if (ty === 'never') return stagRows.filter(r => (r.sold || 0) === 0);
+  if (ty === 'slow') return stagRows.filter(r => (r.sold || 0) <= less && (!stagMeta.hasStock || (r.stock || 0) > 0));
+  return stagRows.slice();
+}
+function sgTitle() {
+  const ty = $('sgType').value;
+  return ty === 'never' ? 'أصناف ما اتباعتش خالص' : ty === 'slow' ? 'أصناف راكدة (اتباع منها ' + (Number($('sgLess').value) || 0) + ' قطعة أو أقل)' : 'تقرير الأصناف العام';
+}
+function sgRender() {
+  if (!stagRows) return;
+  const rows = sgFilter(), ty = $('sgType').value;
+  const stockVal = rows.reduce((a, r) => a + (r.stock || 0) * (r.cost || 0), 0);
+  const stats = [['أصناف المخزن المعتمدة', stagMeta.approved], ['طالع في التقرير', rows.length]];
+  if (ty !== 'never' && stagMeta.hasStock) stats.push(['قيمة الرصيد الراكد', money(stockVal) + ' ج']);
+  $('sgStats').innerHTML = stats.map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
+  if (!rows.length) { $('sgList').innerHTML = '<div class="empty">👌 مفيش أصناف في التقرير ده</div>'; return; }
+  const showStock = ty !== 'never' && stagMeta.hasStock;
+  const head = '<tr><th>م</th><th>اسم الصنف</th><th>الباركود</th>' +
+    (ty !== 'all' ? '' : '') +
+    (showStock ? '<th>الرصيد</th>' : '') +
+    (ty !== 'never' ? '<th>المباع</th>' : '') +
+    (showStock ? '<th>قيمة الرصيد</th>' : '') +
+    '<th>سعر الشراء</th></tr>';
+  $('sgList').innerHTML = '<table class="tbl"><thead>' + head + '</thead><tbody>' +
+    rows.map((r, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(r.name) + '</td>' +
+      '<td class="num">' + esc(r.bc || '') + '</td>' +
+      (showStock ? '<td class="num">' + num(r.stock) + '</td>' : '') +
+      (ty !== 'never' ? '<td class="num">' + num(r.sold) + '</td>' : '') +
+      (showStock ? '<td class="num">' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
+      '<td class="num">' + money(r.cost) + '</td></tr>').join('') +
+    '</tbody></table>';
+}
+
+// ---------- تنزيل إكسل (بلوجو مدقق جوه الملف) ----------
+async function stagXlsx() {
+  if (!stagRows) return toast('جهّز التقرير الأول');
+  const rows = sgFilter();
+  if (!rows.length) return toast('مفيش أصناف تنزل');
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
+  toast('بيجهّز الملف…');
+  try {
+    const ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
+    const cols = ['م', 'اسم الصنف', 'الباركود'];
+    if (showStock) cols.push('الرصيد');
+    if (ty !== 'never') cols.push('المباع في الفترة');
+    if (showStock) cols.push('قيمة الرصيد');
+    cols.push('سعر الشراء');
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('التقرير', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 4 }] });
+    // لوجو مدقق
+    try {
+      const buf = await (await fetch('../logo_wide.png')).arrayBuffer();
+      const id = wb.addImage({ buffer: buf, extension: 'png' });
+      ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } });
+    } catch (e) {}
+    ws.getRow(1).height = 44;
+    const last = String.fromCharCode(64 + cols.length);
+    ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = sgTitle() + ' — ' + stagMeta.store;
+    ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } };
+    ws.getCell('A2').alignment = { horizontal: 'center' };
+    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + stagMeta.from + ' إلى ' + stagMeta.to;
+    ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
+    const hr = ws.getRow(4); cols.forEach((c, i) => {
+      const cell = hr.getCell(i + 1); cell.value = c;
+      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } };
+      cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    });
+    rows.forEach((r, i) => {
+      const line = [i + 1, r.name, r.bc || ''];
+      if (showStock) line.push(Number(r.stock || 0));
+      if (ty !== 'never') line.push(Number(r.sold || 0));
+      if (showStock) line.push(Number(((r.stock || 0) * (r.cost || 0)).toFixed(2)));
+      line.push(Number(r.cost || 0));
+      const row = ws.addRow(line);
+      row.eachCell(c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { horizontal: 'center' }; });
+      row.getCell(2).alignment = { horizontal: 'right' };
+    });
+    ws.columns.forEach((c, i) => { c.width = i === 1 ? 46 : i === 2 ? 20 : 13; });
+    const buf = await wb.xlsx.writeBuffer();
+    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = sgTitle() + ' - ' + stagMeta.store + ' - ' + stagMeta.from + ' - ' + stagMeta.to + '.xlsx';
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch (e) { toast(msg(e)); }
+}
+function stagPrint() {
+  if (!stagRows) return toast('جهّز التقرير الأول');
+  const rows = sgFilter(), ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
+  if (!rows.length) return toast('مفيش أصناف تتطبع');
+  doPrint('<h3>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</h3>' +
+    '<div>الفترة: من ' + esc(stagMeta.from) + ' إلى ' + esc(stagMeta.to) + ' · العدد: ' + rows.length + ' صنف</div><br>' +
+    '<table><thead><tr><th>م</th><th>اسم الصنف</th><th>الباركود</th>' +
+    (showStock ? '<th>الرصيد</th>' : '') + (ty !== 'never' ? '<th>المباع</th>' : '') +
+    (showStock ? '<th>قيمة الرصيد</th>' : '') + '<th>سعر الشراء</th></tr></thead><tbody>' +
+    rows.map((r, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.bc || '') + '</td>' +
+      (showStock ? '<td>' + num(r.stock) + '</td>' : '') + (ty !== 'never' ? '<td>' + num(r.sold) + '</td>' : '') +
+      (showStock ? '<td>' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
+      '<td>' + money(r.cost) + '</td></tr>').join('') + '</tbody></table>');
 }
 </script>
 </body>
