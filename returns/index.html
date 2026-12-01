@@ -219,20 +219,13 @@ let pushing = false;
 async function pushRet(id, force) {
   if (pushing) return;
   const r = all.find(x => x.id === id); if (!r) return;
-  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
   if (!force && !confirm('ترفع مرتجع رقم ' + r.no + ' (' + r.store + ' - ' + r.type + ') على نسخة المخزن؟\n\n' +
       r.items + ' صنف • ' + money(r.sub) + ' ج + نسبة الفرع (البرنامج بيحسبها) • آجل\n' +
       'البرنامج هيبعته للفرع كـ«مرتجع مشتريات» لوحده.')) return;
   pushing = true;
   toast('بيرفع مرتجع رقم ' + r.no + ' على نسخة المخزن…');
   try {
-    const lj = await api('retDLines', { id });
-    const rows = [['الصنف', 'الوحدة', 'الكمية', 'سعر البيع']].concat((lj.lines || []).map(l => [l.barcode || l.name, '', l.qty, l.price]));
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    ['A'].forEach(c => { for (let i = 2; i <= rows.length; i++) { const cell = ws[c + i]; if (cell) { cell.t = 's'; cell.v = String(cell.v); } } });
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'return');
-    const xls = XLSX.write(wb, { bookType: 'biff8', type: 'base64' });
-    const j = await api('retDPush', { id, xls, force: !!force });
+    const j = await api('retDPush', { id, force: !!force });
     const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
     render();
