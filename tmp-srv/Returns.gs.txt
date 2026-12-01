@@ -679,25 +679,12 @@ function rdCells_(trHtml) {
 }
 
 // أسعار أصناف فاتورة الفرع (فاتورة الشراء اللي جاية من المخزن): { اسم الصنف (متطبّع): سعر }
-// اسم الاستلام زي «فاتورة ابوسمرة رقم 1 - 2026-12-01» (الاستلام من «فاتورة من البرنامج»)
-function rdBranchPrices_(store, title) {
-  const no = (String(title).match(/رقم\s*(\S+)/) || [])[1] || '';
-  const day = (String(title).match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
-  if (!no || /^طلب/.test(String(title).trim())) return {};
-  const s = bsLogin_(store);
-  const home = bsFetch_(s, 'index.php').getContentText('UTF-8');
-  const lst = bsFetch_(s, retToolsPath_(s, home, 'purchase.index', 'tools/purchase')).getContentText('UTF-8');
-  let id = '';
-  (lst.match(/<tr[\s\S]*?<\/tr>/gi) || []).some(tr => {
-    const c = rdCells_(tr);
-    const m = tr.match(/purchase-bill\/(\d+)/) || tr.match(/tools\/purchase\/(\d+)/);
-    if (m && String(c[1] || '').trim() === no && (!day || String(c[0] || '').indexOf(day) === 0)) { id = m[1]; return true; }
-    return false;
-  });
-  if (!id) return {};
-  const html = bsFetch_(s, 'tools/billsetting/purchase-bill/' + id).getContentText('UTF-8');
+// - استلام «فاتورة ابوسمرة رقم 1 - 2026-12-01»: فاتورة الشراء دي نفسها
+// - استلام «طلب رقم 10064 - 2026-11-30» (طلب من الموزع - صفحة الطلب مفيهاش أسعار):
+//   فواتير الشراء اللي جت للفرع من يوم الطلب لحد 4 أيام بعده، وناخد سعر الصنف من أول فاتورة فيها الصنف
+function rdBillPrices_(html) {
   const out = {};
-  for (const tb of (html.match(/<table[\s\S]*?<\/table>/gi) || [])) {
+  for (const tb of (String(html).match(/<table[\s\S]*?<\/table>/gi) || [])) {
     const trs = tb.match(/<tr[\s\S]*?<\/tr>/gi) || [];
     if (!trs.length) continue;
     const h = rdCells_(trs[0]);
@@ -710,6 +697,36 @@ function rdBranchPrices_(store, title) {
     });
     break;
   }
+  return out;
+}
+function rdBranchPrices_(store, title, names) {
+  const no = (String(title).match(/رقم\s*(\S+)/) || [])[1] || '';
+  const day = (String(title).match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || '';
+  const isOrder = /^طلب/.test(String(title).trim());
+  if (!no && !isOrder) return {};
+  const s = bsLogin_(store);
+  const home = bsFetch_(s, 'index.php').getContentText('UTF-8');
+  const lst = bsFetch_(s, retToolsPath_(s, home, 'purchase.index', 'tools/purchase')).getContentText('UTF-8');
+  const bills = [];
+  (lst.match(/<tr[\s\S]*?<\/tr>/gi) || []).forEach(tr => {
+    const c = rdCells_(tr);
+    const m = tr.match(/purchase-bill\/(\d+)/) || tr.match(/tools\/purchase\/(\d+)/);
+    if (m) bills.push({ id: m[1], date: String(c[0] || '').slice(0, 10), no: String(c[1] || '').trim() });
+  });
+  const bill = id => rdBillPrices_(bsFetch_(s, 'tools/billsetting/purchase-bill/' + id).getContentText('UTF-8'));
+  if (!isOrder) {
+    const b = bills.find(x => x.no === no && (!day || x.date === day));
+    return b ? bill(b.id) : {};
+  }
+  if (!day) return {};
+  const end = Utilities.formatDate(new Date(new Date(day + 'T12:00:00Z').getTime() + 4 * 864e5), 'UTC', 'yyyy-MM-dd');
+  const want = (names || []).map(retNorm_);
+  const out = {};
+  bills.filter(x => x.date >= day && x.date <= end).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).slice(0, 8).some(b => {
+    const pr = bill(b.id);
+    want.forEach(k => { if (!(k in out) && pr[k] > 0) out[k] = pr[k]; });
+    return want.length && want.every(k => k in out);
+  });
   return out;
 }
 
@@ -739,7 +756,7 @@ function recvDiffSend_(d) {
   // سعر الناقص = سعر الصنف في فاتورة الفرع (لو ما لقيناهوش: سعر الشراء في المخزن وقت الرفع)
   if (ret.length) {
     let prices = {};
-    try { prices = rdBranchPrices_(store, rc.title); } catch (e) { console.error('أسعار فاتورة الفرع', e); }
+    try { prices = rdBranchPrices_(store, rc.title, ret.map(x => x.name)); } catch (e) { console.error('أسعار فاتورة الفرع', e); }
     ret.forEach(x => { const p = prices[retNorm_(x.name)]; x.price = p > 0 ? p : ''; });
   }
 
@@ -1065,6 +1082,6 @@ function rdDryTmp() {
   });
   Logger.log('RET ' + JSON.stringify(ret));
   Logger.log('SALE ' + JSON.stringify(sale));
-  const pr = rdBranchPrices_(store, rc.title);
+  const pr = rdBranchPrices_(store, rc.title, ret.map(x => x[1] || x[0]));
   Logger.log('PRICES ' + Object.keys(pr).length + ' ' + JSON.stringify(ret.map(x => [x[0], pr[retNorm_(x[1] || x[0])]])));
 }
