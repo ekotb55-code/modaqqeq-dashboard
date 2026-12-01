@@ -101,6 +101,27 @@
   .dpart .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
   .dpart .x { background: none; border: none; cursor: pointer; font-size: 16px; }
   .dpart tr.del td { opacity: .4; text-decoration: line-through; }
+  /* 💰 التحصيل اليومي: النتيجة */
+  .clwrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; background: #fff; padding: 14px; border-radius: 18px; box-shadow: var(--shadow); }
+  .cal { border: 1.5px solid var(--line); border-radius: 16px; padding: 10px; width: 340px; max-width: 100%; }
+  .cal .ch { display: flex; align-items: center; justify-content: space-between; font-weight: 800; color: var(--navy); margin-bottom: 8px; }
+  .cal .ch button { background: var(--soft); color: var(--main-2); padding: 3px 14px; font-size: 18px; }
+  .cal .cg { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal .wd { text-align: center; font-size: 11px; color: var(--muted); font-weight: 700; }
+  .cal .d { padding: 7px 0; text-align: center; border-radius: 10px; background: #F2F4F7; color: var(--text); font-weight: 700; font-size: 14px; border: 2px solid transparent; }
+  .cal .d.saved { background: #E03131; color: #fff; }
+  .cal .d.part { background: #FFC9C9; color: #B42318; }
+  .cal .d.today { border-color: var(--navy); }
+  .cal .d.fut { opacity: .3; cursor: default; }
+  .cal .d.sel { box-shadow: 0 0 0 3px #F08C00; }
+  .cal .d.inr { box-shadow: 0 0 0 2px #F8C27A; }
+  .clside { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 260px; }
+  .clside .sel { font-weight: 800; color: var(--navy); font-size: 17px; }
+  .clside label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; margin-inline-end: 4px; }
+  .tbl th.dh { text-align: center; } .tbl th.dh div { font-size: 10px; font-weight: 600; }
+  .tbl td.dc { text-align: center; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tbl td.dc .p { color: var(--green); font-weight: 700; } .tbl td.dc .p.z { color: #B0B8C4; font-weight: 400; }
 </style>
 </head>
 <body>
@@ -133,6 +154,7 @@
       <button class="tab on" id="tabRet" onclick="showTab('ret')">↩️ المرتجعات</button>
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
+      <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -176,6 +198,32 @@
       <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة على أصناف المخزن المعتمدة. «ولا قطعة» = الصنف ما حصلش عليه أي بيع في الفترة. نوع التقرير والفترة بيأثّروا على كل الفروع. «ملف واحد» = تاب لكل فرع · «مضغوط» = ملف إكسل لكل فرع.</div>
       <div id="sgProgress" class="hidden" style="margin:12px 0"></div>
       <div id="sgBranches"><div class="empty">بيحمّل الفروع…</div></div>
+    </div>
+    <div id="colSec" class="hidden">
+      <div class="clwrap">
+        <div class="cal" id="clCal"></div>
+        <div class="clside">
+          <div class="sel" id="clSel">اختار يوم من النتيجة</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="clGo" onclick="colLoad()">عرض</button>
+            <button class="btn green" onclick="colXlsx()">⬇️ إكسل</button>
+            <button class="btn soft" onclick="colPrint()">🖨️ PDF</button>
+          </div>
+          <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+            <label>النسبة لكل الفروع %<input type="number" id="clAll" min="1" max="100" step="0.5" style="width:110px"></label>
+            <button class="btn soft" onclick="colApplyAll()">طبّق على الكل</button>
+          </div>
+          <div style="color:var(--muted);font-size:13px;line-height:1.9">
+            <span class="lg" style="background:#E03131"></span>محفوظ لكل الفروع
+            &nbsp; <span class="lg" style="background:#FFC9C9"></span>محفوظ لبعض الفروع
+            &nbsp; <span class="lg" style="background:#F2F4F7"></span>لسه ما اتسحبش<br>
+            دوس يوم واحد، أو يوم البداية وبعده يوم النهاية. مفيش حاجة بتتسحب غير لما تدوس «عرض».
+          </div>
+        </div>
+      </div>
+      <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك كل ليلة 1:30 بيقفل امبارح لكل الفروع). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div class="stats" id="clStats"></div>
+      <div id="clList"></div>
     </div>
   </main>
 </section>
@@ -457,8 +505,8 @@ function exportOne() {
 }
 
 // ---------- طباعة (فيها لوجو مدقق) ----------
-function doPrint(html) {
-  $('printArea').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="../logo_wide.png" style="height:50px"><b style="font-size:16pt">مرتجعات أبو سمرة</b></div>' + html;
+function doPrint(html, title) {
+  $('printArea').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="../logo_wide.png" style="height:50px"><b style="font-size:16pt">' + esc(title || 'مرتجعات أبو سمرة') + '</b></div>' + html;
   setTimeout(() => window.print(), 300);
 }
 function printOne() {
@@ -511,13 +559,15 @@ const DK = { ret: { t: '↩️ مرتجع (ناقص أو ما جاش)', btn: '�
              sale: { t: '🧾 فاتورة مبيعات (جه زيادة)', btn: '🧾 اعمل فاتورة مبيعات', inv: 'فاتورة مبيعات' } };
 function showTab(t) {
   tab = t;
-  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag');
+  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
+  $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
+  if (t === 'col') colInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -987,6 +1037,245 @@ function stagPrintCur() {
       (showStock ? '<td>' + num(r.stock) + '</td>' : '') + (ty !== 'never' ? '<td>' + num(r.sold) + '</td>' : '') +
       (showStock ? '<td>' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
       '<td>' + money(r.cost) + '</td></tr>').join('') + '</tbody></table>');
+}
+
+// =====================================================================
+// ===== 💰 التحصيل اليومي =====
+// نتيجة: تختار يوم أو من يوم لحد يوم وتدوس «عرض» (مفيش سحب لوحده).
+// كل يوم بيتحفظ لوحده على السيرفر ويتقفل (السحب الليلي 1:30 بيقفل امبارح لكل الفروع).
+// صافي المبيعات (تقرير مجمل الربح) × نسبة الفرع = المفروض يتحصّل،
+// واتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع.
+// =====================================================================
+let colStores = [], colPcts = {}, colDef = 90, colReady = false, colBusy = false;
+let colRes = {}, colDaysSel = [], colRng = null;  // الفرع -> {rows} أو {loading} أو {err}
+let clMonth = '', clFrom = '', clTo = '', clToday = '';
+const clMonthData = {};                            // 'yyyy-MM' -> {stores, days:{dd:n}}
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+
+async function colInit() {
+  if (colReady) return;
+  clToday = day(new Date());
+  if (!clMonth) clMonth = clToday.slice(0, 7);
+  colDrawCal();
+  $('clList').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
+  try {
+    const j = await api('colInit');
+    colStores = j.stores || []; colPcts = j.pcts || {}; colDef = j.def || 90;
+    if (j.today) clToday = j.today;
+    $('clAll').value = colDef;
+    colReady = true;
+    $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
+    clLoadMonth(clMonth);
+  } catch (e) {
+    $('clList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '💰 التحصيل اليومي لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
+  }
+}
+
+// ---------- النتيجة ----------
+async function clLoadMonth(mo) {
+  try { const j = await api('colMonth', { month: mo }); clMonthData[mo] = { stores: j.stores, days: j.days || {} }; if (j.today) clToday = j.today; }
+  catch (e) {}
+  if (mo === clMonth) colDrawCal();
+}
+function clMove(n) {
+  const [y, m] = clMonth.split('-').map(Number), d = new Date(y, m - 1 + n, 1);
+  clMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  colDrawCal();
+  if (colReady && !clMonthData[clMonth]) clLoadMonth(clMonth);
+}
+function clPick(dd) {
+  if (dd > clToday) return;
+  // أول دوسة = يوم البداية، التانية = يوم النهاية، التالتة تبدأ من جديد
+  if (!clFrom || clTo || dd === clFrom) { clFrom = dd; clTo = ''; }
+  else if (dd < clFrom) { clTo = clFrom; clFrom = dd; }
+  else clTo = dd;
+  colDrawCal();
+}
+function clSelText() {
+  if (!clFrom) return 'اختار يوم من النتيجة';
+  if (!clTo || clTo === clFrom) return 'يوم ' + clFrom;
+  return 'من ' + clFrom + ' لحد ' + clTo + ' (' + (Math.round((new Date(clTo) - new Date(clFrom)) / 864e5) + 1) + ' يوم)';
+}
+function colDrawCal() {
+  const [y, m] = clMonth.split('-').map(Number);
+  const first = new Date(y, m - 1, 1), n = new Date(y, m, 0).getDate();
+  const off = (first.getDay() + 1) % 7; // الأسبوع بيبدأ السبت
+  const md = clMonthData[clMonth], to = clTo || clFrom;
+  let h = '<div class="ch"><button onclick="clMove(-1)">›</button><span>' + AR_MONTHS[m - 1] + ' ' + y + '</span>' +
+    '<button onclick="clMove(1)"' + (clMonth >= clToday.slice(0, 7) ? ' disabled' : '') + '>‹</button></div><div class="cg">' +
+    ['سبت', 'حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة'].map(w => '<div class="wd">' + w + '</div>').join('');
+  for (let i = 0; i < off; i++) h += '<div></div>';
+  for (let d = 1; d <= n; d++) {
+    const dd = clMonth + '-' + String(d).padStart(2, '0');
+    const c = md ? (md.days[dd] || 0) : 0, cls = ['d'];
+    if (md && md.stores && c >= md.stores) cls.push('saved'); else if (c) cls.push('part');
+    if (dd === clToday) cls.push('today');
+    if (dd > clToday) cls.push('fut');
+    if (clFrom && dd >= clFrom && dd <= to) cls.push(dd === clFrom || dd === to ? 'sel' : 'inr');
+    const tip = dd > clToday ? 'لسه ما جاش' : c ? (md && c >= md.stores ? 'محفوظ لكل الفروع' : 'محفوظ لـ' + c + ' فرع') : 'لسه ما اتسحبش';
+    h += '<button class="' + cls.join(' ') + '" title="' + tip + '" onclick="clPick(\'' + dd + '\')">' + d + '</button>';
+  }
+  h += '</div>';
+  $('clCal').innerHTML = h;
+  $('clSel').textContent = clSelText();
+}
+
+// ---------- العرض ----------
+async function colLoad() {
+  if (!colReady) return colInit();
+  if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
+  if (!clFrom) return toast('اختار يوم من النتيجة الأول');
+  const r = { from: clFrom, to: clTo || clFrom };
+  colBusy = true; $('clGo').disabled = true; colRng = r; colRes = {};
+  $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
+  try {
+    const j = await api('colSaved', r);
+    colDaysSel = j.days || [];
+    const need = [];
+    colStores.forEach(s => {
+      const rows = (j.rows || {})[s];
+      if (rows && rows.length && rows.every(x => x.final)) colRes[s] = { rows };
+      else { colRes[s] = { loading: true }; need.push(s); }
+    });
+    colDraw();
+    // الأيام اللي مش محفوظة بتتسحب مرة وتتحفظ - فرعين في نفس الوقت (ضغط السيرفر)
+    let next = 0;
+    const worker = async () => {
+      while (next < need.length) {
+        const s = need[next++];
+        try { const b = await api('colBranch', { store: s, from: r.from, to: r.to }); colRes[s] = { rows: b.rows || [], sup: b.sup || '' }; }
+        catch (e) { colRes[s] = { err: msg(e) }; }
+        if (colRng === r) colDraw();
+      }
+    };
+    await Promise.all([worker(), worker()]);
+    const bad = colStores.filter(s => colRes[s] && colRes[s].err);
+    toast(!need.length ? 'كله من المحفوظ ✓' : bad.length ? 'خلص — فيه ' + bad.length + ' فرع ما اتسحبش' : 'خلص ✓ — اتسحب ' + need.length + ' فرع واتحفظ');
+    if (need.length) { const ms = [...new Set(colDaysSel.map(d => d.slice(0, 7)))]; ms.forEach(clLoadMonth); }
+  } catch (e) { $('clList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+  colBusy = false; $('clGo').disabled = false;
+}
+
+function colPct(s) { return Number(colPcts[s]) || colDef; }
+function colSum(s) {
+  const d = colRes[s]; if (!d || !d.rows) return null;
+  const pct = colPct(s), t = { sales: 0, ret: 0, net: 0, paid: 0 };
+  d.rows.forEach(x => { t.sales += x.sales; t.ret += x.ret; t.net += x.net; t.paid += x.paid; });
+  t.exp = t.net * pct / 100; t.diff = t.paid - t.exp; t.pct = pct;
+  return t;
+}
+function colState(diff) {
+  if (Math.abs(diff) < 1) return '<span class="chip c-ok">تمام ✓</span>';
+  return diff < 0 ? '<span class="chip c-bad">عجز</span>' : '<span class="chip c-ok">زيادة</span>';
+}
+function colDiff(v) { return '<b class="num" style="color:' + (Math.abs(v) < 1 ? 'var(--text)' : v < 0 ? 'var(--red)' : 'var(--green)') + '">' + money(v) + '</b>'; }
+function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)); }
+
+function colDraw() {
+  if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
+  const days = colDaysSel, multi = days.length > 1;
+  const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 }, TD = days.map(() => ({ exp: 0, paid: 0 }));
+  const nCols = 9 + (multi ? days.length : 0);
+  let h = '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الفرع</th>' +
+    (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>مفروض / اتحصّل</div></th>').join('') : '') +
+    '<th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>';
+  colStores.forEach((s, i) => {
+    const d = colRes[s] || {}, t = colSum(s);
+    const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:76px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
+    if (!t) {
+      h += '<tr><td><b>' + esc(s) + '</b></td><td colspan="' + (nCols - 1) + '">' + (d.err ? '<span style="color:var(--red)">✗ ' + esc(d.err) + '</span>' : '<span style="color:var(--muted)">بيسحب ويحفظ…</span>') + '</td></tr>';
+      return;
+    }
+    T.sales += t.sales; T.ret += t.ret; T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++;
+    h += '<tr><td><b>' + esc(s) + '</b></td>' +
+      (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k].exp += e; TD[k].paid += x.paid;
+        return '<td class="dc"><div>' + money(e) + '</div><div class="p' + (x.paid ? '' : ' z') + '">' + money(x.paid) + '</div></td>'; }).join('') : '') +
+      '<td class="num">' + money(t.sales) + '</td><td class="num">' + money(t.ret) + '</td><td class="num"><b>' + money(t.net) + '</b></td>' +
+      '<td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td class="num"><b>' + money(t.paid) + '</b></td><td>' + colDiff(t.diff) + '</td>' +
+      '<td>' + colState(t.diff) + '</td></tr>';
+  });
+  if (T.n) h += '<tr style="background:#FFF1EA"><td><b>الإجمالي (' + T.n + ' فرع)</b></td>' +
+    (multi ? TD.map(x => '<td class="dc"><div><b>' + money(x.exp) + '</b></div><div class="p"><b>' + money(x.paid) + '</b></div></td>').join('') : '') +
+    '<td class="num"><b>' + money(T.sales) + '</b></td><td class="num"><b>' + money(T.ret) + '</b></td>' +
+    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + money(T.paid) + '</b></td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td></tr>';
+  h += '</tbody></table></div>';
+  $('clList').innerHTML = h;
+  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : colRng.from + ' ← ' + colRng.to;
+  $('clStats').innerHTML = [['الأيام', per], ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج'], ['الفرق', money(T.diff) + ' ج']]
+    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
+}
+
+async function colSetPct(i, v) {
+  const s = colStores[i], pct = Number(v);
+  if (!(pct > 0 && pct <= 100)) { toast('النسبة لازم تبقى من 1 لـ 100'); colDraw(); return; }
+  const old = colPcts[s]; colPcts[s] = pct; colDraw();
+  try { const j = await api('colSetPct', { store: s, pct }); colPcts = j.pcts || colPcts; toast('اتحفظت نسبة ' + s + ': ' + pct + '%'); }
+  catch (e) { colPcts[s] = old; toast(msg(e)); }
+  colDraw();
+}
+async function colApplyAll() {
+  const pct = Number($('clAll').value);
+  if (!(pct > 0 && pct <= 100)) return toast('النسبة لازم تبقى من 1 لـ 100');
+  if (!confirm('هيخلّي نسبة كل الفروع ' + pct + '% (حتى الفروع اللي ليها نسبة لوحدها).\nأكمّل؟')) return;
+  try { const j = await api('colSetPct', { all: true, pct }); colPcts = j.pcts || {}; colDef = j.def || pct; toast('اتحفظت ' + pct + '% لكل الفروع'); if (colRng) colDraw(); }
+  catch (e) { toast(msg(e)); }
+}
+
+// ---------- إكسل (بلوجو مدقق) و PDF ----------
+function colLoaded() { return colStores.filter(s => colSum(s)); }
+async function colXlsx() {
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
+  const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تنزل - اختار يوم ودوس عرض الأول');
+  const wb = new ExcelJS.Workbook(), buf = await logoBuf();
+  const colName = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+  const head = (ws, title, cols) => {
+    ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
+    if (buf) { try { const id = wb.addImage({ buffer: buf.slice(0), extension: 'png' }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } }); } catch (e) {} }
+    ws.getRow(1).height = 44;
+    const last = colName(cols.length);
+    ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = title;
+    ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } }; ws.getCell('A2').alignment = { horizontal: 'center' };
+    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = colRng.from === colRng.to ? 'يوم ' + colRng.from : 'من ' + colRng.from + ' إلى ' + colRng.to;
+    ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
+    const hr = ws.getRow(4); hr.height = 30; cols.forEach((c, i) => { const cell = hr.getCell(i + 1); cell.value = c;
+      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
+    cols.forEach((c, i) => ws.getColumn(i + 1).width = i === 0 ? 26 : 15);
+  };
+  const add = (ws, line, bold, diffCol) => {
+    const row = ws.addRow(line);
+    row.eachCell((c, n) => { c.font = { name: 'Arial', size: 10, bold: !!bold }; c.alignment = { horizontal: n === 1 ? 'right' : 'center' }; if (typeof c.value === 'number' && n > 1) c.numFmt = '#,##0.00'; });
+    if (diffCol) { const v = Number(line[diffCol - 1]) || 0; if (Math.abs(v) >= 1) row.getCell(diffCol).font = { name: 'Arial', size: 10, bold: true, color: { argb: v < 0 ? 'FFE0393E' : 'FF22A04B' } }; }
+  };
+  const st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
+  const r2 = v => Number((Number(v) || 0).toFixed(2));
+  const days = colDaysSel, multi = days.length > 1;
+  const ws = wb.addWorksheet('التحصيل');
+  const dayCols = multi ? days.flatMap(dd => ['مفروض ' + clDayHead(dd), 'اتحصّل ' + clDayHead(dd)]) : [];
+  const base = ['المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق', 'الحالة'];
+  head(ws, 'تقرير التحصيل — كل الفروع', ['الفرع'].concat(dayCols, base));
+  const dc = 1 + dayCols.length + 7, T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0 }, TD = days.map(() => [0, 0]);
+  list.forEach(s => { const t = colSum(s); ['sales', 'ret', 'net', 'exp', 'paid', 'diff'].forEach(k => T[k] += t[k]);
+    const per = multi ? colRes[s].rows.flatMap((x, k) => { const e = x.net * t.pct / 100; TD[k][0] += e; TD[k][1] += x.paid; return [r2(e), r2(x.paid)]; }) : [];
+    add(ws, [s].concat(per, [r2(t.sales), r2(t.ret), r2(t.net), t.pct, r2(t.exp), r2(t.paid), r2(t.diff), st(t.diff)]), false, dc); });
+  add(ws, ['الإجمالي'].concat(multi ? TD.flatMap(x => [r2(x[0]), r2(x[1])]) : [], [r2(T.sales), r2(T.ret), r2(T.net), '', r2(T.exp), r2(T.paid), r2(T.diff), st(T.diff)]), true, dc);
+  ws.getColumn(1 + dayCols.length + 4).numFmt = '0.##';
+  const wd = wb.addWorksheet('تفاصيل الأيام');
+  head(wd, 'تقرير التحصيل — تفاصيل الأيام', ['الفرع', 'التاريخ', 'المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق']);
+  list.forEach(s => { const pct = colPct(s); colRes[s].rows.forEach(x => { const e = x.net * pct / 100;
+    add(wd, [s, x.date, r2(x.sales), r2(x.ret), r2(x.net), pct, r2(e), r2(x.paid), r2(x.paid - e)], false, 9); }); });
+  const tag = colRng.from === colRng.to ? colRng.from : colRng.from + ' - ' + colRng.to;
+  try { const out = await wb.xlsx.writeBuffer(); dl(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'تقرير التحصيل - ' + tag + '.xlsx'); }
+  catch (e) { toast(msg(e)); }
+}
+function colPrint() {
+  const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تتطبع - اختار يوم ودوس عرض الأول');
+  const T = { net: 0, exp: 0, paid: 0, diff: 0 }, st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
+  doPrint('<div>' + (colRng.from === colRng.to ? 'يوم ' + esc(colRng.from) : 'من ' + esc(colRng.from) + ' إلى ' + esc(colRng.to)) + '</div><br><table><thead><tr><th>الفرع</th><th>المبيعات</th><th>مرتجع</th><th>صافي المبيعات</th><th>النسبة</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>' +
+    list.map(s => { const t = colSum(s); T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff;
+      return '<tr><td>' + esc(s) + '</td><td>' + money(t.sales) + '</td><td>' + money(t.ret) + '</td><td>' + money(t.net) + '</td><td>' + num(t.pct) + '%</td><td>' + money(t.exp) + '</td><td>' + money(t.paid) + '</td><td>' + money(t.diff) + '</td><td>' + st(t.diff) + '</td></tr>'; }).join('') +
+    '<tr><td><b>الإجمالي</b></td><td></td><td></td><td><b>' + money(T.net) + '</b></td><td></td><td><b>' + money(T.exp) + '</b></td><td><b>' + money(T.paid) + '</b></td><td><b>' + money(T.diff) + '</b></td><td><b>' + st(T.diff) + '</b></td></tr>' +
+    '</tbody></table>', 'تقرير التحصيل - أبو سمرة');
 }
 </script>
 </body>
