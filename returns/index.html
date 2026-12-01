@@ -193,7 +193,7 @@ function render() {
     ['الإجمالي', money(sum('total')) + ' ج']
   ].map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
   if (!shown.length) { $('list').innerHTML = '<div class="empty">مفيش مرتجعات في الفترة دي</div>'; return; }
-  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th></th></tr></thead><tbody>' +
+  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th></th></tr></thead><tbody>' +
     shown.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' +
       '<td class="num"><b>' + r.no + '</b></td><td>' + esc(r.store) + '</td>' +
       '<td><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span></td>' +
@@ -203,8 +203,46 @@ function render() {
       '<td class="num"><b>' + money(r.total) + '</b></td>' +
       '<td>' + (r.prints ? '<span class="chip c-ok">اتطبع ' + r.prints + '</span>' : '<span class="chip c-warn">لسه</span>') + '</td>' +
       '<td>' + (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ أكد</span>' : '<span class="chip c-wait">مستني</span>') + '</td>' +
+      '<td onclick="event.stopPropagation()">' + posCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
       '</tr>').join('') + '</tbody></table>';
+}
+
+// رفع المرتجع على نسخة المخزن
+function posDone(r) { return r.posId && r.posId !== 'جاري الرفع'; }
+function posCell(r) {
+  if (posDone(r)) return '<span class="chip c-ok" title="' + esc(r.posBranch || '') + '">اترفع #' + esc(r.posId) + '</span>';
+  if (r.posId === 'جاري الرفع') return '<button class="btn soft" onclick="pushRet(\'' + esc(r.id) + '\')">⚠️ راجع وارفع</button>';
+  return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
+}
+let pushing = false;
+async function pushRet(id, force) {
+  if (pushing) return;
+  const r = all.find(x => x.id === id); if (!r) return;
+  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
+  if (!force && !confirm('ترفع مرتجع رقم ' + r.no + ' (' + r.store + ' - ' + r.type + ') على نسخة المخزن؟\n\n' +
+      r.items + ' صنف • ' + money(r.sub) + ' ج + نسبة الفرع (البرنامج بيحسبها) • آجل\n' +
+      'البرنامج هيبعته للفرع كـ«مرتجع مشتريات» لوحده.')) return;
+  pushing = true;
+  toast('بيرفع مرتجع رقم ' + r.no + ' على نسخة المخزن…');
+  try {
+    const lj = await api('retDLines', { id });
+    const rows = [['الصنف', 'الوحدة', 'الكمية', 'سعر البيع']].concat((lj.lines || []).map(l => [l.barcode || l.name, '', l.qty, l.price]));
+    const ws = XLSX.utils.aoa_to_sheet(rows);
+    ['A'].forEach(c => { for (let i = 2; i <= rows.length; i++) { const cell = ws[c + i]; if (cell) { cell.t = 's'; cell.v = String(cell.v); } } });
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'return');
+    const xls = XLSX.write(wb, { bookType: 'biff8', type: 'base64' });
+    const j = await api('retDPush', { id, xls, force: !!force });
+    const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
+    if (cur && cur.id === id) { cur = j.ret; drawModal(); }
+    render();
+    alert('✅ اترفع على نسخة المخزن - فاتورة مرتجع رقم ' + j.posId + (j.branch ? '\n' + j.branch : ''));
+  } catch (e) {
+    const m = msg(e);
+    if (!force && /الرد ما رجعش/.test(m) && confirm(m + '\n\nاتأكدت إنه مش موجود في نسخة المخزن وعايز ترفعه دلوقتي؟')) { pushing = false; return pushRet(id, true); }
+    alert('❌ ' + m);
+    load();
+  } finally { pushing = false; }
 }
 
 let cur = null, curLines = [];
@@ -221,6 +259,7 @@ function drawModal() {
   $('mbox').innerHTML =
     '<div class="mhead"><h3>مرتجع رقم ' + r.no + ' · ' + esc(r.store) + '</h3><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span>' +
     (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ المخزن أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + '</div>' +
+    (r.posBranch ? '<div style="margin-bottom:6px;font-weight:700;color:' + (/✓/.test(r.posBranch) ? 'var(--green)' : 'var(--red)') + '">' + esc(r.posBranch) + '</div>' : '') +
     '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
     '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
     curLines.map(l => '<tr><td class="num">' + l.n + '</td><td>' + esc(l.name) + '</td><td class="num">' + esc(l.barcode) + '</td><td class="num">' + num(l.qty) + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.total) + '</td></tr>').join('') +
@@ -231,6 +270,8 @@ function drawModal() {
     '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
     (r.wh === 'المخزن أكد' ? '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
+      : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
     '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
     '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
@@ -251,7 +292,8 @@ async function confirmRet(id, undo) {
 
 // ---------- إكسل ----------
 const HEAD = r => ({ 'رقم المرتجع': r.no, 'الفرع': r.store, 'النوع': r.type, 'التاريخ': dt(r.at), 'عمله': r.by, 'عدد الأصناف': r.items, 'عدد القطع': r.qty,
-  'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt) });
+  'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt),
+  'فاتورة نسخة المخزن': posDone(r) ? r.posId : '', 'رفعها': r.posBy, 'وقت الرفع': dt(r.posAt), 'الفرع (مرتجع مشتريات)': r.posBranch });
 function sheet(rows) { const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; return ws; }
 async function exportXlsx() {
   if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
