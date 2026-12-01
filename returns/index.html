@@ -70,6 +70,16 @@
   }
   @media (max-width: 800px) { .hide-sm { display: none; } }
   .install { background: #FFF1EA; color: var(--main-2); border: 1.5px solid #F6C9B0; }
+  /* مؤشر الرفع جوه الصف */
+  .pp { display: flex; align-items: center; gap: 8px; min-width: 190px; padding: 6px 10px; border-radius: 14px; background: #FFF1EA; border: 1.5px solid #F6C9B0; }
+  .pp img { width: 30px; height: 30px; object-fit: contain; animation: ppBlink 1s ease-in-out infinite; }
+  .pp .ppb { flex: 1; }
+  .pp .ppt { font-size: 12px; font-weight: 700; color: var(--main-2); margin-bottom: 4px; white-space: nowrap; }
+  .pp .ppl { height: 7px; border-radius: 9px; background: #F6D9C8; overflow: hidden; }
+  .pp .ppf { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #D9480F, #F08C00); transition: width .4s linear; }
+  .pp.ok { background: #EAF7EE; border-color: #A6DDB6; } .pp.ok .ppf { background: #2F9E44; } .pp.ok .ppt { color: #2F9E44; } .pp.ok img { animation: none; }
+  .pp.err { background: #FFECEC; border-color: #F3B5B5; } .pp.err .ppf { background: #E03131; } .pp.err .ppt { color: #E03131; } .pp.err img { animation: none; opacity: .5; }
+  @keyframes ppBlink { 0%,100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px rgba(240,140,0,.9)); } 50% { opacity: .25; transform: scale(.9); filter: none; } }
 </style>
 </head>
 <body>
@@ -211,11 +221,42 @@ function render() {
 // رفع المرتجع على نسخة المخزن
 function posDone(r) { return r.posId && r.posId !== 'جاري الرفع'; }
 function posCell(r) {
+  if (pp && pp.id === r.id) return ppHtml();
   if (posDone(r)) return '<span class="chip c-ok" title="' + esc(r.posBranch || '') + '">اترفع #' + esc(r.posId) + '</span>';
   if (r.posId === 'جاري الرفع') return '<button class="btn soft" onclick="pushRet(\'' + esc(r.id) + '\')">⚠️ راجع وارفع</button>';
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
 }
 let pushing = false;
+// مؤشر الرفع: لوجو مدقق بينوّر ويطفي + خط بيتملّى (السيرفر بيرد مرة واحدة في الآخر، فالخط ماشي على الوقت المعتاد)
+let pp = null;
+const PP_STAGES = [[0, 'بيدخل نسخة المخزن…'], [15, 'بيجيب الأصناف…'], [45, 'بيحفظ الفاتورة…'], [75, 'بيتأكد من البعت للفرع…']];
+function ppHtml() {
+  const cls = pp.state === 'ok' ? ' ok' : pp.state === 'err' ? ' err' : '';
+  return '<div class="pp' + cls + '" id="pp"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt" id="ppt">' + esc(pp.text) + '</div>' +
+    '<div class="ppl"><div class="ppf" id="ppf" style="width:' + pp.pct.toFixed(1) + '%"></div></div></div></div>';
+}
+function ppDraw() {
+  const f = $('ppf'), t = $('ppt');
+  if (!f || !t) { render(); return; }
+  f.style.width = pp.pct.toFixed(1) + '%'; t.textContent = pp.text;
+}
+function ppStart(id) {
+  pp = { id, pct: 0, text: PP_STAGES[0][1], state: 'run', t0: Date.now() };
+  render();
+  pp.timer = setInterval(() => {
+    const sec = (Date.now() - pp.t0) / 1000;
+    pp.pct = 92 * (1 - Math.exp(-sec / 7)); // بيقرب من 92% ويستنى الرد
+    for (const [p, txt] of PP_STAGES) if (pp.pct >= p) pp.text = txt;
+    ppDraw();
+  }, 300);
+}
+function ppEnd(ok, text) {
+  if (!pp) return;
+  clearInterval(pp.timer);
+  pp.state = ok ? 'ok' : 'err'; pp.pct = 100; pp.text = text;
+  ppDraw();
+  return new Promise(res => setTimeout(() => { pp = null; res(); }, 1200));
+}
 // نافذة تأكيد الرفع
 function askPush(r) {
   return new Promise(res => {
@@ -242,15 +283,18 @@ async function pushRet(id, force) {
     if (!(await askPush(r))) return;
   }
   pushing = true;
-  toast('بيرفع مرتجع رقم ' + r.no + ' على نسخة المخزن…');
+  ppStart(id);
   try {
     const j = await api('retDPush', { id, force: !!force });
+    await ppEnd(true, '✓ اترفع #' + j.posId);
     const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
     render();
     alert('✅ اترفع على نسخة المخزن - فاتورة مرتجع رقم ' + j.posId + (j.branch ? '\n' + j.branch : ''));
   } catch (e) {
     const m = msg(e);
+    await ppEnd(false, '✗ ما اترفعش');
+    render();
     if (!force && /الرد ما رجعش/.test(m) && confirm(m + '\n\nاتأكدت إنه مش موجود في نسخة المخزن وعايز ترفعه دلوقتي؟')) { pushing = false; return pushRet(id, true); }
     alert('❌ ' + m);
     load();
