@@ -14,8 +14,9 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
 <!-- مكتبة الإكسل بتتحمّل بعد الصفحة (لو النت بطيء الصفحة ما تفضلش بيضا) -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<!-- ExcelJS لتقرير الأصناف الراكدة (بيحط لوجو مدقق جوه ملف الإكسل) -->
+<!-- ExcelJS لتقرير الأصناف الراكدة (بيحط لوجو مدقق جوه ملف الإكسل) + JSZip للتحميل المضغوط -->
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <style>
   :root { --main: #D9480F; --main-2: #B23A0A; --navy: #0B3D6E; --soft: #FFF1EA; --red: #E0393E; --green: #22A04B;
     --bg: #F6F7FB; --card: #fff; --text: #17212E; --muted: #6B7785; --line: #E3E8F0; --shadow: 0 4px 18px rgba(11,61,110,.07); }
@@ -157,24 +158,23 @@
     </div>
     <div id="stagSec" class="hidden">
       <div class="filters">
-        <label>الفرع<select id="sgStore"><option value="">—</option></select></label>
         <label>الفترة<select id="sgPeriod" onchange="sgPeriodChange()">
           <option value="1">آخر شهر</option><option value="2">آخر شهرين</option>
           <option value="3" selected>آخر 3 شهور</option><option value="x">مخصص</option></select></label>
-        <label id="sgFromL" class="hidden">من<input type="date" id="sgFrom"></label>
-        <label id="sgToL" class="hidden">لحد<input type="date" id="sgTo"></label>
+        <label id="sgFromL" class="hidden">من<input type="date" id="sgFrom" onchange="stagPeriodReset()"></label>
+        <label id="sgToL" class="hidden">لحد<input type="date" id="sgTo" onchange="stagPeriodReset()"></label>
         <label>نوع التقرير<select id="sgType" onchange="sgTypeChange()">
           <option value="never">ما اتباعش خالص (ولا قطعة)</option>
           <option value="slow">راكد (اتباع منه قليل)</option>
           <option value="all">التقرير العام</option></select></label>
-        <label id="sgLessL" class="hidden">اتباع منه لحد (قطعة)<input type="number" id="sgLess" min="0" value="3" style="width:110px" onchange="sgRender()"></label>
-        <button class="btn" id="sgRunBtn" onclick="runStag()">📊 جهّز التقرير</button>
-        <button class="btn green" onclick="stagXlsx()">⬇️ نزّل إكسل</button>
-        <button class="btn soft" onclick="stagPrint()">🖨️ PDF</button>
+        <label id="sgLessL" class="hidden">اتباع منه لحد (قطعة)<input type="number" id="sgLess" min="0" value="3" style="width:110px" onchange="sgReflow()"></label>
+        <button class="btn green" id="sgAllOne" onclick="stagAll('one')">📄 حمّل الكل — ملف واحد</button>
+        <button class="btn" id="sgAllZip" onclick="stagAll('zip')">📦 حمّل الكل — مضغوط</button>
       </div>
-      <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة بتتعمل على أصناف المخزن المعتمدة (شيت الأصناف اللي بيتحدّث يوميًا). «ولا قطعة» معناها الصنف ما حصلش عليه أي بيع في الفترة.</div>
-      <div class="stats" id="sgStats"></div>
-      <div id="sgList"><div class="empty">اختار الفرع والفترة ودوس «جهّز التقرير».</div></div>
+      <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة على أصناف المخزن المعتمدة. «ولا قطعة» = الصنف ما حصلش عليه أي بيع في الفترة. نوع التقرير والفترة بيأثّروا على كل الفروع. «ملف واحد» = تاب لكل فرع · «مضغوط» = ملف إكسل لكل فرع.</div>
+      <div id="sgProgress" class="hidden" style="margin:12px 0"></div>
+      <div id="sgBranches"><div class="empty">بيحمّل الفروع…</div></div>
+      <div id="sgView" style="margin-top:14px"></div>
     </div>
   </main>
 </section>
@@ -638,35 +638,63 @@ async function dPush(id, kind) {
 
 // =====================================================================
 // ===== 📉 الأصناف الراكدة =====
-// بنسحب مبيعات الفرع في الفترة من سيستم المحل، ونقارنها بأصناف المخزن
+// بنسحب مبيعات كل فرع في الفترة من سيستم المحل، ونقارنها بأصناف المخزن
 // المعتمدة (شيت الأصناف اللي بيتحدّث يوميًا). الفيصل: الصنف من ضمن المعتمدين.
 //   • ما اتباعش خالص = sold == 0
 //   • راكد           = sold <= الحد (وعنده رصيد لو الرصيد متوفّر)
-//   • العام          = كل الأصناف المعتمدة بالمباع والرصيد
+//   • العام          = كل الأصناف المعتمدة بالمباع
 // =====================================================================
-let stagRows = null, stagMeta = null, stagLoadedStores = false, stagBusy = false;
+let stagBranches = [], stagLoadedStores = false, stagBusy = false;
+let stagRows = null, stagMeta = null;          // الفرع المعروض حاليًا
+const stagCache = {};                          // الفرع -> {rows, meta} (بيتفضى لو الفترة اتغيرت)
+let stagKey = '';                              // from|to للكاش الحالي
 
 async function stagInit() {
   if (stagLoadedStores) return;
+  $('sgBranches').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
   try {
     const j = await api('stagStores');
-    const sel = $('sgStore'), stores = j.stores || [];
-    sel.innerHTML = stores.map(s => '<option value="' + esc(s) + '">' + esc(s) + '</option>').join('') || '<option value="">مفيش فروع</option>';
-    if (j.default) sel.value = j.default;
+    stagBranches = j.stores || [];
     stagLoadedStores = true;
+    renderBranches();
   } catch (e) {
-    $('sgList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 تقرير الأصناف الراكدة لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
+    $('sgBranches').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 تقرير الأصناف الراكدة لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
   }
+}
+function renderBranches() {
+  if (!stagBranches.length) { $('sgBranches').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; return; }
+  $('sgBranches').innerHTML = '<table class="tbl"><thead><tr><th>الفرع</th><th>طالع في التقرير</th><th></th><th></th></tr></thead><tbody>' +
+    stagBranches.map((s, i) => '<tr><td><b>' + esc(s) + '</b></td>' +
+      '<td class="num" id="sgc' + i + '"><span style="color:var(--muted)">—</span></td>' +
+      '<td><button class="btn soft" onclick="viewBranch(' + i + ')">👁️ عرض</button></td>' +
+      '<td><button class="btn green" onclick="xlsxBranch(' + i + ')">⬇️ إكسل</button></td></tr>').join('') +
+    '</tbody></table>';
 }
 function sgPeriodChange() {
   const custom = $('sgPeriod').value === 'x';
   $('sgFromL').classList.toggle('hidden', !custom);
   $('sgToL').classList.toggle('hidden', !custom);
   if (custom && !$('sgFrom').value) { const n = new Date(); $('sgTo').value = day(n); $('sgFrom').value = day(new Date(n.getTime() - 90 * 864e5)); }
+  stagPeriodReset();
+}
+// الفترة اتغيرت: الكاش بقى قديم
+function stagPeriodReset() {
+  for (const k in stagCache) delete stagCache[k];
+  stagRows = null; stagMeta = null;
+  $('sgView').innerHTML = '';
+  stagBranches.forEach((s, i) => { const el = $('sgc' + i); if (el) el.innerHTML = '<span style="color:var(--muted)">—</span>'; });
 }
 function sgTypeChange() {
   $('sgLessL').classList.toggle('hidden', $('sgType').value !== 'slow');
-  sgRender();
+  sgReflow();
+}
+// نوع التقرير/الحد اتغير: حدّث الأرقام للي اتسحبوا والمعروض
+function sgReflow() {
+  stagBranches.forEach((s, i) => {
+    const c = stagCache[s], el = $('sgc' + i);
+    if (c && el) el.innerHTML = sgFilterRows(c.rows, c.meta).length;
+  });
+  if (stagRows) sgRenderView();
 }
 function sgRange() {
   const p = $('sgPeriod').value;
@@ -674,116 +702,190 @@ function sgRange() {
   const to = new Date(), from = new Date(); from.setMonth(from.getMonth() - Number(p));
   return { from: day(from), to: day(to) };
 }
-async function runStag() {
-  if (stagBusy) return;
-  const store = $('sgStore').value;
-  if (!store) return toast('اختار الفرع الأول');
-  const r = sgRange();
-  if (!r.from || !r.to) return toast('اختار الفترة');
-  stagBusy = true; const b = $('sgRunBtn'); b.disabled = true; b.textContent = '⏳ بيجهّز…';
-  $('sgStats').innerHTML = ''; $('sgList').innerHTML = '<div class="empty">بيسحب المبيعات ويقارن بأصناف المخزن… (ممكن ياخد لحظة)</div>';
-  try {
-    const j = await api('stagReport', { store, from: r.from, to: r.to });
-    stagRows = j.rows || [];
-    stagMeta = { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? stagRows.length };
-    sgRender();
-  } catch (e) {
-    $('sgList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 التقرير لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
-  }
-  stagBusy = false; b.disabled = false; b.textContent = '📊 جهّز التقرير';
-}
-function sgFilter() {
-  if (!stagRows) return [];
+function sgFilterRows(rows, meta) {
   const ty = $('sgType').value, less = Number($('sgLess').value) || 0;
-  if (ty === 'never') return stagRows.filter(r => (r.sold || 0) === 0);
-  if (ty === 'slow') return stagRows.filter(r => (r.sold || 0) <= less && (!stagMeta.hasStock || (r.stock || 0) > 0));
-  return stagRows.slice();
+  if (ty === 'never') return rows.filter(r => (r.sold || 0) === 0);
+  if (ty === 'slow') return rows.filter(r => (r.sold || 0) <= less && (!meta.hasStock || (r.stock || 0) > 0));
+  return rows.slice();
 }
 function sgTitle() {
   const ty = $('sgType').value;
   return ty === 'never' ? 'أصناف ما اتباعتش خالص' : ty === 'slow' ? 'أصناف راكدة (اتباع منها ' + (Number($('sgLess').value) || 0) + ' قطعة أو أقل)' : 'تقرير الأصناف العام';
 }
-function sgRender() {
+
+// سحب فرع (بيستخدم الكاش لو موجود لنفس الفترة)
+async function pullBranch(store) {
+  const r = sgRange();
+  if (!r.from || !r.to) throw new Error('اختار الفترة');
+  const key = r.from + '|' + r.to;
+  if (key !== stagKey) { for (const k in stagCache) delete stagCache[k]; stagKey = key; }
+  if (stagCache[store]) return stagCache[store];
+  const j = await api('stagReport', { store, from: r.from, to: r.to });
+  const d = { rows: j.rows || [], meta: { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? (j.rows || []).length } };
+  stagCache[store] = d;
+  return d;
+}
+
+async function viewBranch(i) {
+  if (stagBusy) return;
+  const store = stagBranches[i];
+  stagBusy = true;
+  $('sgView').innerHTML = '<div class="empty">بيسحب تقرير ' + esc(store) + '… (ممكن ياخد لحظة)</div>';
+  try {
+    const d = await pullBranch(store);
+    stagRows = d.rows; stagMeta = d.meta;
+    const el = $('sgc' + i); if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
+    sgRenderView();
+    $('sgView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (e) { $('sgView').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+  stagBusy = false;
+}
+
+function sgRenderView() {
   if (!stagRows) return;
-  const rows = sgFilter(), ty = $('sgType').value;
+  const rows = sgFilterRows(stagRows, stagMeta), ty = $('sgType').value;
+  const showStock = ty !== 'never' && stagMeta.hasStock;
   const stockVal = rows.reduce((a, r) => a + (r.stock || 0) * (r.cost || 0), 0);
   const stats = [['أصناف المخزن المعتمدة', stagMeta.approved], ['طالع في التقرير', rows.length]];
-  if (ty !== 'never' && stagMeta.hasStock) stats.push(['قيمة الرصيد الراكد', money(stockVal) + ' ج']);
-  $('sgStats').innerHTML = stats.map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
-  if (!rows.length) { $('sgList').innerHTML = '<div class="empty">👌 مفيش أصناف في التقرير ده</div>'; return; }
-  const showStock = ty !== 'never' && stagMeta.hasStock;
+  if (showStock) stats.push(['قيمة الرصيد الراكد', money(stockVal) + ' ج']);
+  let h = '<div class="dcard"><div class="dhead"><b>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</b>' +
+    '<span style="color:var(--muted)">الفترة: ' + esc(stagMeta.from) + ' ← ' + esc(stagMeta.to) + '</span>' +
+    '<span style="flex:1"></span>' +
+    '<button class="btn green" onclick="stagXlsxCur()">⬇️ إكسل</button> ' +
+    '<button class="btn soft" onclick="stagPrintCur()">🖨️ PDF</button></div>' +
+    '<div class="stats">' + stats.map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
+  if (!rows.length) { $('sgView').innerHTML = h + '<div class="empty">👌 مفيش أصناف في التقرير ده</div></div>'; return; }
   const head = '<tr><th>م</th><th>اسم الصنف</th><th>الباركود</th>' +
-    (ty !== 'all' ? '' : '') +
-    (showStock ? '<th>الرصيد</th>' : '') +
-    (ty !== 'never' ? '<th>المباع</th>' : '') +
-    (showStock ? '<th>قيمة الرصيد</th>' : '') +
-    '<th>سعر الشراء</th></tr>';
-  $('sgList').innerHTML = '<table class="tbl"><thead>' + head + '</thead><tbody>' +
+    (showStock ? '<th>الرصيد</th>' : '') + (ty !== 'never' ? '<th>المباع</th>' : '') +
+    (showStock ? '<th>قيمة الرصيد</th>' : '') + '<th>سعر الشراء</th></tr>';
+  h += '<table class="tbl"><thead>' + head + '</thead><tbody>' +
     rows.map((r, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(r.name) + '</td>' +
       '<td class="num">' + esc(r.bc || '') + '</td>' +
       (showStock ? '<td class="num">' + num(r.stock) + '</td>' : '') +
       (ty !== 'never' ? '<td class="num">' + num(r.sold) + '</td>' : '') +
       (showStock ? '<td class="num">' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
       '<td class="num">' + money(r.cost) + '</td></tr>').join('') +
-    '</tbody></table>';
+    '</tbody></table></div>';
+  $('sgView').innerHTML = h;
 }
 
-// ---------- تنزيل إكسل (بلوجو مدقق جوه الملف) ----------
-async function stagXlsx() {
-  if (!stagRows) return toast('جهّز التقرير الأول');
-  const rows = sgFilter();
-  if (!rows.length) return toast('مفيش أصناف تنزل');
-  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
+// ---------- بناء الإكسل (بلوجو مدقق جوه الملف) ----------
+let __logoBuf = null;
+async function logoBuf() {
+  if (__logoBuf === null) { try { __logoBuf = await (await fetch('../logo_wide.png')).arrayBuffer(); } catch (e) { __logoBuf = 0; } }
+  return __logoBuf;
+}
+function sheetName(store) { return (String(store).replace(/[\\\/\*\?\:\[\]]/g, ' ').trim().slice(0, 31) || 'فرع'); }
+function dl(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+async function fillSheet(wb, ws, rows, meta) {
+  const ty = $('sgType').value, showStock = ty !== 'never' && meta.hasStock;
+  const cols = ['م', 'اسم الصنف', 'الباركود'];
+  if (showStock) cols.push('الرصيد');
+  if (ty !== 'never') cols.push('المباع في الفترة');
+  if (showStock) cols.push('قيمة الرصيد');
+  cols.push('سعر الشراء');
+  ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
+  const buf = await logoBuf();
+  if (buf) { try { const id = wb.addImage({ buffer: buf.slice(0), extension: 'png' }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } }); } catch (e) {} }
+  ws.getRow(1).height = 44;
+  const last = String.fromCharCode(64 + cols.length);
+  ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = sgTitle() + ' — ' + meta.store;
+  ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } };
+  ws.getCell('A2').alignment = { horizontal: 'center' };
+  ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + meta.from + ' إلى ' + meta.to;
+  ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
+  const hr = ws.getRow(4); cols.forEach((c, i) => {
+    const cell = hr.getCell(i + 1); cell.value = c;
+    cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } };
+    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+  });
+  const data = sgFilterRows(rows, meta);
+  data.forEach((r, i) => {
+    const line = [i + 1, r.name, r.bc || ''];
+    if (showStock) line.push(Number(r.stock || 0));
+    if (ty !== 'never') line.push(Number(r.sold || 0));
+    if (showStock) line.push(Number(((r.stock || 0) * (r.cost || 0)).toFixed(2)));
+    line.push(Number(r.cost || 0));
+    const row = ws.addRow(line);
+    row.eachCell(c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { horizontal: 'center' }; });
+    row.getCell(2).alignment = { horizontal: 'right' };
+  });
+  cols.forEach((c, i) => { ws.getColumn(i + 1).width = i === 1 ? 46 : i === 2 ? 20 : 13; });
+  return data.length;
+}
+async function branchBuffer(store, rows, meta) {
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet(sheetName(store));
+  await fillSheet(wb, ws, rows, meta);
+  return await wb.xlsx.writeBuffer();
+}
+
+async function stagXlsxCur() {
+  if (!stagRows) return;
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
+  if (!sgFilterRows(stagRows, stagMeta).length) return toast('مفيش أصناف تنزل');
   toast('بيجهّز الملف…');
   try {
-    const ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
-    const cols = ['م', 'اسم الصنف', 'الباركود'];
-    if (showStock) cols.push('الرصيد');
-    if (ty !== 'never') cols.push('المباع في الفترة');
-    if (showStock) cols.push('قيمة الرصيد');
-    cols.push('سعر الشراء');
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('التقرير', { views: [{ rightToLeft: true, state: 'frozen', ySplit: 4 }] });
-    // لوجو مدقق
-    try {
-      const buf = await (await fetch('../logo_wide.png')).arrayBuffer();
-      const id = wb.addImage({ buffer: buf, extension: 'png' });
-      ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } });
-    } catch (e) {}
-    ws.getRow(1).height = 44;
-    const last = String.fromCharCode(64 + cols.length);
-    ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = sgTitle() + ' — ' + stagMeta.store;
-    ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } };
-    ws.getCell('A2').alignment = { horizontal: 'center' };
-    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + stagMeta.from + ' إلى ' + stagMeta.to;
-    ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
-    const hr = ws.getRow(4); cols.forEach((c, i) => {
-      const cell = hr.getCell(i + 1); cell.value = c;
-      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } };
-      cell.alignment = { horizontal: 'center', vertical: 'middle' };
-    });
-    rows.forEach((r, i) => {
-      const line = [i + 1, r.name, r.bc || ''];
-      if (showStock) line.push(Number(r.stock || 0));
-      if (ty !== 'never') line.push(Number(r.sold || 0));
-      if (showStock) line.push(Number(((r.stock || 0) * (r.cost || 0)).toFixed(2)));
-      line.push(Number(r.cost || 0));
-      const row = ws.addRow(line);
-      row.eachCell(c => { c.font = { name: 'Arial', size: 10 }; c.alignment = { horizontal: 'center' }; });
-      row.getCell(2).alignment = { horizontal: 'right' };
-    });
-    ws.columns.forEach((c, i) => { c.width = i === 1 ? 46 : i === 2 ? 20 : 13; });
-    const buf = await wb.xlsx.writeBuffer();
-    const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-    a.download = sgTitle() + ' - ' + stagMeta.store + ' - ' + stagMeta.from + ' - ' + stagMeta.to + '.xlsx';
-    document.body.appendChild(a); a.click(); a.remove();
+    const buf = await branchBuffer(stagMeta.store, stagRows, stagMeta);
+    dl(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), sgTitle() + ' - ' + stagMeta.store + ' - ' + stagMeta.from + ' - ' + stagMeta.to + '.xlsx');
   } catch (e) { toast(msg(e)); }
 }
-function stagPrint() {
-  if (!stagRows) return toast('جهّز التقرير الأول');
-  const rows = sgFilter(), ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
+async function xlsxBranch(i) {
+  if (stagBusy) return;
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
+  const store = stagBranches[i]; stagBusy = true;
+  const el = $('sgc' + i), old = el ? el.innerHTML : '';
+  if (el) el.innerHTML = '…';
+  try {
+    const d = await pullBranch(store);
+    if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
+    if (!sgFilterRows(d.rows, d.meta).length) { toast('مفيش أصناف في التقرير ده للفرع ده'); }
+    else { const buf = await branchBuffer(store, d.rows, d.meta); dl(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), sgTitle() + ' - ' + store + ' - ' + d.meta.from + ' - ' + d.meta.to + '.xlsx'); }
+  } catch (e) { if (el) el.innerHTML = old; toast(msg(e)); }
+  stagBusy = false;
+}
+
+// ---------- حمّل الكل ----------
+function sgProg(txt, pct) {
+  $('sgProgress').innerHTML = '<div class="pp"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt">' + esc(txt) + '</div><div class="ppl"><div class="ppf" style="width:' + pct + '%"></div></div></div></div>';
+}
+async function stagAll(mode) {
+  if (stagBusy) return;
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
+  if (mode === 'zip' && typeof JSZip === 'undefined') return toast('مكتبة الضغط لسه بتتحمّل - استنى ثواني وجرّب تاني');
+  if (!stagBranches.length) return toast('مفيش فروع');
+  const r = sgRange(); if (!r.from || !r.to) return toast('اختار الفترة');
+  stagBusy = true; $('sgAllOne').disabled = true; $('sgAllZip').disabled = true;
+  $('sgProgress').classList.remove('hidden');
+  const N = stagBranches.length; let done = 0; const fails = [];
+  const wbOne = mode === 'one' ? new ExcelJS.Workbook() : null;
+  const zip = mode === 'zip' ? new JSZip() : null;
+  for (let i = 0; i < N; i++) {
+    const store = stagBranches[i];
+    sgProg('بيجهّز: ' + store + ' (' + (i + 1) + ' من ' + N + ')', Math.round(i / N * 100));
+    try {
+      const d = await pullBranch(store);
+      const el = $('sgc' + i); if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
+      if (mode === 'one') { const ws = wbOne.addWorksheet(sheetName(store)); await fillSheet(wbOne, ws, d.rows, d.meta); }
+      else { const buf = await branchBuffer(store, d.rows, d.meta); zip.file(sheetName(store) + '.xlsx', buf); }
+      done++;
+    } catch (e) { fails.push(store); const el = $('sgc' + i); if (el) el.innerHTML = '<span style="color:var(--red)">✗</span>'; }
+  }
+  sgProg('بيحفظ الملف…', 100);
+  try {
+    const tag = sgTitle() + ' - كل الفروع - ' + r.from + ' - ' + r.to;
+    if (mode === 'one') { const buf = await wbOne.xlsx.writeBuffer(); dl(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), tag + '.xlsx'); }
+    else { const blob = await zip.generateAsync({ type: 'blob' }); dl(blob, tag + '.zip'); }
+  } catch (e) { toast(msg(e)); }
+  $('sgProgress').classList.add('hidden');
+  $('sgAllOne').disabled = false; $('sgAllZip').disabled = false; stagBusy = false;
+  toast('تم — ' + done + ' فرع' + (fails.length ? ' · فشل: ' + fails.join('، ') : ''));
+}
+
+function stagPrintCur() {
+  if (!stagRows) return;
+  const rows = sgFilterRows(stagRows, stagMeta), ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
   if (!rows.length) return toast('مفيش أصناف تتطبع');
   doPrint('<h3>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</h3>' +
     '<div>الفترة: من ' + esc(stagMeta.from) + ' إلى ' + esc(stagMeta.to) + ' · العدد: ' + rows.length + ' صنف</div><br>' +
