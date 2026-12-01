@@ -224,6 +224,7 @@ function posCell(r) {
   if (pp && pp.id === r.id) return ppHtml();
   if (posDone(r)) return '<span class="chip c-ok" title="' + esc(r.posBranch || '') + '">اترفع #' + esc(r.posId) + '</span>';
   if (r.posId === 'جاري الرفع') return '<button class="btn soft" onclick="pushRet(\'' + esc(r.id) + '\')">⚠️ راجع وارفع</button>';
+  if (r.wh !== 'المخزن أكد') return '<button class="btn" disabled title="أكّد المرتجع الأول" style="opacity:.35;cursor:not-allowed;filter:grayscale(1)">🔒 ارفع</button>';
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
 }
 let pushing = false;
@@ -325,7 +326,7 @@ function drawModal() {
     '<div class="tot"><span>+ نسبة المخزن ' + num(r.rate) + '%</span><b class="num">' + money(r.rateVal) + '</b></div>' +
     '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-    (r.wh === 'المخزن أكد' ? '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    (r.wh === 'المخزن أكد' ? (r.posId ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
     (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
       : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
