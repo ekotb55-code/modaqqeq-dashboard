@@ -386,7 +386,11 @@
   .s14 { background: linear-gradient(135deg, #7E57C2, #4527A0); }
   .s15 { background: linear-gradient(135deg, #1565D8, #0D47A1); }
   .possale { font-size: 11.5px; color: #1565D8; font-weight: 700; margin-top: 3px; white-space: nowrap; }
-  .possale.bad { color: #C62828; } .possale.name { color: #8A5300; white-space: normal; min-width: 120px; }
+  .possale.bad { color: #C62828; } .possale.name { color: #8A5300; white-space: normal; min-width: 120px; } .possale.code { color: var(--muted); font-weight: 600; white-space: normal; min-width: 110px; }
+  .lfed { font-size: 11.5px; color: #6C4BD8; font-weight: 700; margin-top: 4px; }
+  .lfb { display: block; margin-top: 4px; font-size: 12px; padding: 3px 8px; border-radius: 8px; border: 1px solid #C9B8FF; background: #F4EFFF; color: #4B2FB0; cursor: pointer; font-family: inherit; }
+  .lfgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; } .lfgrid input { width: 100%; box-sizing: border-box; }
+  .lfsum { margin-top: 10px; background: #F1ECFF; border-radius: 12px; padding: 10px 12px; font-weight: 700; }
   .tkgrp { border: 1px solid #E3E9F1; border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; }
   .tkgrp .bar { height: 6px; background: #EEF2F7; border-radius: 4px; overflow: hidden; margin: 5px 0; }
   .tkgrp .bar i { display: block; height: 100%; background: #6C4BD8; }
@@ -1206,6 +1210,8 @@ function cntBadge(v) {
 }
 function vbadge(v) { return srOpen(v) ? '<span class="badge b-sr">👀 مستنية الفرع يراجع الأسعار</span>' : badge(v.status); }
 // سعر الصنف في البرنامج (من «رفع الفاتورة على البرنامج») - null لو لسه ما اتجابش أو الصنف مش موجود
+// مقارنة الأسماء من غير مسافات وهمزات
+function nmNorm(x) { return String(x || '').replace(/[ىی]/g, 'ي').replace(/ة/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\s*×x]+/gi, '').trim().toLowerCase(); }
 function posSaleOf(p) { return p && p.found && p.posSale !== null && p.posSale !== undefined && p.posSale !== '' && Number(p.posSale) > 0 ? Number(p.posSale) : null; }
 function posLineOf(n) { return pos && cur && pos.id === cur.invoice.id && pos.lines ? pos.lines.find(x => x.n === n) || null : null; }
 // الأصناف اللي أسعارها مش منطقية: {n: [{s: مختصر للجدول, l: بالتفصيل}]}
@@ -1224,7 +1230,7 @@ function srFlags(L) {
     const sale = src === 'new' ? Number(l.newSale) : src === 'pos' ? posSaleOf(p) : src === 'old' ? Number(l.oldSale) : null;
     if (sale !== null && sale > 0 && buy > 0 && sale < buy) {
       why.push(src === 'pos'
-        ? { s: 'بيع البرنامج (' + money(sale) + ') أقل من الشراء', l: 'سعر البيع المتسجل في البرنامج (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + ')' + (Number(l.oldSale) > 0 && Number(l.oldSale) !== sale ? ' - الفرع كاتب ' + money(l.oldSale) + ' بس البرنامج فيه ' + money(sale) : '') + (p.byName ? ' - ⚠️ الصنف ده اتلقى في البرنامج بالاسم: «' + (p.posName || '') + '» اتأكد إنه نفس الصنف' : '') }
+        ? { s: 'بيع البرنامج (' + money(sale) + ') أقل من الشراء', l: 'سعر البيع المتسجل في البرنامج (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + ')' + (Number(l.oldSale) > 0 && Number(l.oldSale) !== sale ? ' - الفرع كاتب ' + money(l.oldSale) + ' بس البرنامج فيه ' + money(sale) : '') + (p.byName && nmNorm(p.posName) !== nmNorm(l.name) ? ' - ⚠️ الصنف ده اتلقى في البرنامج بالاسم: «' + (p.posName || '') + '» اتأكد إنه نفس الصنف' : '') }
         : { s: 'البيع أقل من الشراء', l: 'سعر البيع (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + ')' });
     }
     if (why.length) out[l.n] = why;
@@ -1262,7 +1268,10 @@ function liBoxHtml(can) {
     L.map(x => '<div class="lirow' + (x.status !== 'مفتوحة' ? ' done' : '') + '"><span><b>صنف ' + x.n + ' - ' + esc(x.name) + ':</b> ' + esc(x.type) + (x.note ? ' - ' + esc(x.note) : '') +
       '<br><small>على ' + esc(x.on) + ' • كتبها ' + esc(x.by) + ' ' + dt(x.at) + (x.status !== 'مفتوحة' ? ' • ✓ حلّها ' + esc(x.solvedBy) : '') + '</small></span>' +
       (can ? '<span class="liacts"><button class="btn ghost" onclick="liSet(\'' + esc(x.id) + '\',\'' + (x.status === 'مفتوحة' ? 'solve' : 'undo') + '\')">' + (x.status === 'مفتوحة' ? '✓ اتحلت' : '↩️ لسه') + '</button>' +
-        (x.email === ls('dashEmail') || myRole === 'مدير' ? '<button class="btn ghost" onclick="liSet(\'' + esc(x.id) + '\',\'del\')" title="امسح">🗑</button>' : '') + '</span>' : '') + '</div>').join('') + '</details>';
+        (x.email === ls('dashEmail') || myRole === 'مدير' ? '<button class="btn ghost" onclick="liSet(\'' + esc(x.id) + '\',\'del\')" title="امسح">🗑</button>' : '') + '</span>' : '') + '</div>').join('') +
+    (can && lfCan(cur.invoice) && open.some(x => x.on === 'الفرع')
+      ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="btn" style="background:linear-gradient(135deg,#E0A100,#B86E00)" onclick="liAskBranch()">↩️ اطلب من الفرع يعدّل (' + open.filter(x => x.on === 'الفرع').length + ')</button>' +
+        '<small style="color:var(--muted)">الفاتورة ترجع للفرع والأصناف دي متعلّمة عنده بالأحمر - أو عدّلها إنت بـ ✏️ تعديل</small></div>' : '') + '</details>';
 }
 // النص اللي بيتكتب لوحده في سبب الرجوع: مشاكل الفرع (رفض للفرع) أو مشاكل الدعم (رجوع من الجودة)
 function liText(on) {
@@ -1294,6 +1303,64 @@ function liDlg(n) {
       cur.issues = r.issues || []; closeDlg(); renderLines(); toast('⚠️ اتسجلت المشكلة');
     } catch (e) { $('dlgOk').disabled = false; $('liErr').textContent = msg(e); }
   };
+}
+// ---------- الدعم بيعدّل الصنف بنفسه (لو الفرع ما عرفش) ----------
+function lfCan(v) { return !!v && (v.status === ST_NEW || v.status === ST_WORK || !v.status) && !isQA() && (!v.receivedBy || v.receivedBy === me || myRole === 'مدير'); }
+function lfList() { return (cur && cur.edits) || []; }
+function lfLineHtml(n) {
+  const E = lfList().filter(x => x.n === n && x.after !== 'اتمسح');
+  if (!E.length) return '';
+  const e = E[E.length - 1];
+  return '<div class="lfed" title="' + esc(E.map(x => x.by + ' ' + dt(x.at) + ': ' + x.before + ' ← ' + x.after).join('\n')) + '">✏️ عدّله ' + esc(e.by) + ' • كان ' + esc(e.before) + (E.length > 1 ? ' (' + E.length + ' مرات)' : '') + '</div>';
+}
+function lfDelHtml() {
+  const D = lfList().filter(x => x.after === 'اتمسح');
+  return D.length ? '<div class="lfed" style="margin:6px 4px">🗑 أصناف اتمسحت: ' + D.map(x => esc(x.name) + ' (' + esc(x.by) + ')').join(' • ') + '</div>' : '';
+}
+function lfDlg(n) {
+  const l = (cur.lines || []).find(x => x.n === n); if (!l) return;
+  const carton = l.unit === 'كرتونة';
+  const sale = l.newSale !== null && l.newSale !== undefined ? l.newSale : '';
+  dlg('<h3>✏️ تعديل صنف ' + n + '</h3><p style="margin:0 0 10px;color:var(--muted)">' + esc(l.name) + (l.barcode ? ' • ' + esc(l.barcode) : '') + '</p>' +
+    '<div class="lfgrid">' +
+    '<label>' + (carton ? 'عدد الكراتين' : 'الكمية (قطعة)') + '<input id="lfQ" type="number" step="any" min="0" value="' + (carton ? l.qty : l.pieces) + '" oninput="lfCalc()"></label>' +
+    (carton ? '<label>قطع في الكرتونة<input id="lfC" type="number" step="any" min="1" value="' + esc(l.cartonSize || '') + '" oninput="lfCalc()"></label>' : '<span></span>') +
+    '<label>سعر شراء القطعة<input id="lfP" type="number" step="any" min="0" value="' + l.piecePrice + '" oninput="lfCalc(\'p\')"></label>' +
+    (carton ? '<label>أو سعر الكرتونة<input id="lfPC" type="number" step="any" min="0" oninput="lfCalc(\'c\')"></label>' : '<span></span>') +
+    '<label>سعر البيع الجديد <small style="color:var(--muted)">(فاضي = زي ما هو ' + (l.oldSale !== null ? money(l.oldSale) : '') + ')</small><input id="lfS" type="number" step="any" min="0" value="' + sale + '"></label><span></span>' +
+    '</div><div class="lfsum" id="lfSum"></div>' +
+    '<div style="color:var(--muted);font-size:12.5px;margin-top:6px">التعديل بيتسجل باسمك (كان كام وبقى كام)، والفرع بيوصله إشعار بيه، ومشاكل الصنف ده بتتقفل.</div>' +
+    '<div class="err" id="lfErr"></div><div class="acts"><button class="btn" id="dlgOk">💾 حفظ التعديل</button><button class="btn red" id="lfDel">🗑 امسح الصنف</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  lfCalc();
+  const go = async (del) => {
+    const q = Number($('lfQ').value), c = carton ? Number($('lfC').value) : 0, p = $('lfP').value.trim(), sv = $('lfS').value.trim();
+    if (!del) {
+      if (!(q > 0)) return $('lfErr').textContent = 'اكتب الكمية';
+      if (carton && !(c > 0)) return $('lfErr').textContent = 'اكتب عدد القطع في الكرتونة';
+      if (p === '' || !(Number(p) >= 0)) return $('lfErr').textContent = 'اكتب سعر الشراء';
+    } else if (!confirm('تمسح «' + l.name + '» من الفاتورة؟\nالفرع هيوصله إشعار بكده.')) return;
+    $('dlgOk').disabled = $('lfDel').disabled = true;
+    try {
+      const r = await api('dLineEdit', del ? { token, id: cur.invoice.id, n, del: true } : { token, id: cur.invoice.id, n, qty: q, cs: c, price: Number(p), sale: sv }, true);
+      cur = r; closeDlg(); renderDetail(); loadList(true); toast(del ? '🗑 الصنف اتمسح والإجمالي اتحسب تاني' : '✏️ اتعدّل - والإجمالي اتحسب تاني');
+    } catch (e) { $('dlgOk').disabled = $('lfDel').disabled = false; $('lfErr').textContent = msg(e); }
+  };
+  $('dlgOk').onclick = () => go(false);
+  $('lfDel').onclick = () => go(true);
+}
+function lfCalc(from) {
+  const q = Number(($('lfQ') || {}).value) || 0, c = $('lfC') ? Number($('lfC').value) || 0 : 0;
+  if (from === 'c' && c > 0) $('lfP').value = Math.round(Number($('lfPC').value) / c * 10000) / 10000;
+  if (from === 'p' && $('lfPC') && c > 0) $('lfPC').value = Math.round(Number($('lfP').value) * c * 100) / 100;
+  const pieces = $('lfC') ? q * c : q, p = Number($('lfP').value) || 0;
+  $('lfSum').textContent = (pieces ? num(pieces) + ' قطعة × ' + money(p) : '') + ' = ' + money(Math.round(pieces * p * 100) / 100) + ' ج.م';
+}
+// ترجّع الفاتورة للفرع بمشاكل الأصناف اللي عليه (نفس الرفض، والسبب مكتوب لوحده)
+function liAskBranch() {
+  const t = liText('الفرع');
+  if (!t || !$('rejReason')) return toast('مفيش مشاكل مفتوحة على الفرع');
+  $('rejReason').value = 'محتاج تعديل في الأصناف: ' + t;
+  reject();
 }
 async function liSet(lid, what) {
   if (what === 'del' && !confirm('تمسح المشكلة دي؟')) return;
@@ -2254,14 +2321,15 @@ function renderLines() {
       '<button class="mvb" onclick="loMove(' + l.n + ',1)"' + (k === L.length - 1 ? ' disabled' : '') + ' title="لتحت">▼</button></td>' +
       '<td>' + (k + 1) + '</td><td>' + esc(l.name) + (l.isNew ? ' <span class="new-item">🆕 جديد ' + esc(l.barcode) + '</span>' : '') +
       (l.unit === 'كرتونة' ? '<div style="color:var(--muted);font-size:12px">' + num(l.qty) + ' كرتونة × ' + esc(l.cartonSize) + '</div>' : '') +
-      (fl[l.n] ? '<div class="flagwhy">⚠️ ' + fl[l.n].map(w => esc(w.s)).join(' • ') + '</div>' : '') + liLineHtml(l.n) +
+      (fl[l.n] ? '<div class="flagwhy">⚠️ ' + fl[l.n].map(w => esc(w.s)).join(' • ') + '</div>' : '') + liLineHtml(l.n) + lfLineHtml(l.n) +
       '</td><td class="num">' + num(l.pieces) + '</td><td class="num">' + money(l.piecePrice) +
       (Math.abs(pDiff(l)) >= 0.01 ? '<div class="' + (pDiff(l) > 0 ? 'up' : 'down') + '">' + (pDiff(l) > 0 ? '▲' : '▼') + ' كان ' + money(l.oldPrice) + '</div>' : '') +
       '</td><td class="num">' + money(l.total) + '</td><td class="num">' +
       (l.newSale !== null ? '<span class="sale">🏷 ' + money(l.oldSale) + ' ← ' + money(l.newSale) + '</span>' : (l.oldSale !== null ? money(l.oldSale) : '')) + posSaleHtml(l) + '</td>' +
       '<td class="rvc"><button class="rvb' + (rv[l.n] ? ' on' : '') + '" onclick="revTog(' + l.n + ')">' + (rv[l.n] ? '✓ راجعت' : 'راجعت') + '</button>' +
-      (liCan ? '<button class="lib' + (LI[l.n] ? ' on' : '') + '" onclick="liDlg(' + l.n + ')" title="الصنف ده فيه مشكلة">⚠️ مشكلة</button>' : '') + '</td></tr>').join('') +
-    '<tr class="total-row"><td class="mvc"></td><td></td><td>الإجمالي</td><td></td><td></td><td class="num">' + money(v.total) + '</td><td></td><td class="rvc">' + (L.length - revLeft()) + '/' + L.length + (Object.keys(LI).length ? '<div class="lisum">⚠️ ' + Object.keys(LI).length + '</div>' : '') + '</td></tr></tbody></table></div>' + liBoxHtml(liCan) +
+      (liCan ? '<button class="lib' + (LI[l.n] ? ' on' : '') + '" onclick="liDlg(' + l.n + ')" title="الصنف ده فيه مشكلة">⚠️ مشكلة</button>' : '') +
+      (lfCan(v) ? '<button class="lfb" onclick="lfDlg(' + l.n + ')" title="عدّل الكمية أو السعر بنفسك (لو الفرع ما عرفش يعدّل)">✏️ تعديل</button>' : '') + '</td></tr>').join('') +
+    '<tr class="total-row"><td class="mvc"></td><td></td><td>الإجمالي</td><td></td><td></td><td class="num">' + money(v.total) + '</td><td></td><td class="rvc">' + (L.length - revLeft()) + '/' + L.length + (Object.keys(LI).length ? '<div class="lisum">⚠️ ' + Object.keys(LI).length + '</div>' : '') + '</td></tr></tbody></table></div>' + lfDelHtml() + liBoxHtml(liCan) +
     '<div class="loinfo">' + (lo
       ? '<span>↕️ الترتيب اتعدّل' + (lo.by ? ' - رتّبها ' + esc(lo.by) : '') + (lo.at ? ' • ' + dt(lo.at) : '') + (loPend[v.id] ? ' • بيتحفظ...' : '') + '</span><button class="mvb" onclick="loReset()">↩️ رجّع الترتيب الأصلي</button>'
       : '<span>↕️ اسحب ⠿ أو دوس ▲▼ علشان ترتّب الأصناف زي ترتيبها في الورقة. و«راجعت» اختيارية' + (lk && canWork ? ' (إلزامية هنا لأن المحل مربوط بالبرنامج)' : '') + '.</span>') + '</div>';
@@ -2281,7 +2349,9 @@ function posSaleHtml(l) {
   const shown = l.newSale !== null ? Number(l.newSale) : l.oldSale !== null ? Number(l.oldSale) : null;
   let h = '';
   if (ps !== null && (shown === null || Math.abs(ps - shown) >= 0.01)) h += '<div class="possale' + (ps < (Number(l.piecePrice) || 0) ? ' bad' : '') + '">في البرنامج ' + money(ps) + '</div>';
-  if (p.found && p.byName) h += '<div class="possale name" title="الباركود ما اتلقاش في البرنامج فاتدوّر عليه بالاسم">⚠️ اتلقى بالاسم: ' + esc(p.posName || '') + '</div>';
+  if (p.found && p.byName) h += nmNorm(p.posName) === nmNorm(l.name)
+    ? '<div class="possale code" title="الصنف اتلقى بنفس الاسم بالظبط - بس الباركود اللي في الفاتورة مش متسجل عليه في البرنامج">الباركود مش متسجل في البرنامج</div>'
+    : '<div class="possale name" title="الباركود ما اتلقاش في البرنامج فاتدوّر عليه بالاسم - اتأكد إنه نفس الصنف">⚠️ اتلقى بالاسم: ' + esc(p.posName || '') + '</div>';
   return h;
 }
 function srRender(fl, canWork) {
