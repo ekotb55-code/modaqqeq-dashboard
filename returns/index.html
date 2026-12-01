@@ -133,7 +133,6 @@
       <button class="tab on" id="tabRet" onclick="showTab('ret')">↩️ المرتجعات</button>
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
-      <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -161,7 +160,8 @@
       <div class="filters">
         <label>الفترة<select id="sgPeriod" onchange="sgPeriodChange()">
           <option value="1">آخر شهر</option><option value="2">آخر شهرين</option>
-          <option value="3" selected>آخر 3 شهور</option><option value="x">مخصص</option></select></label>
+          <option value="3" selected>آخر 3 شهور</option><option value="4">آخر 4 شهور</option>
+          <option value="5">آخر 5 شهور</option><option value="x">مخصص</option></select></label>
         <label id="sgFromL" class="hidden">من<input type="date" id="sgFrom" onchange="stagPeriodReset()"></label>
         <label id="sgToL" class="hidden">لحد<input type="date" id="sgTo" onchange="stagPeriodReset()"></label>
         <label>نوع التقرير<select id="sgType" onchange="sgTypeChange()">
@@ -171,29 +171,11 @@
         <label id="sgLessL" class="hidden">اتباع منه لحد (قطعة)<input type="number" id="sgLess" min="0" value="3" style="width:110px" onchange="sgReflow()"></label>
         <button class="btn green" id="sgAllOne" onclick="stagAll('one')">📄 حمّل الكل — ملف واحد</button>
         <button class="btn" id="sgAllZip" onclick="stagAll('zip')">📦 حمّل الكل — مضغوط</button>
+        <button class="btn soft" id="sgAllFresh" onclick="refreshAll()">🔄 حدّث الكل</button>
       </div>
       <div style="color:var(--muted);font-size:13px;margin:10px 2px">المقارنة على أصناف المخزن المعتمدة. «ولا قطعة» = الصنف ما حصلش عليه أي بيع في الفترة. نوع التقرير والفترة بيأثّروا على كل الفروع. «ملف واحد» = تاب لكل فرع · «مضغوط» = ملف إكسل لكل فرع.</div>
       <div id="sgProgress" class="hidden" style="margin:12px 0"></div>
       <div id="sgBranches"><div class="empty">بيحمّل الفروع…</div></div>
-    </div>
-    <div id="colSec" class="hidden">
-      <div class="filters">
-        <label>الفترة<select id="clPeriod" onchange="clPeriodChange()">
-          <option value="0">النهارده</option><option value="1">امبارح</option>
-          <option value="3" selected>آخر 3 أيام</option><option value="7">آخر أسبوع</option>
-          <option value="14">آخر أسبوعين</option><option value="x">مخصص</option></select></label>
-        <label id="clFromL" class="hidden">من<input type="date" id="clFrom"></label>
-        <label id="clToL" class="hidden">لحد<input type="date" id="clTo"></label>
-        <button class="btn" onclick="colLoad(false)">عرض</button>
-        <button class="btn ghost" onclick="colLoad(true)">🔄 إعادة سحب</button>
-        <label>النسبة لكل الفروع %<input type="number" id="clAll" min="1" max="100" step="0.5" style="width:110px"></label>
-        <button class="btn soft" onclick="colApplyAll()">طبّق على الكل</button>
-        <button class="btn green" onclick="colXlsx()">⬇️ إكسل</button>
-        <button class="btn soft" onclick="colPrint()">🖨️ PDF</button>
-      </div>
-      <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. الأيام اللي فاتت بتتحفظ أول مرة تتسحب ومش بتتسحب تاني، والنهارده بيتسحب كل مرة. «إعادة سحب» بتسحب الفترة كلها من جديد.</div>
-      <div class="stats" id="clStats"></div>
-      <div id="clList"><div class="empty">بيحمّل الفروع…</div></div>
     </div>
   </main>
 </section>
@@ -475,8 +457,8 @@ function exportOne() {
 }
 
 // ---------- طباعة (فيها لوجو مدقق) ----------
-function doPrint(html, title) {
-  $('printArea').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="../logo_wide.png" style="height:50px"><b style="font-size:16pt">' + esc(title || 'مرتجعات أبو سمرة') + '</b></div>' + html;
+function doPrint(html) {
+  $('printArea').innerHTML = '<div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><img src="../logo_wide.png" style="height:50px"><b style="font-size:16pt">مرتجعات أبو سمرة</b></div>' + html;
   setTimeout(() => window.print(), 300);
 }
 function printOne() {
@@ -529,15 +511,13 @@ const DK = { ret: { t: '↩️ مرتجع (ناقص أو ما جاش)', btn: '�
              sale: { t: '🧾 فاتورة مبيعات (جه زيادة)', btn: '🧾 اعمل فاتورة مبيعات', inv: 'فاتورة مبيعات' } };
 function showTab(t) {
   tab = t;
-  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
-  $('colSec').classList.toggle('hidden', t !== 'col');
+  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
-  if (t === 'col') colInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -662,13 +642,23 @@ async function dPush(id, kind) {
 // بنسحب مبيعات كل فرع في الفترة من سيستم المحل، ونقارنها بأصناف المخزن
 // المعتمدة (شيت الأصناف اللي بيتحدّث يوميًا). الفيصل: الصنف من ضمن المعتمدين.
 //   • ما اتباعش خالص = sold == 0
-//   • راكد           = sold <= الحد (وعنده رصيد لو الرصيد متوفّر)
+//   • راكد           = sold <= الحد
 //   • العام          = كل الأصناف المعتمدة بالمباع
+// الكاش مشترك على السيرفر: أول ما حد يسحب فرع/فترة بيتحفظ للكل، وأي حد بعده
+// بيلاقيه جاهز. زرار «🔄 حدّث» بيسحب نسخة جديدة.
 // =====================================================================
 let stagBranches = [], stagLoadedStores = false, stagBusy = false;
 let stagRows = null, stagMeta = null;          // الفرع المعروض حاليًا
-const stagCache = {};                          // الفرع -> {rows, meta} (بيتفضى لو الفترة اتغيرت)
-let stagKey = '';                              // from|to للكاش الحالي
+const stagCache = {};                          // الفرع -> {rows, meta} (كاش الجلسة، بيتفضى لو الفترة اتغيرت)
+const stagStatusMap = {};                      // الفرع -> {at} (آخر تحديث محفوظ على السيرفر للفترة الحالية)
+let stagKey = '';                              // from|to
+
+function stagFmtAt(iso) {
+  if (!iso) return '';
+  const d = new Date(iso); if (isNaN(d)) return '';
+  return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', numberingSystem: 'latn' }) + ' ' +
+    d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit', numberingSystem: 'latn' });
+}
 
 async function stagInit() {
   if (stagLoadedStores) return;
@@ -678,18 +668,37 @@ async function stagInit() {
     stagBranches = j.stores || [];
     stagLoadedStores = true;
     renderBranches();
+    loadStatus();
   } catch (e) {
     $('sgBranches').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '📉 تقرير الأصناف الراكدة لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
   }
 }
 function renderBranches() {
   if (!stagBranches.length) { $('sgBranches').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; return; }
-  $('sgBranches').innerHTML = '<table class="tbl"><thead><tr><th>الفرع</th><th>طالع في التقرير</th><th></th><th></th></tr></thead><tbody>' +
+  $('sgBranches').innerHTML = '<table class="tbl"><thead><tr><th>الفرع</th><th>آخر تحديث</th><th>طالع في التقرير</th><th></th><th></th><th></th></tr></thead><tbody>' +
     stagBranches.map((s, i) => '<tr><td><b>' + esc(s) + '</b></td>' +
+      '<td id="sgt' + i + '" style="color:var(--muted);font-size:13px">—</td>' +
       '<td class="num" id="sgc' + i + '"><span style="color:var(--muted)">—</span></td>' +
       '<td><button class="btn soft" onclick="viewBranch(' + i + ')">👁️ عرض</button></td>' +
-      '<td><button class="btn green" onclick="xlsxBranch(' + i + ')">⬇️ إكسل</button></td></tr>').join('') +
+      '<td><button class="btn green" onclick="xlsxBranch(' + i + ')">⬇️ إكسل</button></td>' +
+      '<td><button class="btn ghost" title="اسحب نسخة جديدة" onclick="refreshBranch(' + i + ')">🔄</button></td></tr>').join('') +
     '</tbody></table>';
+  stagBranches.forEach((s, i) => paintStatus(i));
+}
+function paintStatus(i) {
+  const s = stagBranches[i], el = $('sgt' + i); if (!el) return;
+  const st = stagStatusMap[s];
+  el.innerHTML = st && st.at ? 'آخر تحديث: ' + esc(stagFmtAt(st.at)) : '<span style="color:var(--muted)">لسه ما اتسحبش</span>';
+}
+async function loadStatus() {
+  const r = sgRange(); if (!r.from || !r.to) return;
+  for (const k in stagStatusMap) delete stagStatusMap[k];
+  try {
+    const j = await api('stagStatus', { from: r.from, to: r.to });
+    const st = j.status || {};
+    Object.keys(st).forEach(k => { stagStatusMap[k] = st[k]; });
+  } catch (e) { /* يفضل من غير حالة */ }
+  stagBranches.forEach((s, i) => paintStatus(i));
 }
 function sgPeriodChange() {
   const custom = $('sgPeriod').value === 'x';
@@ -704,6 +713,7 @@ function stagPeriodReset() {
   stagRows = null; stagMeta = null;
   if (!$('modal').classList.contains('hidden')) closeModal();
   stagBranches.forEach((s, i) => { const el = $('sgc' + i); if (el) el.innerHTML = '<span style="color:var(--muted)">—</span>'; });
+  loadStatus();
 }
 function sgTypeChange() {
   $('sgLessL').classList.toggle('hidden', $('sgType').value !== 'slow');
@@ -734,29 +744,30 @@ function sgTitle() {
   return ty === 'never' ? 'أصناف ما اتباعتش خالص' : ty === 'slow' ? 'أصناف راكدة (اتباع منها ' + (Number($('sgLess').value) || 0) + ' قطعة أو أقل)' : 'تقرير الأصناف العام';
 }
 
-// سحب فرع (بيستخدم الكاش لو موجود لنفس الفترة)
-async function pullBranch(store) {
+// سحب فرع (كاش الجلسة لو موجود ومش fresh؛ وإلا السيرفر - اللي بيجيب من الكاش المشترك أو يسحب)
+async function pullBranch(store, fresh) {
   const r = sgRange();
   if (!r.from || !r.to) throw new Error('اختار الفترة');
   const key = r.from + '|' + r.to;
   if (key !== stagKey) { for (const k in stagCache) delete stagCache[k]; stagKey = key; }
-  if (stagCache[store]) return stagCache[store];
-  const j = await api('stagReport', { store, from: r.from, to: r.to });
-  const d = { rows: j.rows || [], meta: { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? (j.rows || []).length } };
+  if (!fresh && stagCache[store]) return stagCache[store];
+  const j = await api('stagReport', { store, from: r.from, to: r.to, fresh: !!fresh });
+  const d = { rows: j.rows || [], meta: { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? (j.rows || []).length, at: j.at || '', fromCache: !!j.fromCache } };
   stagCache[store] = d;
+  if (j.at) { stagStatusMap[store] = { at: j.at }; const idx = stagBranches.indexOf(store); if (idx >= 0) { paintStatus(idx); const c = $('sgc' + idx); if (c) c.innerHTML = sgFilterRows(d.rows, d.meta).length; } }
   return d;
 }
 
 // شريط التحميل (لوجو مدقق بينوّر + خط بيتملّى) جوه الـ pop up
 let sgLoadTimer = null;
-function sgLoadingModal(store) {
+function sgLoadingModal(store, note) {
   $('modal').classList.remove('hidden');
   const t0 = Date.now();
   const draw = () => {
     const sec = (Date.now() - t0) / 1000, pct = 92 * (1 - Math.exp(-sec / 6));
     $('mbox').innerHTML = '<div style="padding:10px 6px"><h3 style="margin:0 0 16px;color:var(--navy)">📉 ' + esc(store) + '</h3>' +
       '<div class="pp" style="min-width:0"><img src="../icon.png" alt="مدقق"><div class="ppb">' +
-      '<div class="ppt">بيدخل المحل… بيسحب المبيعات… بيقارن بأصناف المخزن…</div>' +
+      '<div class="ppt">' + esc(note || 'بيدخل المحل… بيسحب المبيعات… بيقارن بأصناف المخزن…') + '</div>' +
       '<div class="ppl"><div class="ppf" style="width:' + pct.toFixed(1) + '%"></div></div></div></div></div>';
   };
   draw();
@@ -770,9 +781,8 @@ async function viewBranch(i) {
   stagBusy = true;
   sgLoadingModal(store);
   try {
-    const d = await pullBranch(store);
+    const d = await pullBranch(store, false);
     stagRows = d.rows; stagMeta = d.meta;
-    const el = $('sgc' + i); if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
     sgLoadingStop();
     sgRenderModal();
   } catch (e) {
@@ -782,7 +792,18 @@ async function viewBranch(i) {
   stagBusy = false;
 }
 
-// عرض تقرير الفرع في الـ pop up (بيتفتح على عينه من قايمة الفروع)
+// اسحب نسخة جديدة لفرع من القايمة
+async function refreshBranch(i) {
+  if (stagBusy) return;
+  const store = stagBranches[i]; stagBusy = true;
+  const tcell = $('sgt' + i), old = tcell ? tcell.innerHTML : '';
+  if (tcell) tcell.innerHTML = '<span class="spin"></span> بيتحدّث…';
+  try { await pullBranch(store, true); toast('✅ ' + store + ' اتحدّث'); }
+  catch (e) { if (tcell) tcell.innerHTML = old; toast(msg(e)); }
+  stagBusy = false;
+}
+
+// عرض تقرير الفرع في الـ pop up
 function sgRenderModal() {
   if (!stagRows) return;
   const rows = sgFilterRows(stagRows, stagMeta), ty = $('sgType').value;
@@ -793,7 +814,9 @@ function sgRenderModal() {
   $('modal').classList.remove('hidden');
   let h = '<div class="mhead"><h3>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</h3>' +
     '<span class="chip c-wait">' + esc(stagMeta.from) + ' ← ' + esc(stagMeta.to) + '</span>' +
+    (stagMeta.at ? '<span class="chip c-ok">آخر تحديث: ' + esc(stagFmtAt(stagMeta.at)) + '</span>' : '') +
     '<span style="flex:1"></span>' +
+    '<button class="btn ghost" title="اسحب نسخة جديدة" onclick="refreshCur()">🔄 حدّث</button> ' +
     '<button class="btn green" onclick="stagXlsxCur()">⬇️ إكسل</button> ' +
     '<button class="btn soft" onclick="stagPrintCur()">🖨️ PDF</button> ' +
     '<button class="btn ghost" onclick="closeModal()">قفل</button></div>' +
@@ -811,6 +834,14 @@ function sgRenderModal() {
       '<td class="num">' + money(r.cost) + '</td></tr>').join('') +
     '</tbody></table>';
   $('mbox').innerHTML = h;
+}
+async function refreshCur() {
+  if (stagBusy || !stagMeta) return;
+  const store = stagMeta.store; stagBusy = true;
+  sgLoadingModal(store, 'بيسحب نسخة جديدة…');
+  try { const d = await pullBranch(store, true); stagRows = d.rows; stagMeta = d.meta; sgLoadingStop(); sgRenderModal(); }
+  catch (e) { sgLoadingStop(); sgRenderModal(); toast(msg(e)); }
+  stagBusy = false;
 }
 
 // ---------- بناء الإكسل (بلوجو مدقق جوه الملف) ----------
@@ -836,7 +867,7 @@ async function fillSheet(wb, ws, rows, meta) {
   ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = sgTitle() + ' — ' + meta.store;
   ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } };
   ws.getCell('A2').alignment = { horizontal: 'center' };
-  ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + meta.from + ' إلى ' + meta.to;
+  ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + meta.from + ' إلى ' + meta.to + (meta.at ? '  ·  آخر تحديث: ' + stagFmtAt(meta.at) : '');
   ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
   const hr = ws.getRow(4); cols.forEach((c, i) => {
     const cell = hr.getCell(i + 1); cell.value = c;
@@ -882,7 +913,7 @@ async function xlsxBranch(i) {
   const el = $('sgc' + i), old = el ? el.innerHTML : '';
   if (el) el.innerHTML = '…';
   try {
-    const d = await pullBranch(store);
+    const d = await pullBranch(store, false);
     if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
     if (!sgFilterRows(d.rows, d.meta).length) { toast('مفيش أصناف في التقرير ده للفرع ده'); }
     else { const buf = await branchBuffer(store, d.rows, d.meta); dl(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), sgTitle() + ' - ' + store + ' - ' + d.meta.from + ' - ' + d.meta.to + '.xlsx'); }
@@ -890,7 +921,7 @@ async function xlsxBranch(i) {
   stagBusy = false;
 }
 
-// ---------- حمّل الكل ----------
+// ---------- حمّل الكل / حدّث الكل ----------
 function sgProg(txt, pct) {
   $('sgProgress').innerHTML = '<div class="pp"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt">' + esc(txt) + '</div><div class="ppl"><div class="ppf" style="width:' + pct + '%"></div></div></div></div>';
 }
@@ -900,7 +931,7 @@ async function stagAll(mode) {
   if (mode === 'zip' && typeof JSZip === 'undefined') return toast('مكتبة الضغط لسه بتتحمّل - استنى ثواني وجرّب تاني');
   if (!stagBranches.length) return toast('مفيش فروع');
   const r = sgRange(); if (!r.from || !r.to) return toast('اختار الفترة');
-  stagBusy = true; $('sgAllOne').disabled = true; $('sgAllZip').disabled = true;
+  stagBusy = true; sgAllBtns(true);
   $('sgProgress').classList.remove('hidden');
   const N = stagBranches.length; let done = 0; const fails = [];
   const wbOne = mode === 'one' ? new ExcelJS.Workbook() : null;
@@ -909,8 +940,7 @@ async function stagAll(mode) {
     const store = stagBranches[i];
     sgProg('بيجهّز: ' + store + ' (' + (i + 1) + ' من ' + N + ')', Math.round(i / N * 100));
     try {
-      const d = await pullBranch(store);
-      const el = $('sgc' + i); if (el) el.innerHTML = sgFilterRows(d.rows, d.meta).length;
+      const d = await pullBranch(store, false);
       if (mode === 'one') { const ws = wbOne.addWorksheet(sheetName(store)); await fillSheet(wbOne, ws, d.rows, d.meta); }
       else { const buf = await branchBuffer(store, d.rows, d.meta); zip.file(sheetName(store) + '.xlsx', buf); }
       done++;
@@ -922,17 +952,34 @@ async function stagAll(mode) {
     if (mode === 'one') { const buf = await wbOne.xlsx.writeBuffer(); dl(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), tag + '.xlsx'); }
     else { const blob = await zip.generateAsync({ type: 'blob' }); dl(blob, tag + '.zip'); }
   } catch (e) { toast(msg(e)); }
-  $('sgProgress').classList.add('hidden');
-  $('sgAllOne').disabled = false; $('sgAllZip').disabled = false; stagBusy = false;
+  $('sgProgress').classList.add('hidden'); sgAllBtns(false); stagBusy = false;
   toast('تم — ' + done + ' فرع' + (fails.length ? ' · فشل: ' + fails.join('، ') : ''));
 }
+async function refreshAll() {
+  if (stagBusy) return;
+  if (!stagBranches.length) return toast('مفيش فروع');
+  const r = sgRange(); if (!r.from || !r.to) return toast('اختار الفترة');
+  if (!confirm('هيسحب نسخة جديدة لكل الفروع (' + stagBranches.length + ' فرع) — ممكن ياخد شوية وقت. نكمّل؟')) return;
+  stagBusy = true; sgAllBtns(true);
+  $('sgProgress').classList.remove('hidden');
+  const N = stagBranches.length; let done = 0; const fails = [];
+  for (let i = 0; i < N; i++) {
+    const store = stagBranches[i];
+    sgProg('بيحدّث: ' + store + ' (' + (i + 1) + ' من ' + N + ')', Math.round(i / N * 100));
+    try { await pullBranch(store, true); done++; }
+    catch (e) { fails.push(store); const el = $('sgt' + i); if (el) el.innerHTML = '<span style="color:var(--red)">✗ فشل</span>'; }
+  }
+  $('sgProgress').classList.add('hidden'); sgAllBtns(false); stagBusy = false;
+  toast('اتحدّث — ' + done + ' فرع' + (fails.length ? ' · فشل: ' + fails.join('، ') : ''));
+}
+function sgAllBtns(dis) { ['sgAllOne', 'sgAllZip', 'sgAllFresh'].forEach(id => { const b = $(id); if (b) b.disabled = dis; }); }
 
 function stagPrintCur() {
   if (!stagRows) return;
   const rows = sgFilterRows(stagRows, stagMeta), ty = $('sgType').value, showStock = ty !== 'never' && stagMeta.hasStock;
   if (!rows.length) return toast('مفيش أصناف تتطبع');
   doPrint('<h3>' + esc(sgTitle()) + ' · ' + esc(stagMeta.store) + '</h3>' +
-    '<div>الفترة: من ' + esc(stagMeta.from) + ' إلى ' + esc(stagMeta.to) + ' · العدد: ' + rows.length + ' صنف</div><br>' +
+    '<div>الفترة: من ' + esc(stagMeta.from) + ' إلى ' + esc(stagMeta.to) + (stagMeta.at ? ' · آخر تحديث: ' + esc(stagFmtAt(stagMeta.at)) : '') + ' · العدد: ' + rows.length + ' صنف</div><br>' +
     '<table><thead><tr><th>م</th><th>اسم الصنف</th><th>الباركود</th>' +
     (showStock ? '<th>الرصيد</th>' : '') + (ty !== 'never' ? '<th>المباع</th>' : '') +
     (showStock ? '<th>قيمة الرصيد</th>' : '') + '<th>سعر الشراء</th></tr></thead><tbody>' +
@@ -940,186 +987,6 @@ function stagPrintCur() {
       (showStock ? '<td>' + num(r.stock) + '</td>' : '') + (ty !== 'never' ? '<td>' + num(r.sold) + '</td>' : '') +
       (showStock ? '<td>' + money((r.stock || 0) * (r.cost || 0)) + '</td>' : '') +
       '<td>' + money(r.cost) + '</td></tr>').join('') + '</tbody></table>');
-}
-
-// =====================================================================
-// ===== 💰 التحصيل اليومي =====
-// لكل فرع: صافي المبيعات (تقرير مجمل الربح) × نسبة الفرع = المفروض يتحصّل،
-// واتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع.
-// السيرفر بيحفظ كل يوم في شيت (هيستوري) وبيسحب الناقص بس.
-// =====================================================================
-let colStores = [], colPcts = {}, colDef = 90, colReady = false, colBusy = false;
-let colRes = {}, colRng = null;                 // الفرع -> {rows} أو {loading} أو {err}
-const colOpen = {};                             // الفروع المفتوح تفاصيلها
-
-async function colInit() {
-  if (colReady) return;
-  $('clList').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
-  try {
-    const j = await api('colInit');
-    colStores = j.stores || []; colPcts = j.pcts || {}; colDef = j.def || 90;
-    $('clAll').value = colDef;
-    colReady = true;
-    colLoad(false);
-  } catch (e) {
-    $('clList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '💰 التحصيل اليومي لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
-  }
-}
-function clPeriodChange() {
-  const custom = $('clPeriod').value === 'x';
-  $('clFromL').classList.toggle('hidden', !custom); $('clToL').classList.toggle('hidden', !custom);
-  if (custom && !$('clFrom').value) { const n = new Date(); $('clTo').value = day(n); $('clFrom').value = day(new Date(n.getTime() - 6 * 864e5)); }
-  if (!custom) colLoad(false);
-}
-function colRange() {
-  const p = $('clPeriod').value, now = new Date();
-  if (p === 'x') return { from: $('clFrom').value, to: $('clTo').value };
-  if (p === '1') { const y = day(new Date(now.getTime() - 864e5)); return { from: y, to: y }; }
-  const n = Math.max(1, Number(p) || 1);
-  return { from: day(new Date(now.getTime() - (n - 1) * 864e5)), to: day(now) };
-}
-async function colLoad(force) {
-  if (!colReady) return colInit();
-  if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
-  const r = colRange();
-  if (!r.from || !r.to || r.from > r.to) return toast('اختار الفترة صح');
-  if (force && !confirm('هيسحب الفترة من ' + r.from + ' لحد ' + r.to + ' من جديد لكل الفروع (حتى الأيام المحفوظة).\nأكمّل؟')) return;
-  colBusy = true; colRng = r; colRes = {};
-  colStores.forEach(s => colRes[s] = { loading: true });
-  colDraw();
-  // فرعين في نفس الوقت بالكتير (علشان ضغط السيرفر)
-  let next = 0;
-  const worker = async () => {
-    while (next < colStores.length) {
-      const s = colStores[next++];
-      try { const j = await api('colBranch', { store: s, from: r.from, to: r.to, force: !!force }); colRes[s] = { rows: j.rows || [], sup: j.sup || '' }; }
-      catch (e) { colRes[s] = { err: msg(e) }; }
-      if (colRng === r) colDraw();
-    }
-  };
-  await Promise.all([worker(), worker()]);
-  colBusy = false;
-  const bad = colStores.filter(s => colRes[s] && colRes[s].err);
-  toast(bad.length ? 'خلص — فيه ' + bad.length + ' فرع ما اتسحبش' : 'خلص ✓');
-}
-
-function colPct(s) { return Number(colPcts[s]) || colDef; }
-function colSum(s) {
-  const d = colRes[s]; if (!d || !d.rows) return null;
-  const pct = colPct(s), t = { sales: 0, ret: 0, net: 0, paid: 0, exp: 0 };
-  d.rows.forEach(x => { t.sales += x.sales; t.ret += x.ret; t.net += x.net; t.paid += x.paid; });
-  t.exp = t.net * pct / 100; t.diff = t.paid - t.exp; t.pct = pct;
-  return t;
-}
-function colState(diff) {
-  if (Math.abs(diff) < 1) return '<span class="chip c-ok">تمام ✓</span>';
-  return diff < 0 ? '<span class="chip c-bad">عجز</span>' : '<span class="chip c-ok">زيادة</span>';
-}
-function colDiff(v) { return '<b class="num" style="color:' + (Math.abs(v) < 1 ? 'var(--text)' : v < 0 ? 'var(--red)' : 'var(--green)') + '">' + money(v) + '</b>'; }
-
-function colDraw() {
-  if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
-  const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 };
-  let h = '<table class="tbl"><thead><tr><th>الفرع</th><th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>النسبة %</th>' +
-    '<th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th><th></th></tr></thead><tbody>';
-  colStores.forEach((s, i) => {
-    const d = colRes[s] || {}, t = colSum(s);
-    const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:80px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
-    if (!t) {
-      h += '<tr><td><b>' + esc(s) + '</b></td><td colspan="3">' + (d.err ? '<span style="color:var(--red)">✗ ' + esc(d.err) + '</span>' : '<span style="color:var(--muted)">بيسحب…</span>') + '</td>' +
-        '<td>' + pctIn + '</td><td colspan="5"></td></tr>';
-      return;
-    }
-    T.sales += t.sales; T.ret += t.ret; T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++;
-    h += '<tr><td><b>' + esc(s) + '</b></td><td class="num">' + money(t.sales) + '</td><td class="num">' + money(t.ret) + '</td><td class="num"><b>' + money(t.net) + '</b></td>' +
-      '<td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td class="num"><b>' + money(t.paid) + '</b></td><td>' + colDiff(t.diff) + '</td>' +
-      '<td>' + colState(t.diff) + '</td><td><button class="btn ghost" style="padding:6px 12px" onclick="colToggle(' + i + ')">' + (colOpen[s] ? '▲ اقفل' : '📅 الأيام') + '</button></td></tr>';
-    if (colOpen[s]) {
-      const pct = t.pct;
-      h += '<tr><td colspan="10" style="background:#FAFBFD"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="color:var(--muted)">' +
-        '<th style="text-align:right">التاريخ</th><th style="text-align:right">المبيعات</th><th style="text-align:right">مرتجع</th><th style="text-align:right">صافي المبيعات</th>' +
-        '<th style="text-align:right">المفروض يتحصّل</th><th style="text-align:right">اتحصّل فعلي</th><th style="text-align:right">الفرق</th><th></th></tr></thead><tbody>' +
-        d.rows.map(x => { const e = x.net * pct / 100; return '<tr><td class="num">' + esc(x.date) + '</td><td class="num">' + money(x.sales) + '</td><td class="num">' + money(x.ret) + '</td>' +
-          '<td class="num">' + money(x.net) + '</td><td class="num">' + money(e) + '</td><td class="num">' + money(x.paid) + (x.n > 1 ? ' <span style="color:var(--muted);font-size:12px">(' + x.n + ' مرات)</span>' : '') + '</td>' +
-          '<td>' + colDiff(x.paid - e) + '</td><td style="font-size:12px;color:var(--muted)">' + (x.final ? '🔒 محفوظ' : '⏳ لسه بيتحدّث') + '</td></tr>'; }).join('') +
-        '</tbody></table>' + (d.sup ? '<div style="font-size:12px;color:var(--muted);margin-top:4px">المورد في برنامج الفرع: ' + esc(d.sup) + '</div>' : '') + '</td></tr>';
-    }
-  });
-  if (T.n) h += '<tr style="background:#FFF1EA"><td><b>الإجمالي (' + T.n + ' فرع)</b></td><td class="num"><b>' + money(T.sales) + '</b></td><td class="num"><b>' + money(T.ret) + '</b></td>' +
-    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + money(T.paid) + '</b></td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td><td></td></tr>';
-  h += '</tbody></table>';
-  $('clList').innerHTML = h;
-  $('clStats').innerHTML = (colRng ? [['الفترة', colRng.from + ' ← ' + colRng.to]] : []).concat([
-    ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج'], ['الفرق', money(T.diff) + ' ج']])
-    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الفترة' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
-}
-function colToggle(i) { const s = colStores[i]; colOpen[s] = !colOpen[s]; colDraw(); }
-
-async function colSetPct(i, v) {
-  const s = colStores[i], pct = Number(v);
-  if (!(pct > 0 && pct <= 100)) { toast('النسبة لازم تبقى من 1 لـ 100'); colDraw(); return; }
-  const old = colPcts[s]; colPcts[s] = pct; colDraw();
-  try { const j = await api('colSetPct', { store: s, pct }); colPcts = j.pcts || colPcts; toast('اتحفظت نسبة ' + s + ': ' + pct + '%'); }
-  catch (e) { colPcts[s] = old; toast(msg(e)); }
-  colDraw();
-}
-async function colApplyAll() {
-  const pct = Number($('clAll').value);
-  if (!(pct > 0 && pct <= 100)) return toast('النسبة لازم تبقى من 1 لـ 100');
-  if (!confirm('هيخلّي نسبة كل الفروع ' + pct + '% (حتى الفروع اللي ليها نسبة لوحدها).\nأكمّل؟')) return;
-  try { const j = await api('colSetPct', { all: true, pct }); colPcts = j.pcts || {}; colDef = j.def || pct; toast('اتحفظت ' + pct + '% لكل الفروع'); colDraw(); }
-  catch (e) { toast(msg(e)); }
-}
-
-// ---------- إكسل (بلوجو مدقق) و PDF ----------
-function colLoaded() { return colStores.filter(s => colSum(s)); }
-async function colXlsx() {
-  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
-  const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تنزل - دوس عرض الأول');
-  const wb = new ExcelJS.Workbook(), buf = await logoBuf();
-  const head = (ws, title, cols) => {
-    ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
-    if (buf) { try { const id = wb.addImage({ buffer: buf.slice(0), extension: 'png' }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } }); } catch (e) {} }
-    ws.getRow(1).height = 44;
-    const last = String.fromCharCode(64 + cols.length);
-    ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = title;
-    ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } }; ws.getCell('A2').alignment = { horizontal: 'center' };
-    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = 'الفترة: من ' + colRng.from + ' إلى ' + colRng.to;
-    ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
-    const hr = ws.getRow(4); cols.forEach((c, i) => { const cell = hr.getCell(i + 1); cell.value = c;
-      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
-      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
-    cols.forEach((c, i) => ws.getColumn(i + 1).width = i === 0 ? 26 : 15);
-  };
-  const add = (ws, line, bold, diffCol) => {
-    const row = ws.addRow(line);
-    row.eachCell((c, n) => { c.font = { name: 'Arial', size: 10, bold: !!bold }; c.alignment = { horizontal: n === 1 ? 'right' : 'center' }; if (typeof c.value === 'number' && n > 1) c.numFmt = '#,##0.00'; });
-    if (diffCol) { const v = Number(line[diffCol - 1]) || 0; if (Math.abs(v) >= 1) row.getCell(diffCol).font = { name: 'Arial', size: 10, bold: true, color: { argb: v < 0 ? 'FFE0393E' : 'FF22A04B' } }; }
-  };
-  const st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
-  const r2 = v => Number((Number(v) || 0).toFixed(2));
-  const ws = wb.addWorksheet('التحصيل');
-  head(ws, 'تقرير التحصيل — كل الفروع', ['الفرع', 'المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق', 'الحالة']);
-  const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0 };
-  list.forEach(s => { const t = colSum(s); ['sales', 'ret', 'net', 'exp', 'paid', 'diff'].forEach(k => T[k] += t[k]);
-    add(ws, [s, r2(t.sales), r2(t.ret), r2(t.net), t.pct, r2(t.exp), r2(t.paid), r2(t.diff), st(t.diff)], false, 8); });
-  add(ws, ['الإجمالي', r2(T.sales), r2(T.ret), r2(T.net), '', r2(T.exp), r2(T.paid), r2(T.diff), st(T.diff)], true, 8);
-  ws.getColumn(5).numFmt = '0.##';
-  const wd = wb.addWorksheet('تفاصيل الأيام');
-  head(wd, 'تقرير التحصيل — تفاصيل الأيام', ['الفرع', 'التاريخ', 'المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق']);
-  list.forEach(s => { const pct = colPct(s); colRes[s].rows.forEach(x => { const e = x.net * pct / 100;
-    add(wd, [s, x.date, r2(x.sales), r2(x.ret), r2(x.net), pct, r2(e), r2(x.paid), r2(x.paid - e)], false, 9); }); });
-  try { const out = await wb.xlsx.writeBuffer(); dl(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'تقرير التحصيل - ' + colRng.from + ' - ' + colRng.to + '.xlsx'); }
-  catch (e) { toast(msg(e)); }
-}
-function colPrint() {
-  const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تتطبع - دوس عرض الأول');
-  const T = { net: 0, exp: 0, paid: 0, diff: 0 }, st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
-  doPrint('<div>الفترة: من ' + esc(colRng.from) + ' إلى ' + esc(colRng.to) + '</div><br><table><thead><tr><th>الفرع</th><th>المبيعات</th><th>مرتجع</th><th>صافي المبيعات</th><th>النسبة</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>' +
-    list.map(s => { const t = colSum(s); T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff;
-      return '<tr><td>' + esc(s) + '</td><td>' + money(t.sales) + '</td><td>' + money(t.ret) + '</td><td>' + money(t.net) + '</td><td>' + num(t.pct) + '%</td><td>' + money(t.exp) + '</td><td>' + money(t.paid) + '</td><td>' + money(t.diff) + '</td><td>' + st(t.diff) + '</td></tr>'; }).join('') +
-    '<tr><td><b>الإجمالي</b></td><td></td><td></td><td><b>' + money(T.net) + '</b></td><td></td><td><b>' + money(T.exp) + '</b></td><td><b>' + money(T.paid) + '</b></td><td><b>' + money(T.diff) + '</b></td><td><b>' + st(T.diff) + '</b></td></tr>' +
-    '</tbody></table>', 'تقرير التحصيل - أبو سمرة');
 }
 </script>
 </body>
