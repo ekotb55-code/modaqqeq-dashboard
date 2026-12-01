@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>مرتجعات أبو سمرة - مدقق</title>
-<link rel="icon" href="../icon.png">
+<link rel="icon" href="ret-favicon.png">
 <meta name="theme-color" content="#D9480F">
-<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="ret-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مرتجعات أبو سمرة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -65,6 +68,7 @@
     #printArea th, #printArea td { border: 1px solid #999; padding: 4px 6px; text-align: right; }
   }
   @media (max-width: 800px) { .hide-sm { display: none; } }
+  .install { background: #FFF1EA; color: var(--main-2); border: 1.5px solid #F6C9B0; }
 </style>
 </head>
 <body>
@@ -77,6 +81,7 @@
     <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
     <button class="btn" id="lBtn" onclick="login()">دخول</button>
     <div class="err" id="lErr"></div>
+    <button class="install hidden" id="instL" onclick="install()" style="margin-top:6px">📥 سطّب على الجهاز</button>
   </div>
 </section>
 
@@ -86,6 +91,7 @@
       <img src="../logo_wide.png" alt="مدقق">
       <span class="title">↩️ مرتجعات أبو سمرة</span>
       <span class="sp"></span>
+      <button class="install hidden" id="instH" onclick="install()">📥 سطّب على الجهاز</button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" onclick="logout()">خروج</button>
     </div>
@@ -289,6 +295,28 @@ function printList() {
   doPrint('<div>من ' + esc($('fFrom').value) + ' لحد ' + esc($('fTo').value) + '</div><br><table><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th>أصناف</th><th>المجموع</th><th>النسبة</th><th>الإجمالي</th><th>المخزن</th></tr></thead><tbody>' +
     shown.map(r => '<tr><td>' + r.no + '</td><td>' + esc(r.store) + '</td><td>' + esc(r.type) + '</td><td>' + dt(r.at) + '</td><td>' + r.items + '</td><td>' + money(r.sub) + '</td><td>' + money(r.rateVal) + '</td><td>' + money(r.total) + '</td><td>' + esc(r.wh) + '</td></tr>').join('') +
     '</tbody></table><br><div>الإجمالي: <b>' + money(shown.reduce((a, r) => a + r.total, 0)) + ' ج</b></div>');
+}
+
+// ---------- التسطيب على الجهاز (لاب / موبايل) ----------
+let installEvt = null;
+const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function showInstall(on) { ['instL', 'instH'].forEach(id => $(id).classList.toggle('hidden', !on)); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone()) showInstall(true); });
+window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); toast('اتسطب ✓ - هتلاقي «مرتجعات أبو سمرة» على سطح المكتب'); });
+// آيفون: مفيش زرار تسطيب في سفاري، فنقول له يعمل إيه
+if (!standalone() && /iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall(true);
+async function install() {
+  if (installEvt) {
+    installEvt.prompt();
+    const r = await installEvt.userChoice;
+    if (r && r.outcome === 'accepted') showInstall(false);
+    installEvt = null;
+  } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    alert('في سفاري: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية»');
+  } else {
+    toast('افتح الصفحة من جوجل كروم أو إيدج علشان تقدر تسطّبها');
+  }
 }
 
 // دخول محفوظ
