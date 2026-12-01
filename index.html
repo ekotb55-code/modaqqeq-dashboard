@@ -1025,6 +1025,10 @@
   .lunb.has { background: #FFE9A8; color: #6b4a00; }
   .lunote { border-inline-start: 5px solid var(--yellow); background: var(--bg); border-radius: 12px; padding: 8px 12px; margin-bottom: 6px; display: flex; flex-direction: column; gap: 4px; }
   @media (max-width: 860px) { .lugrid { grid-template-columns: 1fr; } }
+  .rmt { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  .rmt th { text-align: right; color: var(--muted); font-weight: 600; padding: 4px; border-bottom: 1px solid var(--line); }
+  .rmt td { padding: 4px; border-bottom: 1px solid #F0F2F5; white-space: nowrap; }
+  .rmt .umbar { display: inline-block; width: 60px; vertical-align: middle; color: #1460A8; }
 </style>
 </head>
 <body>
@@ -1487,7 +1491,12 @@ function showApp() {
   attBeat_();
   updateBell();
   loadList().then(() => { const g = new URLSearchParams(location.search).get('go'); if (g) { try { noteGo(goParse(g)); } catch (e) {} history.replaceState(null, '', location.pathname + '?app=1'); } });
-  setInterval(() => loadList(true), 20000);
+  // قايمة الفواتير كل 35 ثانية - والصفحة مش ظاهرة (تاب تاني / الشاشة مقفولة) مابتسألش السيرفر خالص
+  setInterval(() => { if (!document.hidden) loadList(true); }, 35000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !token) return;
+    if (Date.now() - (window.__listAt || 0) > 30000) loadList(true); // رجع للصفحة: تتحدّث على طول
+  });
   isStart();
   woStart();
   umStart();
@@ -1683,6 +1692,7 @@ function updateTitle() {
 async function loadList(quiet) {
   try {
     const r = await api('dList', { token });
+    window.__listAt = Date.now();
     if (r.now) skew = new Date(r.now).getTime() - Date.now();
     const fresh = known ? r.invoices.filter(v => (!known.has(v.id) && v.status === ST_NEW) || (prevStatus[v.id] === ST_REJ && v.status === ST_NEW)) : [];
     const reviews = revKnown ? r.invoices.filter(v => v.reviewedBy && !revKnown.has(v.id)) : [];
@@ -2813,7 +2823,7 @@ async function ordLoad(quiet) {
   if (!quiet && !ordData) $('pageOrd').innerHTML = '<div class="pane"><div class="empty"><span class="spin"></span></div></div>';
   try { ordData = await ordApi('status'); ordRender(); ordRepLoad(!quiet); if (!wo) woLoad(); }
   catch (e) { if (!quiet) $('pageOrd').innerHTML = '<div class="pane"><div class="empty">' + esc(msg(e)) + '</div></div>'; }
-  if (!ordTimer) ordTimer = setInterval(() => { if ($('pageOrd').classList.contains('hidden')) ordStop(); else ordLoad(true); }, 30000);
+  if (!ordTimer) ordTimer = setInterval(() => { if ($('pageOrd').classList.contains('hidden')) ordStop(); else if (!document.hidden) ordLoad(true); }, 30000);
 }
 // "2026-11-17 23:00:00" (بتوقيت مصر) -> نص عربي
 function ordTime(s) {
@@ -3518,7 +3528,7 @@ function openChat(store, inv, boxId, title) {
       : '<div class="chatopt"><label><input type="checkbox"> 🔒 ملاحظة داخلية (للدعم بس - الفرع مش هيشوفها)</label></div>');
   loadChat();
   clearInterval(chatTimer);
-  chatTimer = setInterval(() => { if (chatEl('.msgs')) loadChat(true); else clearInterval(chatTimer); }, 10000);
+  chatTimer = setInterval(() => { if (chatEl('.msgs')) { if (!document.hidden) loadChat(true); } else clearInterval(chatTimer); }, 10000);
 }
 async function loadChat(quiet) {
   if (!chatOpen) return;
@@ -3973,7 +3983,7 @@ function cmOpen(kind, id) {
     '<input type="file" id="cmFileIn" multiple style="display:none" onchange="cmPick(this.files);this.value=\'\'"><div class="err" id="cmErr"></div></div>');
   cmLoad();
   clearInterval(cmTimer);
-  cmTimer = setInterval(() => { if ($('cmList') && cmCur) cmLoad(true); else clearInterval(cmTimer); }, 15000);
+  cmTimer = setInterval(() => { if ($('cmList') && cmCur) { if (!document.hidden) cmLoad(true); } else clearInterval(cmTimer); }, 15000);
   setTimeout(() => { if ($('cmText') && !noHover()) $('cmText').focus(); }, 50);
 }
 async function cmLoad(quiet) {
@@ -4227,7 +4237,7 @@ async function openTeam() {
   await loadTeamSide();
   if (!team.room && innerWidth > 760) openRoom('all');
   clearInterval(team.timer);
-  team.timer = setInterval(() => { if (!document.hidden) { loadTeamSide(true); if (team.room) loadRoom(true); } }, 6000);
+  team.timer = setInterval(() => { if (!document.hidden) { loadTeamSide(true); if (team.room) loadRoom(true); } }, 15000);
 }
 function teamStop() { clearInterval(team.timer); team.timer = 0; }
 async function loadTeamSide(quiet) {
@@ -5663,7 +5673,7 @@ async function baRun() {
 let isState = null, isLoaded = 0;
 function isStart() {
   isLoad();
-  setInterval(isLoad, 3 * 60000);       // الحالة من السيرفر كل 3 دقايق
+  setInterval(() => { if (!document.hidden) isLoad(); }, 3 * 60000);       // الحالة من السيرفر كل 3 دقايق
   setInterval(isPaint, 30000);          // العدّاد بيتحدّث كل نص دقيقة
 }
 async function isLoad() {
@@ -5745,7 +5755,7 @@ const UM_NAMES = {
   Invoices: '🔔 الفواتير والإشعارات', ShopReview: '👀 مراجعة الأسعار', PosLink: '🔗 ربط البرنامج', PosConfig: '🔗 ربط البرنامج',
   RandomCount: '🎲 الجرد العشوائي', Receiving: '📥 استلام فواتير المخزن', Spot: '📍 Spot', UsageMeter: '🌐 العداد', 'تاني': '❔ حاجات تانية'
 };
-function umStart() { umLoad(); setInterval(umLoad, 5 * 60000); }
+function umStart() { umLoad(); setInterval(() => { if (!document.hidden) umLoad(); }, 5 * 60000); }
 async function umLoad() {
   try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
 }
@@ -5797,7 +5807,28 @@ function umHtml() {
     (fresh ? '<br>العداد شغال من ' + woWhen(um.since) + ' - اللي اتصرف قبل كده مش محسوب.' : '') + '</div>';
   return h;
 }
-function umDlg() { dlg('<div id="umBox">' + umHtml() + '</div>'); umLoad(); }
+function umDlg() { dlg('<div id="umBox">' + umHtml() + '</div><div id="rmBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><h3>⏱ ضغط السيرفر</h3><div class="empty"><span class="spin"></span></div></div>'); umLoad(); rmLoad(); }
+// ---------- ضغط السيرفر: كل عملية اتطلبت كام مرة وخدت قد إيه (آخر 6 ساعات) ----------
+// جوجل بتسمح بـ 30 طلب شغالين مع بعض بس - «وقت السيرفر» = عدد × متوسط، وده اللي بيزحم
+async function rmLoad() {
+  const box = $('rmBox'); if (!box) return;
+  let r;
+  try { r = await api('dReqMeter', { token }); }
+  catch (e) { box.innerHTML = '<h3>⏱ ضغط السيرفر</h3><div class="umnote">' + esc(msg(e)) + '</div>'; return; }
+  const rows = r.rows || [], totMs = rows.reduce((a, x) => a + x.ms, 0) || 1, totN = rows.reduce((a, x) => a + x.n, 0);
+  const sec = ms => (ms / 1000).toFixed(1);
+  const hrs = (r.hours || []).filter(h => h.n);
+  let h = '<h3>⏱ ضغط السيرفر <small style="font-size:13px;color:var(--muted)">آخر 6 ساعات</small></h3>' +
+    '<div class="umnote">جوجل بتسمح بـ <b>30 طلب شغالين مع بعض</b>. «وقت السيرفر» = عدد المرات × متوسط الوقت، والأكبر هو اللي مالي السيرفر.</div>';
+  if (hrs.length) h += '<table class="rmt"><tr><th>الساعة</th><th>طلبات</th><th>في الدقيقة</th><th>متوسط</th><th>فشل</th><th>شغالين مع بعض (تقريبًا)</th></tr>' +
+    hrs.map(x => { const d = new Date(x.at); const conc = x.ms / 3600000; return '<tr><td>' + d.toLocaleTimeString('ar-EG', { hour: 'numeric' }) + '</td><td>' + umN(x.n) + '</td><td>' + Math.round(x.n / 60) + '</td><td>' + sec(x.n ? x.ms / x.n : 0) + ' ث</td><td' + (x.fail ? ' style="color:#D93025;font-weight:700"' : '') + '>' + umN(x.fail) + '</td><td><b style="color:' + (conc >= 20 ? '#D93025' : conc >= 12 ? '#E0A100' : '#1E8E3E') + '">' + conc.toFixed(1) + '</b> من 30</td></tr>'; }).join('') + '</table>';
+  h += rows.length ? '<table class="rmt"><tr><th>العملية</th><th>مرات</th><th>متوسط</th><th>أبطأ</th><th>فشل</th><th>من وقت السيرفر</th></tr>' +
+    rows.slice(0, 40).map(x => '<tr><td style="direction:ltr;text-align:right">' + esc(x.a) + '</td><td>' + umN(x.n) + '</td><td>' + sec(x.ms / x.n) + ' ث</td><td>' + sec(x.max) + ' ث</td><td' + (x.fail ? ' style="color:#D93025"' : '') + '>' + umN(x.fail) + '</td>' +
+      '<td><span class="umbar" style="--um:' + Math.round(x.ms / totMs * 100) + '%"><i></i></span> ' + Math.round(x.ms / totMs * 100) + '%</td></tr>').join('') + '</table>' +
+    '<div class="umnote">المجموع: ' + umN(totN) + ' طلب. العدّ تقريبي (ممكن يضيع شوية وقت الزحمة) وبيتمسح لوحده بعد 6 ساعات.</div>'
+    : '<div class="umnote">لسه مفيش أرقام - العداد بيبدأ يعدّ من وقت ما اتنشر.</div>';
+  box.innerHTML = h;
+}
 // إيقاف / تشغيل خدمة (المدير بس)
 let umSwBusy = false;
 async function umSw(key, off) {
@@ -6265,7 +6296,7 @@ function jinvBadge() {
 function jinvBg() {
   if (jinvBgT) return;
   const go = async () => { if (!jinvAuth() || !$('pageJinv').classList.contains('hidden')) return; try { jinv = await jinvApi('invList'); jinvBadge(); } catch (e) {} };
-  go(); jinvBgT = setInterval(go, 180000);
+  go(); jinvBgT = setInterval(() => { if (!document.hidden) go(); }, 180000);
 }
 async function jinvLoad(quiet) {
   if (!jinvAuth()) return;
@@ -6409,7 +6440,7 @@ let wo = null, woBusy = false;
 const WO_OK = ['في العروض ✓', 'اترجع ✓', 'مستني التفعيل'];
 function woStart() {
   woLoad();
-  setInterval(woLoad, 2 * 60000);
+  setInterval(() => { if (!document.hidden) woLoad(); }, 2 * 60000);
   // مفيش ملف في وقت العروض: إنذار بالصوت كل 30 ثانية لحد ما حد يرد
   setInterval(() => { if (wo && wo.missing && !isQA() && !document.hidden && !dutySnoozed('wo-' + (wo.week ? wo.week.key : ''))) alarm(4); }, 30000);
 }
