@@ -598,6 +598,9 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
   .chips button { background: #fff; border: 1.5px solid #F5B5B7; color: #8E1519; padding: 4px 10px; border-radius: 20px; font-size: 13px; box-shadow: none; }
   .report-form { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  .abobox { margin-top: 18px; border: 2px solid #F3C98B; background: #FFF9F0; border-radius: 16px; padding: 14px 16px; }
+  .abobox h3 { margin: 0 0 10px; color: #8A4B00; } .abobox h3 small { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  .aboform { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .aboform > div { display: flex; flex-direction: column; } .aboform select { min-width: 180px; }
   @media (max-width: 800px) { .report-form { grid-template-columns: 1fr; } }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
   .box { border: 2px dashed #C9D8EA; border-radius: 16px; padding: 14px; margin-top: 12px; background: #FBFDFF; }
@@ -3016,7 +3019,157 @@ function renderRepForm() {
     '<button class="btn" style="padding:12px 20px" onclick="makeReport(\'perf\')">📄 تقرير الأداء</button>' +
     '<button class="btn" style="padding:12px 20px;background:#6C4BD8" onclick="makeReport(\'price\')">📊 تقرير أسعار الشراء</button>' +
     '<button class="btn" style="padding:12px 20px;background:#C62828" onclick="liRepShow()">⚠️ مشاكل الأصناف</button></div>' +
-    '<p style="color:var(--muted);margin:10px 0 0;font-size:13px">📄 <b>الأداء:</b> الفواتير اللي دخلت ووقت الإدخال والموردين + التاسكات وتذاكر الدعم وطلبات الجرد &nbsp;•&nbsp; 📊 <b>أسعار الشراء:</b> الأصناف اللي اتشرت وزيادة ونقص أسعارها وأثرها على التكلفة (لصناع القرار) &nbsp;•&nbsp; ⚠️ <b>مشاكل الأصناف:</b> المشاكل اللي اتعلّمت على أصناف الفواتير، على كل فرع وعلى كل موظف دعم</p></div><div id="liRepBox"></div>';
+    '<p style="color:var(--muted);margin:10px 0 0;font-size:13px">📄 <b>الأداء:</b> الفواتير اللي دخلت ووقت الإدخال والموردين + التاسكات وتذاكر الدعم وطلبات الجرد &nbsp;•&nbsp; 📊 <b>أسعار الشراء:</b> الأصناف اللي اتشرت وزيادة ونقص أسعارها وأثرها على التكلفة (لصناع القرار) &nbsp;•&nbsp; ⚠️ <b>مشاكل الأصناف:</b> المشاكل اللي اتعلّمت على أصناف الفواتير، على كل فرع وعلى كل موظف دعم</p>' +
+    // تقارير فروع أبو سمرة (لإدارة أبو سمرة): من غير أسماء الدعم ولا أي حاجة داخلية
+    '<div class="abobox"><h3>🟠 تقارير فروع أبو سمرة <small>(بتتقدّم لإدارة أبو سمرة - من غير أسماء الدعم، والإدخال كله باسم «مدقق»)</small></h3>' +
+    '<div class="aboform"><div><small>الفرع</small><select id="aboStore"><option value="">كل فروع أبو سمرة</option></select></div>' +
+    '<div><small>من</small><input type="date" id="aboFrom" value="' + isoDay(first) + '"></div>' +
+    '<div><small>إلى</small><input type="date" id="aboTo" value="' + isoDay(today) + '"></div>' +
+    '<div><small>سعر الشراء اتغير ≥</small><span style="display:flex;align-items:center;gap:4px"><input type="number" id="aboPct" value="25" min="1" max="500" style="width:70px">%</span></div>' +
+    '<button class="btn" style="padding:12px 18px;background:#E67E00" onclick="aboReport(\'inv\')">🧾 تقرير الفواتير</button>' +
+    '<button class="btn" style="padding:12px 18px;background:#B3261E" onclick="aboReport(\'items\')">📦 تقرير الأصناف</button>' +
+    '<button class="btn soft" style="padding:12px 14px" onclick="aboExcel()">⬇️ إكسل</button></div>' +
+    '<p style="color:var(--muted);margin:8px 0 0;font-size:13px">🧾 <b>الفواتير:</b> ملخص لكل فرع + كل فاتورة: المورد، وقت الرفع، وقت الإدخال، رقم السيستم، والرجوع للفرع وسببه &nbsp;•&nbsp; ' +
+    '📦 <b>الأصناف:</b> الأصناف اللي سعر شرائها زاد أو قل بالنسبة دي أو أكتر، واللي بيعها أقل من شرائها + الأصناف الجديدة وتعديلات البيع</p></div>' +
+    '</div><div id="liRepBox"></div>';
+  aboLoadStores();
+}
+// ---------- تقارير فروع أبو سمرة (لإدارة أبو سمرة) ----------
+const aboCache = {};
+async function aboData(from, to) {
+  const k = from + '|' + to;
+  if (aboCache[k] && Date.now() - aboCache[k].at < 5 * 60000) return aboCache[k].r;
+  const r = await api('dAboReport', { token, from, to }, true);
+  aboCache[k] = { at: Date.now(), r };
+  aboFillStores(r.stores || []);
+  return r;
+}
+function aboFillStores(list) {
+  const sel = $('aboStore'); if (!sel || sel.options.length > 1) return;
+  list.forEach(n => { const o = document.createElement('option'); o.value = o.textContent = n; sel.appendChild(o); });
+}
+async function aboLoadStores() { try { const d = isoDay(new Date(now())); await aboData(d, d); } catch (e) {} }
+function aboStatus(v) { return v.status === ST_DONE ? 'دخلت ✅' : v.status === ST_REJ ? 'رجعت للفرع ↩️' : v.status === ST_NEW || !v.status ? 'لسه ما بدأتش' : 'بتدخل'; }
+function aboPick(r) {
+  const st = $('aboStore').value;
+  return { st, inv: (r.invoices || []).filter(v => !st || v.store === st), items: (r.items || []).filter(x => !st || x.store === st) };
+}
+const ABO_CSS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"><style>' +
+  'body{font-family:Cairo,Tahoma,sans-serif;margin:0;color:#17212E;background:#fff}.page{max-width:1100px;margin:0 auto;padding:28px}' +
+  '.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid #E67E00;padding-bottom:14px}.hd img{height:70px}.hd h1{margin:0;font-size:24px;color:#0B3D6E}.hd p{margin:2px 0;color:#6B7785}' +
+  '.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:18px 0}.k{border-radius:14px;padding:12px;color:#fff}.k small{opacity:.92}.k b{display:block;font-size:22px}' +
+  '.k1{background:#1479D3}.k2{background:#22A04B}.k3{background:#E67E00}.k4{background:#C62828}.k5{background:#0B3D6E}.k6{background:#6C4BD8}' +
+  '.sec{margin-top:24px}.sec>h2{color:#0B3D6E;margin:0 0 8px;font-size:19px;border-inline-start:5px solid #E67E00;padding-inline-start:10px}' +
+  'table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}th{background:#0B3D6E;color:#fff;padding:8px 6px;text-align:right}td{padding:6px;border-bottom:1px solid #DFE7F1;vertical-align:top}' +
+  'tbody tr:nth-child(even) td{background:#F8FBFE}tr{page-break-inside:avoid}.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.mut{color:#8A96A3}.up{color:#B3261E;font-weight:800}.dn{color:#1E7D3A;font-weight:800}' +
+  '.tg{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:800;font-size:11.5px;white-space:nowrap}.ok{background:#E6F4EA;color:#1E7D3A}.wt{background:#FFF3E0;color:#C25E00}.bk{background:#FDECEA;color:#B3261E}.nw{background:#E8F1FD;color:#1565D8}' +
+  '.notes{background:linear-gradient(135deg,#FFF8EC,#F2F8FF);border:1.5px solid #F3DDB8;border-radius:16px;padding:10px 18px;margin:0}.notes li{margin:4px 0;line-height:1.9;list-style:none}' +
+  'tr.tot td{font-weight:800;background:#EEF4FB}.ft{margin-top:26px;border-top:1px solid #DFE7F1;padding-top:10px;color:#6B7785;font-size:12px;display:flex;justify-content:space-between}' +
+  '.pb{position:fixed;top:14px;left:14px;z-index:5}.pb button{font-family:Cairo;font-size:15px;font-weight:700;background:#E67E00;color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}' +
+  '@media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.page{padding:14px}table{font-size:11px}}' +
+  '@media print{.pb{display:none}.page{padding:0}.brk{page-break-before:always}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
+function d2x(x) { return x ? new Date(x).toLocaleDateString('en-GB') : ''; }
+async function aboReport(kind) {
+  const from = $('aboFrom').value, to = $('aboTo').value, pct = Math.max(1, Number($('aboPct').value) || 25);
+  if (!from || !to || from > to) return toast('اختار الفترة صح');
+  const w = window.open('', '_blank');
+  if (!w) return toast('المتصفح منع فتح التقرير - اسمح بالنوافذ المنبثقة للموقع ده');
+  w.document.write('<body dir="rtl"><div style="font-family:Tahoma;padding:40px;text-align:center">⏳ جاري تجهيز التقرير...</div></body>');
+  let r;
+  try { r = await aboData(from, to); } catch (e) { w.document.body.innerHTML = '<div style="font-family:Tahoma;padding:40px;text-align:center;color:#B3261E">' + esc(msg(e)) + '</div>'; return; }
+  const { st, inv, items } = aboPick(r);
+  const d2 = x => new Date(x).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const logo = new URL('logo_wide.png', location.href).href;
+  const where = st || 'كل فروع أبو سمرة (' + (r.stores || []).length + ' فرع)';
+  const head = t => '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + t + ' - ' + esc(where) + '</title>' + ABO_CSS + '</head><body><div class="pb"><button onclick="print()">🖨 طباعة / حفظ PDF</button></div><div class="page">' +
+    '<div class="hd"><div><h1>' + t + '</h1><p><b>' + esc(where) + '</b></p><p>من ' + d2(from + 'T12:00:00') + ' إلى ' + d2(to + 'T12:00:00') + '</p></div><img src="' + logo + '"></div>';
+  const foot = '<div class="ft"><span>مدقق - إدخال المشتريات ومتابعة الأسعار</span><span>اتعمل ' + dt(new Date(now()).toISOString()) + '</span></div></div></body></html>';
+  const stores = st ? [st] : (r.stores || []).filter(n => inv.some(v => v.store === n));
+  let html;
+  if (kind === 'inv') {
+    const done = inv.filter(v => v.status === ST_DONE && v.doneAt);
+    const dur = v => mins(v.createdAt, v.doneAt);
+    const avg = L => { const d = L.filter(v => v.status === ST_DONE && v.doneAt); return d.length ? d.reduce((s, v) => s + dur(v), 0) / d.length : 0; };
+    const back = inv.filter(v => v.rejectCount > 0 || v.status === ST_REJ);
+    const notRev = done.filter(v => !v.reviewed);
+    const pend = inv.filter(v => v.status !== ST_DONE && v.status !== ST_REJ).length;
+    const sumRow = n => {
+      const L = inv.filter(v => v.store === n), D = L.filter(v => v.status === ST_DONE);
+      return '<tr><td><b>' + esc(n) + '</b></td><td class="num">' + L.length + '</td><td class="num">' + D.length + '</td><td class="num">' + L.filter(v => v.status !== ST_DONE && v.status !== ST_REJ).length +
+        '</td><td class="num">' + L.filter(v => v.rejectCount > 0 || v.status === ST_REJ).length + '</td><td class="num"><b>' + money(D.reduce((s, v) => s + v.total, 0)) + '</b></td><td>' + (D.length ? durTxt(avg(L)) : '-') +
+        '</td><td class="num">' + D.filter(v => !v.reviewed).length + '</td></tr>';
+    };
+    const notes = [];
+    if (back.length) notes.push('↩️ <b>' + back.length + ' فاتورة</b> اترجّعت للفرع يعدّلها (أسعار أو كميات مختلفة عن الورقة، أو صور ناقصة)');
+    if (notRev.length) notes.push('👀 <b>' + notRev.length + ' فاتورة</b> دخلت السيستم والفرع لسه ما راجعش صورة الإثبات بتاعتها');
+    if (pend) notes.push('⏳ <b>' + pend + ' فاتورة</b> لسه بتدخل وقت عمل التقرير');
+    if (done.length) notes.push('⏱ متوسط وقت إدخال الفاتورة من ساعة ما الفرع رفعها: <b>' + durTxt(avg(inv)) + '</b> (من وقت العمل بس)');
+    html = head('تقرير فواتير المشتريات') +
+      '<div class="grid"><div class="k k1"><small>فواتير جت</small><b>' + inv.length + '</b></div><div class="k k2"><small>دخلت السيستم</small><b>' + done.length + '</b></div>' +
+      '<div class="k k5"><small>إجمالي اللي دخل</small><b>' + money(done.reduce((s, v) => s + v.total, 0)) + '</b></div><div class="k k3"><small>متوسط وقت الإدخال</small><b>' + (done.length ? durTxt(avg(inv)) : '-') + '</b></div>' +
+      '<div class="k k4"><small>رجعت للفرع</small><b>' + back.length + '</b></div><div class="k k6"><small>أصناف جديدة اتكوّدت</small><b>' + inv.reduce((s, v) => s + (v.newItems || 0), 0) + '</b></div></div>' +
+      (notes.length ? '<div class="sec"><h2>💡 ملاحظات</h2><ul class="notes">' + notes.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' : '') +
+      (st ? '' : '<div class="sec"><h2>🏪 ملخص الفروع</h2><table><thead><tr><th>الفرع</th><th>جت</th><th>دخلت</th><th>لسه</th><th>رجعت للفرع</th><th>إجمالي اللي دخل</th><th>متوسط الإدخال</th><th>الفرع ما راجعهاش</th></tr></thead><tbody>' +
+        stores.map(sumRow).join('') + '</tbody></table></div>') +
+      (stores.length ? '' : '<p class="mut" style="text-align:center;padding:20px">مفيش فواتير في الفترة دي</p>') +
+      stores.map(n => {
+        const L = inv.filter(v => v.store === n).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+        if (!L.length) return '<div class="sec"><h2>🏪 ' + esc(n) + '</h2><p class="mut">مفيش فواتير في الفترة دي</p></div>';
+        return '<div class="sec' + (st ? '' : ' brk') + '"><h2>🏪 ' + esc(n) + ' (' + L.length + ' فاتورة)</h2><table><thead><tr><th>#</th><th>اترفعت</th><th>المورد</th><th>رقم فاتورة المورد</th><th>رفعها</th><th>الحالة</th><th>دخلت</th><th>المدة</th><th>رقم السيستم</th><th>أصناف</th><th>الإجمالي</th><th>ملاحظات</th></tr></thead><tbody>' +
+          L.map((v, k) => '<tr><td class="mut">' + (k + 1) + '</td><td>' + dt(v.createdAt) + '</td><td><b>' + esc(v.supplier) + '</b></td><td>' + esc(v.number || '-') + '</td><td>' + esc(v.user) + '</td><td><span class="tg ' +
+            (v.status === ST_DONE ? 'ok' : v.status === ST_REJ ? 'bk' : 'wt') + '">' + aboStatus(v) + '</span></td><td>' + (v.doneAt ? dt(v.doneAt) : '-') + '</td><td>' + (v.status === ST_DONE && v.doneAt ? durTxt(dur(v)) : '-') +
+            '</td><td>' + esc(v.systemNo || '-') + '</td><td class="num">' + v.count + (v.newItems ? ' <span class="tg nw">🆕 ' + v.newItems + '</span>' : '') + '</td><td class="num"><b>' + money(v.total) + '</b></td><td>' +
+            (v.rejectCount ? '↩️ رجعت للفرع' + (v.rejectCount > 1 ? ' ' + v.rejectCount + ' مرات' : '') + (v.rejectReason ? ': ' + esc(v.rejectReason) : '') : '') +
+            (v.status === ST_DONE && !v.reviewed ? (v.rejectCount ? '<br>' : '') + '<span class="mut">الفرع ما راجعهاش</span>' : '') + '</td></tr>').join('') +
+          '<tr class="tot"><td></td><td colspan="9">الإجمالي (اللي دخل)</td><td class="num">' + money(L.filter(v => v.status === ST_DONE).reduce((s, v) => s + v.total, 0)) + '</td><td></td></tr></tbody></table></div>';
+      }).join('') + foot;
+  } else {
+    const ups = items.filter(x => x.pct !== null && x.pct >= pct).sort((a, b) => b.pct - a.pct);
+    const dns = items.filter(x => x.pct !== null && x.pct <= -pct).sort((a, b) => a.pct - b.pct);
+    const below = items.filter(x => x.below).sort((a, b) => (a.sale - a.price) - (b.sale - b.price));
+    const newN = inv.reduce((s, v) => s + (v.newItems || 0), 0), saleN = inv.reduce((s, v) => s + (v.priceChanges || 0), 0);
+    const tbl = (L, cls) => '<table><thead><tr><th>الفرع</th><th>المورد</th><th>التاريخ</th><th>الصنف</th><th>السعر القديم</th><th>السعر الجديد</th><th>النسبة</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
+      L.map(x => '<tr><td>' + esc(x.store) + '</td><td>' + esc(x.supplier) + '</td><td>' + d2(x.date) + '</td><td><b>' + esc(x.name) + '</b>' + (x.barcode ? '<br><small class="mut" dir="ltr">' + esc(x.barcode) + '</small>' : '') +
+        '</td><td class="num">' + money(x.old) + '</td><td class="num"><b>' + money(x.price) + '</b></td><td class="num ' + cls + '">' + (x.pct > 0 ? '+' : '') + x.pct + '%</td><td class="num">' + num(x.qty) + '</td><td class="num">' + money(x.total) + '</td></tr>').join('') + '</tbody></table>';
+    const brRow = n => {
+      const I = inv.filter(v => v.store === n), X = items.filter(x => x.store === n);
+      return '<tr><td><b>' + esc(n) + '</b></td><td class="num">' + I.length + '</td><td class="num">' + I.reduce((s, v) => s + (v.newItems || 0), 0) + '</td><td class="num">' + I.reduce((s, v) => s + (v.priceChanges || 0), 0) +
+        '</td><td class="num up">' + X.filter(x => x.pct !== null && x.pct >= pct).length + '</td><td class="num dn">' + X.filter(x => x.pct !== null && x.pct <= -pct).length + '</td><td class="num up">' + X.filter(x => x.below).length + '</td></tr>';
+    };
+    html = head('تقرير الأصناف - أسعار الشراء') +
+      '<div class="grid"><div class="k k1"><small>فواتير في الفترة</small><b>' + inv.length + '</b></div><div class="k k4"><small>سعرها زاد ' + pct + '% أو أكتر</small><b>' + ups.length + '</b></div>' +
+      '<div class="k k2"><small>سعرها قل ' + pct + '% أو أكتر</small><b>' + dns.length + '</b></div><div class="k k3"><small>بيعها أقل من شرائها</small><b>' + below.length + '</b></div>' +
+      '<div class="k k6"><small>أصناف جديدة اتكوّدت</small><b>' + newN + '</b></div><div class="k k5"><small>تعديلات أسعار البيع</small><b>' + saleN + '</b></div></div>' +
+      (st ? '' : '<div class="sec"><h2>🏪 ملخص الفروع</h2><table><thead><tr><th>الفرع</th><th>فواتير</th><th>أصناف جديدة</th><th>تعديلات بيع</th><th>زاد ' + pct + '%+</th><th>قل ' + pct + '%+</th><th>بيع أقل من الشراء</th></tr></thead><tbody>' +
+        stores.map(brRow).join('') + '</tbody></table></div>') +
+      '<div class="sec"><h2>🔺 أصناف سعر شرائها زاد ' + pct + '% أو أكتر عن آخر مرة (' + ups.length + ')</h2>' + (ups.length ? tbl(ups, 'up') : '<p class="mut">مفيش</p>') + '</div>' +
+      '<div class="sec"><h2>🔻 أصناف سعر شرائها قل ' + pct + '% أو أكتر عن آخر مرة (' + dns.length + ')</h2>' + (dns.length ? tbl(dns, 'dn') : '<p class="mut">مفيش</p>') + '</div>' +
+      '<div class="sec"><h2>⚠️ أصناف سعر بيعها أقل من سعر شرائها (' + below.length + ')</h2>' + (below.length ? '<table><thead><tr><th>الفرع</th><th>المورد</th><th>التاريخ</th><th>الصنف</th><th>سعر الشراء</th><th>سعر البيع</th><th>الخسارة في القطعة</th></tr></thead><tbody>' +
+        below.map(x => '<tr><td>' + esc(x.store) + '</td><td>' + esc(x.supplier) + '</td><td>' + d2(x.date) + '</td><td><b>' + esc(x.name) + '</b></td><td class="num">' + money(x.price) + '</td><td class="num"><b>' + money(x.sale) + '</b></td><td class="num up">' + money(x.price - x.sale) + '</td></tr>').join('') +
+        '</tbody></table>' : '<p class="mut">مفيش</p>') + '</div>' + foot;
+  }
+  w.document.open(); w.document.write(html); w.document.close();
+}
+async function aboExcel() {
+  const from = $('aboFrom').value, to = $('aboTo').value, pct = Math.max(1, Number($('aboPct').value) || 25);
+  if (!from || !to || from > to) return toast('اختار الفترة صح');
+  let r;
+  try { toast('بجهّز الإكسل...'); r = await aboData(from, to); } catch (e) { return toast(msg(e)); }
+  const { st, inv, items } = aboPick(r);
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+  const add = (rows, cols, name) => { const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = cols.map(w => ({ wch: w })); XLSX.utils.book_append_sheet(wb, ws, name); };
+  add([['الفرع', 'وقت الرفع', 'المورد', 'رقم فاتورة المورد', 'رفعها', 'الحالة', 'وقت الإدخال', 'المدة (دقيقة)', 'رقم السيستم', 'عدد الأصناف', 'أصناف جديدة', 'تعديلات بيع', 'الإجمالي', 'مرات الرجوع للفرع', 'سبب الرجوع', 'الفرع راجعها']]
+    .concat(inv.slice().sort((a, b) => (a.store + a.createdAt).localeCompare(b.store + b.createdAt)).map(v => [v.store, dt(v.createdAt), v.supplier, v.number, v.user,
+      v.status === ST_DONE ? 'دخلت' : v.status === ST_REJ ? 'رجعت للفرع' : v.status === ST_NEW || !v.status ? 'لسه ما بدأتش' : 'بتدخل', v.doneAt ? dt(v.doneAt) : '',
+      v.status === ST_DONE && v.doneAt ? Math.round(mins(v.createdAt, v.doneAt)) : '', v.systemNo, v.count, v.newItems || 0, v.priceChanges || 0, v.total, v.rejectCount || 0, v.rejectReason || '',
+      v.status === ST_DONE ? (v.reviewed ? 'أيوه' : 'لأ') : ''])),
+    [16, 18, 20, 14, 14, 14, 18, 10, 12, 8, 8, 8, 12, 8, 40, 8], 'الفواتير');
+  const pick = items.filter(x => x.below || (x.pct !== null && Math.abs(x.pct) >= pct));
+  add([['الفرع', 'المورد', 'التاريخ', 'الصنف', 'الباركود', 'السعر القديم', 'السعر الجديد', 'النسبة %', 'سعر البيع', 'البيع أقل من الشراء', 'الكمية', 'الإجمالي']]
+    .concat(pick.map(x => [x.store, x.supplier, d2x(x.date), x.name, x.barcode, x.old, x.price, x.pct, x.sale, x.below ? 'أيوه' : '', x.qty, x.total])),
+    [16, 20, 12, 40, 16, 10, 10, 8, 10, 8, 8, 12], 'الأصناف');
+  const file = ('تقارير أبو سمرة - ' + (st || 'كل الفروع') + ' - ' + from + ' إلى ' + to).replace(/[\\/:*?"<>|]/g, '-') + '.xlsx';
+  saveBlob(new Blob([XLSX.write(wb, { bookType: 'xlsx', type: 'array' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), file);
 }
 // kind: 'perf' = تقرير الأداء (الفواتير)، 'price' = تقرير أسعار الشراء (الأصناف)
 async function makeReport(kind) {
