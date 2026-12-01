@@ -1060,28 +1060,3 @@ function rdPosSale_(store, lines, prevOrder, st, saveOrder) {
   });
 })();
 
-
-// ===== تجربة مؤقتة (هتتمسح) =====
-function rdDryTmp() {
-  const rt = recvTable_(SH_RECV);
-  const by = {};
-  rt.rows.forEach(r => { const k = String(r[rt.m['المحل']]).trim(); by[k] = [(by[k] || [0])[0] + 1, String(r[rt.m['اسم الاستلام']]), String(r[rt.m['الحالة']])]; });
-  Logger.log(JSON.stringify(by));
-  const store = Object.keys(by).find(k => /مايو/.test(k)) || 'مايو';
-  const mine = rt.rows.filter(r => String(r[rt.m['المحل']]).trim() === store).map(r => recvObj_(rt, r));
-  Logger.log(JSON.stringify(mine.slice(-4).map(x => [x.id, x.title, x.status, x.at])));
-  const rc = mine[mine.length - 1];
-  const lt = recvTable_(SH_RECV_LINES);
-  const ret = [], sale = [];
-  lt.rows.filter(r => String(r[lt.m['id الاستلام']]) === rc.id).forEach(r => {
-    const l = recvLineObj_(lt, r);
-    const want = l.want || 0, got = l.got || 0;
-    if (l.status === L_EXTRA) { if (got > 0) sale.push([l.name, l.sysName, l.barcode, got]); return; }
-    if (got < want) ret.push([l.name, l.sysName, l.barcode, want, got]);
-    else if (got > want) sale.push([l.name, l.sysName, l.barcode, want, got]);
-  });
-  Logger.log('RET ' + JSON.stringify(ret));
-  Logger.log('SALE ' + JSON.stringify(sale));
-  const pr = rdBranchPrices_(store, rc.title, ret.map(x => x[1] || x[0]));
-  Logger.log('PRICES ' + Object.keys(pr).length + ' ' + JSON.stringify(ret.map(x => [x[0], pr[retNorm_(x[1] || x[0])]])));
-}
