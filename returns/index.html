@@ -80,6 +80,24 @@
   .pp.ok { background: #EAF7EE; border-color: #A6DDB6; } .pp.ok .ppf { background: #2F9E44; } .pp.ok .ppt { color: #2F9E44; } .pp.ok img { animation: none; }
   .pp.err { background: #FFECEC; border-color: #F3B5B5; } .pp.err .ppf { background: #E03131; } .pp.err .ppt { color: #E03131; } .pp.err img { animation: none; opacity: .5; }
   @keyframes ppBlink { 0%,100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px rgba(240,140,0,.9)); } 50% { opacity: .25; transform: scale(.9); filter: none; } }
+  /* تبويب المرتجعات / فروقات الاستلام */
+  .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .tab { padding: 10px 18px; border-radius: 14px; border: 1.5px solid var(--line); background: #fff; font-weight: 800; color: var(--navy); cursor: pointer; font-family: inherit; font-size: 15px; }
+  .tab.on { background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; border-color: transparent; }
+  .tab .bd { display: inline-block; min-width: 22px; padding: 0 6px; margin-inline-start: 6px; border-radius: 11px; background: #E03131; color: #fff; font-size: 12px; }
+  .dcard { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 14px; }
+  .dhead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
+  .dhead b { color: var(--navy); font-size: 17px; }
+  .dparts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+  .dpart { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; }
+  .dpart h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .dpart table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .dpart th { text-align: right; color: var(--muted); font-size: 12px; padding: 4px; border-bottom: 1px solid var(--line); }
+  .dpart td { padding: 5px 4px; border-bottom: 1px solid #F2F4F7; }
+  .dpart input.q { width: 70px; padding: 5px 6px; border: 1.5px solid var(--line); border-radius: 8px; font-family: inherit; font-size: 14px; }
+  .dpart .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; align-items: center; }
+  .dpart .x { background: none; border: none; cursor: pointer; font-size: 16px; }
+  .dpart tr.del td { opacity: .4; text-decoration: line-through; }
 </style>
 </head>
 <body>
@@ -108,18 +126,32 @@
     </div>
   </header>
   <main>
+    <div class="tabs">
+      <button class="tab on" id="tabRet" onclick="showTab('ret')">↩️ المرتجعات</button>
+      <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
+    </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
       <label>لحد<input type="date" id="fTo"></label>
       <label>الفرع<select id="fStore"><option value="">كل الفروع</option></select></label>
       <label>النوع<select id="fType"><option value="">الكل</option><option>تالف</option><option>سليم</option></select></label>
       <label>حالة المخزن<select id="fWh"><option value="">الكل</option><option value="wait">مستني المخزن</option><option value="ok">المخزن أكد</option></select></label>
-      <button class="btn" onclick="load()">عرض</button>
+      <button class="btn" onclick="tab === 'diff' ? loadDiffs() : load()">عرض</button>
       <button class="btn green" onclick="exportXlsx()">⬇️ نزّل إكسل</button>
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
-    <div class="stats" id="stats"></div>
-    <div id="list"></div>
+    <div id="retSec">
+      <div class="stats" id="stats"></div>
+      <div id="list"></div>
+    </div>
+    <div id="diffSec" class="hidden">
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+        <label style="font-weight:700">الحالة <select id="dSt" onchange="drawDiffs()" style="padding:8px;border-radius:10px;border:1.5px solid var(--line);font-family:inherit">
+          <option value="open">محتاجة شغل</option><option value="">الكل</option></select></label>
+        <span style="color:var(--muted);font-size:13px">الطلبات المفتوحة بتظهر دايمًا، واللي خلصت حسب التاريخ اللي فوق.</span>
+      </div>
+      <div id="dList"></div>
+    </div>
   </main>
 </section>
 
@@ -174,6 +206,7 @@ function start() {
   if (!$('fFrom').value) $('fFrom').value = day(from);
   if (!$('fTo').value) $('fTo').value = day(now);
   load();
+  loadDiffs(true);
 }
 
 async function load() {
@@ -442,6 +475,139 @@ async function install() {
 
 // دخول محفوظ
 try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; start(); } } catch (e) {}
+
+// =====================================================================
+// ===== فروقات الاستلام =====
+// الفرع بعد ما يقفل الاستلام بيبعت: الناقص ← مرتجع، والزيادة ← فاتورة مبيعات.
+// المخزن يعدّل الكميات / يمسح صنف / يرفض، يأكد، ويرفع على نسخة المخزن.
+// =====================================================================
+let tab = 'ret', diffs = [], dEdit = {}, dBusy = null, dpp = null;
+const DK = { ret: { t: '↩️ مرتجع (ناقص أو ما جاش)', btn: '⬆️ اعمل مرتجع', inv: 'فاتورة مرتجع' },
+             sale: { t: '🧾 فاتورة مبيعات (جه زيادة)', btn: '🧾 اعمل فاتورة مبيعات', inv: 'فاتورة مبيعات' } };
+function showTab(t) {
+  tab = t;
+  $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff');
+  $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff');
+  ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
+  if (t === 'diff') loadDiffs();
+}
+function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
+async function loadDiffs(quiet) {
+  if (!quiet) $('dList').innerHTML = '<div class="empty">بيحمّل…</div>';
+  try {
+    const j = await api('retDDiffList', { from: $('fFrom').value, to: $('fTo').value });
+    diffs = j.reqs || [];
+    const n = diffs.filter(dOpen).length;
+    $('diffBd').textContent = n; $('diffBd').classList.toggle('hidden', !n);
+    drawDiffs();
+  } catch (e) { if (!quiet) $('dList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+function dStChip(st) {
+  const c = { 'مستني المخزن': 'c-wait', 'المخزن أكد': 'c-warn', 'جاري الرفع': 'c-warn', 'اترفع': 'c-ok', 'اترفض': 'c-bad' }[st] || 'c-wait';
+  return '<span class="chip ' + c + '">' + esc(st) + '</span>';
+}
+function drawDiffs() {
+  if (tab !== 'diff') return;
+  const list = $('dSt').value === 'open' ? diffs.filter(dOpen) : diffs;
+  if (!list.length) { $('dList').innerHTML = '<div class="empty">' + ($('dSt').value === 'open' ? 'مفيش فروقات محتاجة شغل 👌' : 'مفيش طلبات في الفترة دي') + '</div>'; return; }
+  $('dList').innerHTML = list.map(r =>
+    '<div class="dcard"><div class="dhead"><b>طلب رقم ' + r.no + ' · ' + esc(r.store) + '</b>' +
+    '<span>' + esc(r.title) + '</span><span style="color:var(--muted)">بعتها ' + esc(r.by) + ' · ' + dt(r.at) + '</span></div>' +
+    '<div class="dparts">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dPart(r, k)).join('') + '</div></div>').join('');
+}
+function dPart(r, k) {
+  const p = r[k], lines = r.lines.filter(l => l.kind === k);
+  const key = r.id + ':' + k, ed = dEdit[key] || {};
+  const editable = p.status === 'مستني المخزن';
+  const qOf = l => (l.n in ed ? ed[l.n] : (l.ok === null || l.ok === undefined ? l.qty : l.ok));
+  let total = 0;
+  const rows = lines.map(l => {
+    const q = Number(qOf(l)) || 0;
+    if (k === 'ret' && l.price) total += q * l.price;
+    return '<tr class="' + (q ? '' : 'del') + '"><td>' + esc(l.name) + '</td>' +
+      '<td class="num">' + (l.want === null ? '—' : l.want) + '</td><td class="num">' + (l.got ?? 0) + '</td>' +
+      '<td>' + (editable ? '<input class="q num" type="number" min="0" step="any" value="' + q + '" onchange="dSetQ(\'' + key + '\',' + l.n + ',this.value)">' : '<b class="num">' + q + '</b>' +
+        (q !== Number(l.qty) ? ' <span style="color:var(--muted);font-size:12px">(الفرع: ' + l.qty + ')</span>' : '')) + '</td>' +
+      (k === 'ret' ? '<td class="num">' + (l.price ? money(l.price) : '<span title="هيتاخد سعر الشراء من نسخة المخزن وقت الرفع" style="color:var(--muted)">سعر المخزن</span>') + '</td>' : '') +
+      (editable ? '<td><button class="x" title="امسح الصنف" onclick="dSetQ(\'' + key + '\',' + l.n + ',' + (q ? 0 : Number(l.qty)) + ')">' + (q ? '🗑️' : '↩️') + '</button></td>' : '') + '</tr>';
+  }).join('');
+  let acts = '';
+  if (dpp && dpp.key === key) acts = dppHtml();
+  else if (p.status === 'مستني المخزن') acts = '<button class="btn green" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'confirm\')">✓ تأكيد</button>' +
+    '<button class="btn ghost" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'reject\')">✗ رفض</button>';
+  else if (p.status === 'المخزن أكد') acts = '<button class="btn" onclick="dPush(\'' + r.id + '\',\'' + k + '\')">' + DK[k].btn + '</button>' +
+    '<button class="btn ghost" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'undo\')">رجّعه للتعديل</button>' +
+    '<span style="color:var(--muted);font-size:13px">أكده ' + esc(p.okBy) + '</span>';
+  else if (p.status === 'جاري الرفع') acts = '<button class="btn soft" onclick="dPush(\'' + r.id + '\',\'' + k + '\')">⚠️ راجع وارفع</button>';
+  else if (p.status === 'اترفض') acts = '<span style="color:var(--muted);font-size:13px">رفضه ' + esc(p.okBy) + '</span>' +
+    '<button class="btn ghost" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'undo\')">رجّعه للمراجعة</button>';
+  else if (p.status === 'اترفع') acts = '<span class="chip c-ok">' + DK[k].inv + ' #' + esc(p.posId) + '</span>' +
+    (k === 'ret' && p.brNo ? '<span class="chip c-ok">مرتجع الفرع #' + esc(p.brNo) + '</span>' : '') +
+    (k === 'ret' && p.branch && !p.brNo ? '<span style="font-size:13px;color:var(--muted)">' + esc(p.branch) + '</span>' : '') +
+    '<span style="color:var(--muted);font-size:13px">' + esc(p.pushBy) + ' · ' + dt(p.pushAt) + '</span>';
+  return '<div class="dpart"><h4>' + DK[k].t + ' ' + dStChip(p.status) + '</h4>' +
+    '<table><thead><tr><th>الصنف</th><th>في الفاتورة</th><th>وصل</th><th>' + (k === 'ret' ? 'المرتجع' : 'المبيعات') + '</th>' +
+    (k === 'ret' ? '<th>السعر</th>' : '') + (editable ? '<th></th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
+    (k === 'ret' && total ? '<div style="margin-top:6px;font-weight:700">الإجمالي: ' + money(total) + ' ج + نسبة الفرع (البرنامج بيحسبها)</div>' : '') +
+    (k === 'sale' ? '<div style="margin-top:6px;color:var(--muted);font-size:13px">بسعر الشراء في نسخة المخزن + الخدمة (البرنامج بيحسبها)</div>' : '') +
+    '<div class="acts">' + acts + '</div></div>';
+}
+function dSetQ(key, n, v) { (dEdit[key] = dEdit[key] || {})[n] = Math.max(0, Number(v) || 0); drawDiffs(); }
+async function dSet(id, kind, act) {
+  if (dBusy) return;
+  const r = diffs.find(x => x.id === id); if (!r) return;
+  const key = id + ':' + kind, ed = dEdit[key] || {};
+  const lines = r.lines.filter(l => l.kind === kind).map(l => ({ n: l.n, ok: l.n in ed ? ed[l.n] : (l.ok ?? l.qty) }));
+  if (act === 'reject' && !confirm('رفض ال' + (kind === 'ret' ? 'مرتجع' : 'مبيعات') + ' في طلب رقم ' + r.no + ' (' + r.store + ')؟')) return;
+  dBusy = key;
+  try {
+    const j = await api('retDDiffSet', { id, kind, act, lines });
+    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req;
+    delete dEdit[key];
+    toast(act === 'confirm' ? 'اتأكد ✓ - دوس الرفع' : act === 'reject' ? 'اترفض' : 'رجع للمراجعة');
+  } catch (e) { alert('❌ ' + msg(e)); }
+  dBusy = null; drawDiffs();
+}
+// مؤشر الرفع (نفس شكل المرتجعات: لوجو مدقق بينوّر ويطفي + خط بيتملّى)
+function dppHtml() {
+  const cls = dpp.state === 'ok' ? ' ok' : dpp.state === 'err' ? ' err' : '';
+  return '<div class="pp' + cls + '" style="flex:1"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt" id="dppt">' + esc(dpp.text) + '</div>' +
+    '<div class="ppl"><div class="ppf" id="dppf" style="width:' + dpp.pct.toFixed(1) + '%"></div></div></div></div>';
+}
+function dppDraw() { const f = $('dppf'), t = $('dppt'); if (!f || !t) { drawDiffs(); return; } f.style.width = dpp.pct.toFixed(1) + '%'; t.textContent = dpp.text; }
+async function dPush(id, kind) {
+  if (dpp) return;
+  const r = diffs.find(x => x.id === id); if (!r) return;
+  const p = r[kind], force = p.status === 'جاري الرفع';
+  if (force && !confirm('ال' + (kind === 'ret' ? 'مرتجع' : 'مبيعات') + ' ده كان بيترفع والرد ما رجعش.\n' +
+    (kind === 'ret' ? 'اتأكدت من «فواتير مرتجع اليوم»' : 'اتأكدت من «جديد الطلبات» و«مبيعات اليوم»') + ' في نسخة المخزن إنه ما اتعملش؟')) return;
+  const n = r.lines.filter(l => l.kind === kind && (l.ok ?? l.qty) > 0).length;
+  if (!force && !confirm((kind === 'ret' ? '⬆️ مرتجع' : '🧾 فاتورة مبيعات') + ' لفرع ' + r.store + ' على نسخة المخزن\n' + n + ' صنف · آجل\n\nأكمّل؟')) return;
+  const stages = kind === 'ret'
+    ? [[0, 'بيدخل نسخة المخزن…'], [15, 'بيجيب الأصناف…'], [45, 'بيحفظ المرتجع…'], [75, 'بيتأكد من البعت للفرع…']]
+    : [[0, 'بيدخل نسخة المخزن…'], [15, 'بيسجّل طلب للمحل…'], [45, 'حفظ وتم التجهيز…'], [70, 'بيحفظ الفاتورة…']];
+  dpp = { key: id + ':' + kind, pct: 0, text: stages[0][1], state: 'run', t0: Date.now() };
+  drawDiffs();
+  dpp.timer = setInterval(() => {
+    const sec = (Date.now() - dpp.t0) / 1000;
+    dpp.pct = 92 * (1 - Math.exp(-sec / 8));
+    for (const [q, t] of stages) if (dpp.pct >= q) dpp.text = t;
+    dppDraw();
+  }, 300);
+  const end = (ok, text) => new Promise(res => { clearInterval(dpp.timer); dpp.state = ok ? 'ok' : 'err'; dpp.pct = 100; dpp.text = text; dppDraw(); setTimeout(() => { dpp = null; res(); }, 1200); });
+  try {
+    const j = await api('retDDiffPush', { id, kind, force });
+    await end(true, '✓ اتعمل #' + j.posId);
+    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req;
+    drawDiffs();
+    alert('✅ ' + (kind === 'ret' ? 'اترفع المرتجع - فاتورة رقم ' + j.posId + (j.branch ? '\n' + j.branch : '') + (j.brNo ? '\nرقم مرتجع المشتريات في الفرع: ' + j.brNo : '')
+      : 'اتعملت فاتورة المبيعات - ' + j.posId));
+  } catch (e) {
+    await end(false, '✗ ما اترفعش');
+    alert('❌ ' + msg(e));
+    loadDiffs(true);
+  }
+}
 </script>
 </body>
 </html>
