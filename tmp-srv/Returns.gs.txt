@@ -1046,8 +1046,11 @@ function rdPosSale_(store, lines, prevOrder, st, saveOrder) {
 
 // ===== تجربة مؤقتة (هتتمسح) =====
 function rdDryTmp() {
-  const store = 'مايو';
   const rt = recvTable_(SH_RECV);
+  const by = {};
+  rt.rows.forEach(r => { const k = String(r[rt.m['المحل']]).trim(); by[k] = [(by[k] || [0])[0] + 1, String(r[rt.m['اسم الاستلام']]), String(r[rt.m['الحالة']])]; });
+  Logger.log(JSON.stringify(by));
+  const store = Object.keys(by).find(k => /مايو/.test(k)) || 'مايو';
   const mine = rt.rows.filter(r => String(r[rt.m['المحل']]).trim() === store).map(r => recvObj_(rt, r));
   Logger.log(JSON.stringify(mine.slice(-4).map(x => [x.id, x.title, x.status, x.at])));
   const rc = mine[mine.length - 1];
