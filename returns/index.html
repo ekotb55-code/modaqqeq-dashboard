@@ -11,8 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="مرتجعات أبو سمرة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+<!-- مكتبة الإكسل بتتحمّل بعد الصفحة (لو النت بطيء الصفحة ما تفضلش بيضا) -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <style>
   :root { --main: #D9480F; --main-2: #B23A0A; --navy: #0B3D6E; --soft: #FFF1EA; --red: #E0393E; --green: #22A04B;
     --bg: #F6F7FB; --card: #fff; --text: #17212E; --muted: #6B7785; --line: #E3E8F0; --shadow: 0 4px 18px rgba(11,61,110,.07); }
@@ -253,6 +254,7 @@ const HEAD = r => ({ 'رقم المرتجع': r.no, 'الفرع': r.store, 'ال
   'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt) });
 function sheet(rows) { const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; return ws; }
 async function exportXlsx() {
+  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
   if (!shown.length) return toast('مفيش مرتجعات تنزل');
   toast('بيجهّز الملف…');
   try {
@@ -270,6 +272,7 @@ async function exportXlsx() {
 }
 function exportOne() {
   const r = cur; if (!r) return;
+  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: true }] };
   XLSX.utils.book_append_sheet(wb, sheet(curLines.map(l => ({ 'م': l.n, 'الكود': l.code, 'اسم الصنف': l.name, 'الباركود': l.barcode, 'الكمية': l.qty, 'سعر الشراء': l.price, 'الإجمالي': l.total }))
