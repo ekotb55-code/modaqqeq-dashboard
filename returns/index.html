@@ -290,6 +290,8 @@
     .cltbl input { width: 48px !important; padding: 3px 4px !important; font-size: 12px; }
     /* مفيش أي حاجة تخلّي الصفحة تتسحب يمين وشمال */
     body { overflow-x: clip; }
+    .hbar { min-width: 0; } .hbar > * { flex-shrink: 0; }
+    .hbar .title { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     main table th, main table td, #modal table th, #modal table td { padding: 6px 5px; font-size: 12px; }
   }
   .lgt { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
