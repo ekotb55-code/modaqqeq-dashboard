@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>إدارة أبو سمرة - مدقق</title>
+<meta name="description" content="المرتجعات وفروقات الاستلام والتحصيل اليومي لفروع أبو سمرة - افتح الرابط وحمّل التطبيق">
+<!-- معاينة الرابط في واتساب وماسنجر وغيرهم -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="مدقق">
+<meta property="og:title" content="إدارة أبو سمرة - مدقق">
+<meta property="og:description" content="المرتجعات وفروقات الاستلام والتحصيل اليومي - افتح الرابط وحمّل التطبيق">
+<meta property="og:url" content="https://ekotb55-code.github.io/modaqqeq-dashboard/returns/">
+<meta property="og:image" content="https://ekotb55-code.github.io/modaqqeq-dashboard/returns/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://ekotb55-code.github.io/modaqqeq-dashboard/returns/og.png">
 <link rel="icon" href="ret-favicon.png">
 <meta name="theme-color" content="#1E57CC">
 <link rel="manifest" href="manifest.webmanifest">
@@ -316,7 +329,7 @@
     <button class="btn" id="lBtn" onclick="login()">دخول</button>
     <div class="err" id="lErr"></div>
     <button class="install hidden" id="instL" onclick="install()" style="margin-top:6px">📲 حمّل التطبيق</button>
-    <button class="install" onclick="shareApp()" style="margin-top:6px">🔗 شارك التطبيق</button>
+    <button class="install" onclick="shareApp()" style="margin-top:6px">🔗 شارك التطبيق / QR</button>
   </div>
 </section>
 
@@ -327,7 +340,7 @@
       <span class="title">🏢 إدارة أبو سمرة</span>
       <span class="sp"></span>
       <button class="install hidden" id="instH" onclick="install()" title="حمّل التطبيق على الجهاز">📲<span class="lbl"> حمّل التطبيق</span></button>
-      <button class="install shareb" id="shareH" onclick="shareApp()" title="ابعت رابط التطبيق لحد">🔗<span class="lbl"> شارك التطبيق</span></button>
+      <button class="install shareb" id="shareH" onclick="shareApp()" title="ابعت رابط التطبيق لحد">🔗<span class="lbl"> شارك / QR</span></button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" onclick="logout()">خروج</button>
     </div>
@@ -911,19 +924,39 @@ async function install() {
       '<div style="color:var(--muted);font-size:13px">لو مش لاقيها: يبقى التطبيق متحمّل أصلاً - دوّر عليه في قايمة ابدأ.</div>');
   }
 }
-// شارك التطبيق: قايمة المشاركة بتاعة الموبايل (واتساب ...) - ولو مش موجودة الرابط بيتنسخ
-async function shareApp() {
-  const url = location.origin + location.pathname;
-  const text = 'تطبيق «إدارة أبو سمرة» من مدقق (المرتجعات وفروقات الاستلام) - افتح الرابط وادخل بحسابك:';
-  if (navigator.share) {
-    try { await navigator.share({ title: 'إدارة أبو سمرة - مدقق', text: text, url: url }); return; }
-    catch (e) { if (e && e.name === 'AbortError') return; }
-  }
-  try { await navigator.clipboard.writeText(text + '\n' + url); toast('اتنسخ الرابط ✓ - الصقه في واتساب أو أي رسالة'); }
-  catch (e) {
-    hint('<h3 style="margin:0;color:var(--navy)">🔗 رابط التطبيق</h3><div style="margin-top:8px">انسخ الرابط ده وابعته:</div>' +
-      '<input readonly value="' + esc(url) + '" onclick="this.select()" style="width:100%;margin-top:8px;padding:10px;border:1.5px solid var(--line);border-radius:10px;direction:ltr;font-family:inherit">');
-  }
+// شارك التطبيق: QR + مشاركة (واتساب ...) + نسخ الرابط + طباعة/تنزيل الـQR
+const APP_URL = 'https://ekotb55-code.github.io/modaqqeq-dashboard/returns/';
+const APP_TXT = 'تطبيق «إدارة أبو سمرة» من مدقق (المرتجعات وفروقات الاستلام والتحصيل) - افتح الرابط وحمّل التطبيق:';
+function shareApp() {
+  hint('<h3 style="margin:0;color:var(--navy);text-align:center">🔗 شارك التطبيق</h3>' +
+    '<div style="text-align:center;margin:10px 0"><img src="qr.png" alt="QR" style="width:220px;height:220px;border:1px solid var(--line);border-radius:14px;padding:6px;background:#fff"></div>' +
+    '<div style="text-align:center;color:var(--muted);font-size:13px">صوّر الـQR بكاميرا الموبايل يفتح التطبيق على طول</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px">' +
+    (navigator.share ? '<button class="btn" onclick="shareNative()">📤 شارك (واتساب…)</button>' : '') +
+    '<button class="btn ghost" onclick="copyLink()">📋 انسخ الرابط</button>' +
+    '<button class="btn ghost" onclick="printQR()">🖨 اطبع الـQR</button>' +
+    '<a class="btn ghost" href="qr.png" download="QR إدارة أبو سمرة.png" style="text-align:center;text-decoration:none">⬇️ نزّل صورة الـQR</a></div>');
+}
+async function shareNative() {
+  try { await navigator.share({ title: 'إدارة أبو سمرة - مدقق', text: APP_TXT, url: APP_URL }); }
+  catch (e) { if (!(e && e.name === 'AbortError')) copyLink(); }
+}
+async function copyLink() {
+  try { await navigator.clipboard.writeText(APP_TXT + '\n' + APP_URL); toast('اتنسخ الرابط ✓ - الصقه في واتساب أو أي رسالة'); }
+  catch (e) { prompt('انسخ الرابط ده:', APP_URL); }
+}
+// ورقة QR للطباعة (عليها لوجو مدقق) - تتعلق في المخزن أو تتبعت للفروع
+function printQR() {
+  const w = window.open('', '_blank');
+  if (!w) return toast('المتصفح منع فتح صفحة الطباعة - اسمح بالنوافذ المنبثقة');
+  const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>QR إدارة أبو سمرة</title>' +
+    '<style>body{font-family:Cairo,Tahoma,sans-serif;text-align:center;padding:30px;color:#0B1E32}img.l{height:90px}img.q{width:340px;height:340px;margin:20px 0}' +
+    'h1{margin:10px 0 4px;font-size:34px}p{font-size:18px;color:#3A4B5E;margin:6px 0}.u{direction:ltr;font-size:14px;color:#6B7A8C}</style></head><body>' +
+    '<img class="l" src="' + base + '../logo_wide.png"><h1>إدارة أبو سمرة</h1><p>المرتجعات، فروقات الاستلام، والتحصيل اليومي</p>' +
+    '<img class="q" src="' + base + 'qr.png"><p><b>صوّر الكود بكاميرا الموبايل</b> وبعدين دوس «📲 حمّل التطبيق»</p><p class="u">' + APP_URL + '</p>' +
+    '<script>window.onload=()=>setTimeout(()=>window.print(),300)<\/script></body></html>');
+  w.document.close();
 }
 
 // دخول محفوظ
