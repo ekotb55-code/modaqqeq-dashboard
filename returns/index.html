@@ -245,6 +245,15 @@
   .login-card { border-radius: 28px; border-top: 6px solid #FB7A1E; box-shadow: 0 30px 70px rgba(0,0,0,.3); }
   #toast { border-radius: 16px; background: linear-gradient(135deg, #1E57CC, #6A3FE0); box-shadow: 0 10px 26px rgba(20,62,149,.35); }
   @media (max-width: 700px) { .hbar .title { font-size: 16px; } .hbar img { height: 40px; } .tab { padding: 10px 14px; font-size: 15px; } }
+  /* ⏱️ شريط التوفير في الهيدر */
+  .savbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 22px 12px; }
+  .savbar .sv { background: rgba(255,255,255,.14); color: #fff; border-radius: 14px; padding: 6px 12px; font-size: 13px; font-weight: 700; display: inline-flex; gap: 6px; align-items: baseline; white-space: nowrap; }
+  .savbar .sv b { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .savbar .sv.big { background: #FBC417; color: #4A3600; }
+  .savbar .sv.money { background: #9EE004; color: #213800; }
+  .savbar .sv small { opacity: .85; font-weight: 600; }
+  .savbar .ttl { color: rgba(255,255,255,.9); font-weight: 800; font-size: 14px; margin-inline-end: 4px; }
+  @media (max-width: 700px) { .savbar { padding: 0 12px 10px; } .savbar .sv { font-size: 12px; } .savbar .sv b { font-size: 15px; } }
 </style>
 </head>
 <body data-tab="ret">
@@ -271,6 +280,7 @@
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" onclick="logout()">خروج</button>
     </div>
+    <div class="savbar hidden" id="savBar"></div>
   </header>
   <main>
     <div class="tabs">
@@ -406,14 +416,18 @@ function start() {
   if (!$('fTo').value) $('fTo').value = day(now);
   load();
   loadDiffs(true);
+  savLoad();
 }
 
 async function load() {
   $('list').innerHTML = '<div class="empty">بيحمّل…</div>';
+  const t0 = Date.now();
   try {
     const j = await api('retDList', { from: $('fFrom').value, to: $('fTo').value });
     all = j.list || [];
     lastLoad = new Date();
+    const nSt = new Set(all.map(r => r.store)).size;
+    if (nSt) savTrack('ret', nSt, 'تقرير مرتجعات ' + $('fFrom').value + ' → ' + $('fTo').value, $('fFrom').value + '|' + $('fTo').value, t0);
     const stores = [...new Set(all.map(r => r.store))].sort();
     const cur = $('fStore').value;
     $('fStore').innerHTML = '<option value="">كل الفروع</option>' + stores.map(s => '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
@@ -451,6 +465,52 @@ function render() {
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
       '</tr>').join('') + '</tbody></table>';
+}
+
+// ===== ⏱️ عدّاد التوفير =====
+// الطريقة القديمة: ٢٥ دقيقة للفرع في تقرير الراكد و١٠ دقايق للفرع في أي عملية تانية
+// المرتب ١٠,٠٠٠ ج في الشهر · ٣٠ يوم · ٨ ساعات في اليوم
+const SAV_SALARY = 10000, SAV_DAYS = 30, SAV_HOURS = 8;
+const savPerMin = SAV_SALARY / SAV_DAYS / SAV_HOURS / 60;
+let savOk = true, savAgg = { min: 0, secs: 0, ops: 0 }, savAggT = null;
+function fmtMin(m) {
+  m = Math.round(m || 0);
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return m + ' دقيقة';
+  return h.toLocaleString('en-US') + ' ساعة' + (r ? ' و' + r + ' د' : '');
+}
+function fmtSecs(s) { s = Math.round(s || 0); return s < 60 ? s + ' ثانية' : fmtMin(s / 60); }
+function savMoney(m) { return Math.round((m || 0) * savPerMin).toLocaleString('en-US'); }
+async function savTrack(kind, n, label, key, t0) {
+  if (!savOk) return;
+  try {
+    const j = await api('savLog', { kind, n, label, key, secs: Math.round((Date.now() - (t0 || Date.now())) / 1000) });
+    if (j.dup) return;
+    savAgg.min += j.min; savAgg.secs += j.secs || 0; savAgg.ops++;
+    clearTimeout(savAggT);
+    savAggT = setTimeout(() => {
+      const a = savAgg; savAgg = { min: 0, secs: 0, ops: 0 };
+      toast('👏 وفّرت ' + fmtMin(a.min) + ' (≈ ' + savMoney(a.min) + ' ج) — اتعملت في ' + fmtSecs(a.secs) + ' بدل ' + fmtMin(a.min));
+      savLoad();
+    }, 1500);
+  } catch (e) { if (/لسه مش شغالة|غير معروف/.test(msg(e))) savOk = false; }
+}
+async function savLoad() {
+  if (!savOk) return;
+  try {
+    const s = await api('savStats');
+    const A = s.all || {}, T = s.today || {}, M = s.mine || {};
+    if (!A.ops) { $('savBar').innerHTML = '<span class="ttl">⏱️ عدّاد التوفير</span><span class="sv">أول ما تعمل أي عملية هيبدأ يحسب الوقت والفلوس اللي وفّرتها</span>'; $('savBar').classList.remove('hidden'); return; }
+    const pct = A.min ? Math.max(0, Math.min(99.9, 100 - (A.secs / 60) / A.min * 100)) : 0;
+    $('savBar').innerHTML = '<span class="ttl">⏱️ الداشبورد وفّر</span>' +
+      '<span class="sv big"><b>' + fmtMin(A.min) + '</b></span>' +
+      '<span class="sv money">💰 <b>' + savMoney(A.min) + '</b> ج</span>' +
+      '<span class="sv">📅 <b>' + (A.min / 60 / SAV_HOURS).toFixed(1) + '</b> يوم شغل</span>' +
+      '<span class="sv">⚡ <b>' + A.ops + '</b> عملية خلصت في ' + fmtSecs(A.secs) + ' بدل ' + fmtMin(A.min) + ' <small>(' + pct.toFixed(1) + '٪ أسرع)</small></span>' +
+      '<span class="sv">النهارده <b>' + fmtMin(T.min) + '</b> · ' + savMoney(T.min) + ' ج</span>' +
+      '<span class="sv">👤 انت وفّرت <b>' + fmtMin(M.min) + '</b> · ' + savMoney(M.min) + ' ج</span>';
+    $('savBar').classList.remove('hidden');
+  } catch (e) { if (/لسه مش شغالة|غير معروف/.test(msg(e))) { savOk = false; $('savBar').classList.add('hidden'); } }
 }
 
 // ===== الرسومات والكارت العلوي وقائمة الفروع =====
@@ -623,8 +683,10 @@ async function pushRet(id, force) {
   }
   pushing = true;
   ppStart(id);
+  const t0 = Date.now();
   try {
     const j = await api('retDPush', { id, force: !!force });
+    savTrack('retPush', 1, 'مرتجع رقم ' + r.no + ' · ' + r.store, id, t0);
     await ppEnd(true, '✓ اترفع #' + j.posId);
     const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = j.ret;
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
@@ -786,9 +848,12 @@ function showTab(t) {
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
   if (!quiet) $('dList').innerHTML = '<div class="empty">بيحمّل…</div>';
+  const t0 = Date.now();
   try {
     const j = await api('retDDiffList', { from: $('fFrom').value, to: $('fTo').value });
     diffs = j.reqs || [];
+    const nD = new Set(diffs.map(r => r.store)).size;
+    if (nD) savTrack('diff', nD, 'فروقات استلام ' + $('fFrom').value + ' → ' + $('fTo').value, $('fFrom').value + '|' + $('fTo').value, t0);
     const n = diffs.filter(dOpen).length;
     $('diffBd').textContent = n; $('diffBd').classList.toggle('hidden', !n);
     drawDiffs();
@@ -887,8 +952,10 @@ async function dPush(id, kind) {
     dppDraw();
   }, 300);
   const end = (ok, text) => new Promise(res => { clearInterval(dpp.timer); dpp.state = ok ? 'ok' : 'err'; dpp.pct = 100; dpp.text = text; dppDraw(); setTimeout(() => { dpp = null; res(); }, 1200); });
+  const t0 = Date.now();
   try {
     const j = await api('retDDiffPush', { id, kind, force });
+    savTrack('diffPush', 1, (kind === 'ret' ? 'مرتجع فروقات' : 'مبيعات فروقات') + ' · طلب ' + r.no + ' · ' + r.store, id + ':' + kind, t0);
     await end(true, '✓ اتعمل #' + j.posId);
     const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req;
     drawDiffs();
@@ -1015,7 +1082,9 @@ async function pullBranch(store, fresh) {
   const key = r.from + '|' + r.to;
   if (key !== stagKey) { for (const k in stagCache) delete stagCache[k]; stagKey = key; }
   if (!fresh && stagCache[store]) return stagCache[store];
+  const t0 = Date.now();
   const j = await api('stagReport', { store, from: r.from, to: r.to, fresh: !!fresh });
+  savTrack('stag', 1, 'أصناف راكدة · ' + store + ' · ' + r.from + ' → ' + r.to, store + '|' + r.from + '|' + r.to, t0);
   const d = { rows: j.rows || [], meta: { store, from: r.from, to: r.to, hasStock: !!j.hasStock, approved: j.approved ?? (j.rows || []).length, at: j.at || '', fromCache: !!j.fromCache } };
   stagCache[store] = d;
   if (j.at) { stagStatusMap[store] = { at: j.at }; const idx = stagBranches.indexOf(store); if (idx >= 0) { paintStatus(idx); const c = $('sgc' + idx); if (c) c.innerHTML = sgFilterRows(d.rows, d.meta).length; } }
@@ -1341,6 +1410,7 @@ async function colLoad() {
   if (!clFrom) return toast('اختار يوم من النتيجة الأول');
   const r = { from: clFrom, to: clTo || clFrom };
   colBusy = true; $('clGo').disabled = true; colRng = r; colRes = {};
+  const t0 = Date.now();
   $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
   try {
     const j = await api('colSaved', r);
@@ -1363,6 +1433,8 @@ async function colLoad() {
       }
     };
     await Promise.all([worker(), worker()]);
+    const nOk = colStores.filter(s => colRes[s] && colRes[s].rows).length;
+    if (nOk) savTrack('col', nOk * Math.max(1, colDaysSel.length || 1), 'تحصيل يومي ' + r.from + ' → ' + r.to + ' · ' + nOk + ' فرع', r.from + '|' + r.to, t0);
     const bad = colStores.filter(s => colRes[s] && colRes[s].err);
     toast(!need.length ? 'كله من المحفوظ ✓' : bad.length ? 'خلص — فيه ' + bad.length + ' فرع ما اتسحبش' : 'خلص ✓ — اتسحب ' + need.length + ' فرع واتحفظ');
     if (need.length) { const ms = [...new Set(colDaysSel.map(d => d.slice(0, 7)))]; ms.forEach(clLoadMonth); }
