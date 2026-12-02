@@ -271,6 +271,15 @@
     #me { display: none; }
     header .install { padding: 6px 9px; font-size: 16px; }
     header .btn.ghost { padding: 7px 10px; font-size: 13px; }
+    /* عدّاد التوفير: سطر واحد صغير بيتسحب بالعرض، ودوسة عليه تفرده كله */
+    .savbar { flex-wrap: nowrap; overflow-x: auto; gap: 5px; padding: 0 10px 7px; scrollbar-width: none; cursor: pointer; }
+    .savbar::-webkit-scrollbar { display: none; }
+    .savbar .ttl { font-size: 11px; white-space: nowrap; margin-inline-end: 0; }
+    .savbar .sv { padding: 2px 8px; font-size: 10.5px; border-radius: 9px; gap: 4px; }
+    .savbar .sv b { font-size: 12.5px; }
+    .savbar .sv small { display: none; }
+    .savbar.open { flex-wrap: wrap; overflow: visible; }
+    .savbar.open .sv small { display: inline; }
   }
   .lgt { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
   .lgt th { text-align: right; padding: 10px 8px; background: #F6F8FC; color: var(--muted); font-size: 12px; position: sticky; top: 0; }
@@ -309,7 +318,7 @@
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" onclick="logout()">خروج</button>
     </div>
-    <div class="savbar hidden" id="savBar"></div>
+    <div class="savbar hidden" id="savBar" onclick="this.classList.toggle('open')" title="دوس عشان تفتح/تقفل التفاصيل"></div>
   </header>
   <main>
     <div class="tabs">
