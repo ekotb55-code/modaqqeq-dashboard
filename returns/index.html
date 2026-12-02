@@ -272,6 +272,15 @@
     header .install { padding: 6px 9px; font-size: 16px; }
     header .btn.ghost { padding: 7px 10px; font-size: 13px; }
   }
+  .lgt { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
+  .lgt th { text-align: right; padding: 10px 8px; background: #F6F8FC; color: var(--muted); font-size: 12px; position: sticky; top: 0; }
+  .lgt td { padding: 9px 8px; border-top: 1px solid #F0F2F5; vertical-align: top; }
+  .lgt td.t { white-space: nowrap; color: var(--muted); font-size: 13px; }
+  .lgt tr.bad td { background: #FFF5F5; }
+  .lgt .res-bad { color: #D93025; font-weight: 700; }
+  #logSec label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); font-weight: 700; gap: 4px; }
+  #logSec input, #logSec select { padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font-family: inherit; font-size: 14px; min-width: 120px; }
+  @media (max-width: 700px) { .lgt { font-size: 12px; } .lgt td, .lgt th { padding: 6px 4px; } }
 </style>
 </head>
 <body data-tab="ret">
@@ -308,6 +317,7 @@
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
       <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
+      <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -381,6 +391,19 @@
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
     </div>
+    <div id="logSec" class="hidden">
+      <div class="filters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
+        <label>من<input type="date" id="lgFrom"></label>
+        <label>لحد<input type="date" id="lgTo"></label>
+        <button class="btn" onclick="logLoad()">عرض</button>
+        <label>المستخدم<select id="lgUser" onchange="logDraw()"></select></label>
+        <label>العملية<select id="lgAct" onchange="logDraw()"></select></label>
+        <label>الفرع<select id="lgStore" onchange="logDraw()"></select></label>
+        <label>بحث<input id="lgQ" oninput="logDraw()" placeholder="رقم، صنف، فاتورة…"></label>
+        <button class="btn green" onclick="logXlsx()">⬇️ نزّل إكسل</button>
+      </div>
+      <div id="lgList"><div class="empty">بيحمّل…</div></div>
+    </div>
   </main>
 </section>
 
@@ -391,7 +414,7 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbxUjxuVtROKO7MrxHtmBfzOxsjgwgfvWMVodCHxUdxuFszmgTyWMQFavjt82iJ8U0s/exec';
 const $ = id => document.getElementById(id);
-let token = '', me = '', all = [], shown = [];
+let token = '', me = '', myRole = '', all = [], shown = [];
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function money(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -419,8 +442,8 @@ async function login() {
   $('lBtn').disabled = true;
   try {
     const j = await api('retDLogin', { email: $('lEmail').value.trim(), password: $('lPass').value });
-    token = j.token; me = j.name;
-    try { localStorage.setItem('retd', JSON.stringify({ token, me })); } catch (e) {}
+    token = j.token; me = j.name; myRole = j.role || '';
+    try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
     start();
   } catch (e) { $('lErr').textContent = msg(e); }
   $('lBtn').disabled = false;
@@ -437,6 +460,7 @@ function start() {
   load();
   loadDiffs(true);
   savLoad();
+  logCheck();
 }
 
 async function load() {
@@ -881,7 +905,7 @@ async function shareApp() {
 }
 
 // دخول محفوظ
-try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; start(); } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; myRole = s.role || ''; start(); } } catch (e) {}
 
 // =====================================================================
 // ===== فروقات الاستلام =====
@@ -895,14 +919,16 @@ function showTab(t) {
   tab = t;
   document.body.dataset.tab = t;
   $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
+  $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
   if (t === 'col') colInit();
+  if (t === 'log') logInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -1621,6 +1647,65 @@ function colPrint() {
       return '<tr><td>' + esc(s) + '</td><td>' + money(t.sales) + '</td><td>' + money(t.ret) + '</td><td>' + money(t.net) + '</td><td>' + num(t.pct) + '%</td><td>' + money(t.exp) + '</td><td>' + money(t.paid) + '</td><td>' + money(t.diff) + '</td><td>' + st(t.diff) + '</td></tr>'; }).join('') +
     '<tr><td><b>الإجمالي</b></td><td></td><td></td><td><b>' + money(T.net) + '</b></td><td></td><td><b>' + money(T.exp) + '</b></td><td><b>' + money(T.paid) + '</b></td><td><b>' + money(T.diff) + '</b></td><td><b>' + st(T.diff) + '</b></td></tr>' +
     '</tbody></table>', 'تقرير التحصيل - أبو سمرة');
+}
+
+// =====================================================================
+// ===== 📜 السجل: كل حركة بالوقت والمستخدم - للمدير بس =====
+// التبويب بيظهر للمدير بس، والسيرفر كمان بيرفض يبعت السجل لأي حد تاني.
+// =====================================================================
+let logRows = [], logShown = [];
+async function logCheck() {
+  $('tabLog').classList.add('hidden');
+  if (myRole && myRole !== 'مدير') return;
+  if (myRole === 'مدير') { $('tabLog').classList.remove('hidden'); return; }
+  // جلسة قديمة متسجلة من غير الدور: نسأل السيرفر
+  try {
+    const t = day(new Date());
+    await api('retDLog', { from: t, to: t });
+    myRole = 'مدير';
+    try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
+    $('tabLog').classList.remove('hidden');
+  } catch (e) {}
+}
+function logInit() {
+  if (!$('lgFrom').value) { const n = new Date(); $('lgFrom').value = day(new Date(n.getTime() - 2 * 864e5)); $('lgTo').value = day(n); }
+  logLoad();
+}
+async function logLoad() {
+  $('lgList').innerHTML = '<div class="empty">بيحمّل…</div>';
+  try {
+    const j = await api('retDLog', { from: $('lgFrom').value, to: $('lgTo').value });
+    logRows = j.rows || [];
+    const fill = (id, key, all) => {
+      const cur = $(id).value, vals = [...new Set(logRows.map(r => r[key]).filter(Boolean))].sort();
+      $(id).innerHTML = '<option value="">' + all + '</option>' + vals.map(v => '<option' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+    };
+    fill('lgUser', 'user', 'الكل'); fill('lgAct', 'act', 'الكل'); fill('lgStore', 'store', 'كل الفروع');
+    logDraw();
+  } catch (e) { $('lgList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+function logDraw() {
+  const u = $('lgUser').value, a = $('lgAct').value, st = $('lgStore').value, q = $('lgQ').value.trim();
+  logShown = logRows.filter(r => (!u || r.user === u) && (!a || r.act === a) && (!st || r.store === st) &&
+    (!q || [r.user, r.act, r.store, r.ref, r.info, r.res, r.src].join(' ').indexOf(q) !== -1));
+  if (!logShown.length) { $('lgList').innerHTML = '<div class="empty">' + (logRows.length ? 'مفيش حركات بالفلتر ده' : 'مفيش حركات في الفترة دي') + '</div>'; return; }
+  $('lgList').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-bottom:6px">' + logShown.length + ' حركة</div>' +
+    '<div style="overflow-x:auto"><table class="lgt"><thead><tr><th>الوقت</th><th>المستخدم</th><th>العملية</th><th>الفرع</th><th>رقم</th><th>التفاصيل</th><th>النتيجة</th></tr></thead><tbody>' +
+    logShown.map(r => { const bad = /^فشل/.test(r.res); return '<tr class="' + (bad ? 'bad' : '') + '"><td class="t">' + dt(r.at) + '</td>' +
+      '<td><b>' + esc(r.user || '—') + '</b>' + (r.role ? '<div style="color:var(--muted);font-size:12px">' + esc(r.role) + '</div>' : '') + '</td>' +
+      '<td>' + esc(r.act) + '<div style="color:var(--muted);font-size:12px">' + esc(r.src) + '</div></td>' +
+      '<td>' + esc(r.store) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(r.info) + '</td>' +
+      '<td class="' + (bad ? 'res-bad' : '') + '">' + esc(r.res) + '</td></tr>'; }).join('') +
+    '</tbody></table></div>';
+}
+function logXlsx() {
+  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
+  if (!logShown.length) return toast('مفيش حركات تنزل');
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: true }] };
+  XLSX.utils.book_append_sheet(wb, sheet(logShown.map(r => ({ 'الوقت': dt(r.at), 'المستخدم': r.user, 'الدور': r.role, 'منين': r.src,
+    'العملية': r.act, 'الفرع': r.store, 'رقم': r.ref, 'التفاصيل': r.info, 'النتيجة': r.res }))), 'السجل');
+  XLSX.writeFile(wb, 'سجل إدارة أبو سمرة ' + $('lgFrom').value + ' - ' + $('lgTo').value + '.xlsx');
 }
 </script>
 </body>
