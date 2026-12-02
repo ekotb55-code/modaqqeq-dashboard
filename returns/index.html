@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>مرتجعات أبو سمرة - مدقق</title>
+<title>إدارة أبو سمرة - مدقق</title>
 <link rel="icon" href="ret-favicon.png">
-<meta name="theme-color" content="#D9480F">
+<meta name="theme-color" content="#1E57CC">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="ret-apple-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="مرتجعات أبو سمرة">
+<meta name="apple-mobile-web-app-title" content="إدارة أبو سمرة">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
 <!-- مكتبة الإكسل بتتحمّل بعد الصفحة (لو النت بطيء الصفحة ما تفضلش بيضا) -->
@@ -252,7 +252,7 @@
 <section id="login">
   <div class="login-card">
     <img src="../logo_wide.png" alt="مدقق">
-    <h2>مرتجعات أبو سمرة</h2>
+    <h2>إدارة أبو سمرة</h2>
     <input id="lEmail" placeholder="الاسم أو الإيميل" autocomplete="username">
     <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
     <button class="btn" id="lBtn" onclick="login()">دخول</button>
@@ -265,7 +265,7 @@
   <header>
     <div class="hbar">
       <img src="../logo_wide.png" alt="مدقق">
-      <span class="title">↩️ مرتجعات أبو سمرة</span>
+      <span class="title">🏢 إدارة أبو سمرة</span>
       <span class="sp"></span>
       <button class="install hidden" id="instH" onclick="install()">📥 سطّب على الجهاز</button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
@@ -743,7 +743,7 @@ const standalone = () => window.matchMedia('(display-mode: standalone)').matches
 function showInstall(on) { ['instL', 'instH'].forEach(id => $(id).classList.toggle('hidden', !on)); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone()) showInstall(true); });
-window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); toast('اتسطب ✓ - هتلاقي «مرتجعات أبو سمرة» على سطح المكتب'); });
+window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); toast('اتسطب ✓ - هتلاقي «إدارة أبو سمرة» على سطح المكتب'); });
 // آيفون: مفيش زرار تسطيب في سفاري، فنقول له يعمل إيه
 if (!standalone() && /iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall(true);
 async function install() {

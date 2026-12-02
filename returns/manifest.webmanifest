@@ -1,7 +1,7 @@
 {
-  "name": "مرتجعات أبو سمرة - مدقق",
-  "short_name": "مرتجعات أبو سمرة",
-  "description": "مرتجعات فروع أبو سمرة للمخزن الرئيسي: تأكيد الاستلام والطباعة والإكسل",
+  "name": "إدارة أبو سمرة - مدقق",
+  "short_name": "إدارة أبو سمرة",
+  "description": "إدارة فروع أبو سمرة: المرتجعات، فروقات الاستلام، الأصناف الراكدة، التحصيل اليومي",
   "lang": "ar",
   "dir": "rtl",
   "id": "./?app=returns",
@@ -10,10 +10,25 @@
   "display": "standalone",
   "orientation": "any",
   "background_color": "#F6F7FB",
-  "theme_color": "#D9480F",
+  "theme_color": "#1E57CC",
   "icons": [
-    { "src": "ret-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "ret-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "ret-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "ret-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ret-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "ret-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }
