@@ -254,6 +254,12 @@
   .savbar .sv small { opacity: .85; font-weight: 600; }
   .savbar .ttl { color: rgba(255,255,255,.9); font-weight: 800; font-size: 14px; margin-inline-end: 4px; }
   @media (max-width: 700px) { .savbar { padding: 0 12px 10px; } .savbar .sv { font-size: 12px; } .savbar .sv b { font-size: 15px; } }
+  header .install.shareb { background: rgba(255,255,255,.16); color: #fff; border: 1.5px solid rgba(255,255,255,.4); }
+  @media (max-width: 700px) { header .install .lbl { display: none; } header .install { padding: 8px 11px; font-size: 18px; } }
+  .hint { position: fixed; inset: 0; background: rgba(11,30,50,.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 60; }
+  .hint .mbox { max-width: 420px; line-height: 1.9; }
+  .hint ol { margin: 8px 0; padding-inline-start: 22px; }
+  .hint .ico { display: inline-block; min-width: 26px; text-align: center; font-size: 18px; }
 </style>
 </head>
 <body data-tab="ret">
@@ -266,7 +272,8 @@
     <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
     <button class="btn" id="lBtn" onclick="login()">دخول</button>
     <div class="err" id="lErr"></div>
-    <button class="install hidden" id="instL" onclick="install()" style="margin-top:6px">📥 سطّب على الجهاز</button>
+    <button class="install hidden" id="instL" onclick="install()" style="margin-top:6px">📲 حمّل التطبيق</button>
+    <button class="install" onclick="shareApp()" style="margin-top:6px">🔗 شارك التطبيق</button>
   </div>
 </section>
 
@@ -276,7 +283,8 @@
       <img src="../logo_wide.png" alt="مدقق">
       <span class="title">🏢 إدارة أبو سمرة</span>
       <span class="sp"></span>
-      <button class="install hidden" id="instH" onclick="install()">📥 سطّب على الجهاز</button>
+      <button class="install hidden" id="instH" onclick="install()" title="حمّل التطبيق على الجهاز">📲<span class="lbl"> حمّل التطبيق</span></button>
+      <button class="install shareb" id="shareH" onclick="shareApp()" title="ابعت رابط التطبيق لحد">🔗<span class="lbl"> شارك التطبيق</span></button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" onclick="logout()">خروج</button>
     </div>
@@ -804,20 +812,59 @@ let installEvt = null;
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function showInstall(on) { ['instL', 'instH'].forEach(id => $(id).classList.toggle('hidden', !on)); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile = () => isIOS() || /android|mobile/i.test(navigator.userAgent);
+// زرار «حمّل التطبيق» ظاهر طول ما الصفحة مفتوحة في المتصفح (مش من الأيقونة)
+if (!standalone()) showInstall(true);
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!standalone()) showInstall(true); });
-window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); toast('اتسطب ✓ - هتلاقي «إدارة أبو سمرة» على سطح المكتب'); });
-// آيفون: مفيش زرار تسطيب في سفاري، فنقول له يعمل إيه
-if (!standalone() && /iphone|ipad|ipod/i.test(navigator.userAgent)) showInstall(true);
+window.addEventListener('appinstalled', () => { installEvt = null; showInstall(false); toast('اتحمّل ✓ - هتلاقي «إدارة أبو سمرة» على الشاشة الرئيسية'); });
+function hint(html) {
+  const b = document.createElement('div');
+  b.className = 'hint';
+  b.innerHTML = '<div class="mbox">' + html + '<div style="margin-top:12px"><button class="btn" style="width:100%">تمام</button></div></div>';
+  b.onclick = e => { if (e.target === b || e.target.tagName === 'BUTTON') b.remove(); };
+  document.body.appendChild(b);
+}
 async function install() {
   if (installEvt) {
     installEvt.prompt();
     const r = await installEvt.userChoice;
     if (r && r.outcome === 'accepted') showInstall(false);
     installEvt = null;
-  } else if (/iphone|ipad|ipod/i.test(navigator.userAgent)) {
-    alert('في سفاري: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية»');
+    return;
+  }
+  if (isIOS()) {
+    hint('<h3 style="margin:0;color:var(--navy)">📲 حمّل التطبيق على الآيفون</h3><ol>' +
+      '<li>افتح الصفحة دي من <b>سفاري</b></li>' +
+      '<li>دوس زرار المشاركة <span class="ico">⬆️</span> (تحت في نص الشاشة)</li>' +
+      '<li>انزل واختار <b>«إضافة إلى الشاشة الرئيسية»</b> <span class="ico">➕</span></li>' +
+      '<li>دوس <b>«إضافة»</b> - هتلاقي أيقونة «إدارة أبو سمرة» على الشاشة</li></ol>');
+  } else if (isMobile()) {
+    hint('<h3 style="margin:0;color:var(--navy)">📲 حمّل التطبيق على الموبايل</h3><ol>' +
+      '<li>افتح الصفحة دي من <b>جوجل كروم</b></li>' +
+      '<li>دوس على <span class="ico">⋮</span> فوق على الجنب</li>' +
+      '<li>اختار <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b></li></ol>' +
+      '<div style="color:var(--muted);font-size:13px">لو مش لاقيها: يبقى التطبيق متحمّل أصلاً - دوّر على أيقونة «إدارة أبو سمرة».</div>');
   } else {
-    toast('افتح الصفحة من جوجل كروم أو إيدج علشان تقدر تسطّبها');
+    hint('<h3 style="margin:0;color:var(--navy)">💻 حمّل التطبيق على الكمبيوتر</h3><ol>' +
+      '<li>افتح الصفحة دي من <b>جوجل كروم</b> أو <b>إيدج</b></li>' +
+      '<li>في آخر خانة العنوان فوق هتلاقي أيقونة التثبيت <span class="ico">⊕</span> - دوس عليها</li>' +
+      '<li>أو من <span class="ico">⋮</span> ← «إرسال وحفظ ومشاركة» ← <b>«تثبيت الصفحة كتطبيق»</b></li></ol>' +
+      '<div style="color:var(--muted);font-size:13px">لو مش لاقيها: يبقى التطبيق متحمّل أصلاً - دوّر عليه في قايمة ابدأ.</div>');
+  }
+}
+// شارك التطبيق: قايمة المشاركة بتاعة الموبايل (واتساب ...) - ولو مش موجودة الرابط بيتنسخ
+async function shareApp() {
+  const url = location.origin + location.pathname;
+  const text = 'تطبيق «إدارة أبو سمرة» من مدقق (المرتجعات وفروقات الاستلام) - افتح الرابط وادخل بحسابك:';
+  if (navigator.share) {
+    try { await navigator.share({ title: 'إدارة أبو سمرة - مدقق', text: text, url: url }); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('اتنسخ الرابط ✓ - الصقه في واتساب أو أي رسالة'); }
+  catch (e) {
+    hint('<h3 style="margin:0;color:var(--navy)">🔗 رابط التطبيق</h3><div style="margin-top:8px">انسخ الرابط ده وابعته:</div>' +
+      '<input readonly value="' + esc(url) + '" onclick="this.select()" style="width:100%;margin-top:8px;padding:10px;border:1.5px solid var(--line);border-radius:10px;direction:ltr;font-family:inherit">');
   }
 }
 
