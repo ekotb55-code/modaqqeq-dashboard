@@ -187,6 +187,7 @@
     background-attachment: fixed; }
   body[data-tab="diff"] { --acc: #1D4ED8; --acc-2: #3B82F6; --acc-soft: #EAF1FF; --acc-ring: rgba(29,78,216,.18); }
   body[data-tab="stag"] { --acc: #7430E0; --acc-2: #8B5CF6; --acc-soft: #F2ECFF; --acc-ring: rgba(116,48,224,.18); }
+  body[data-tab="sch"]  { --acc: #0E9AA7; --acc-2: #22C1C3; --acc-soft: #E3F7F8; --acc-ring: rgba(14,154,167,.18); }
   body[data-tab="col"]  { --acc: #1F9E3E; --acc-2: #39B54A; --acc-soft: #E8F8EC; --acc-ring: rgba(31,158,62,.18); }
   /* الشريط اللي فوق */
   header { background: linear-gradient(115deg, #143E95 0%, #1E57CC 45%, #6A3FE0 100%); box-shadow: 0 10px 28px rgba(20,62,149,.28); }
@@ -209,6 +210,7 @@
   #tabRet.on  { background: linear-gradient(135deg, #FB7A1E, #E8590C); box-shadow: 0 6px 16px rgba(232,89,12,.35); }
   #tabDiff.on { background: linear-gradient(135deg, #3B82F6, #1D4ED8); box-shadow: 0 6px 16px rgba(29,78,216,.35); }
   #tabStag.on { background: linear-gradient(135deg, #8B5CF6, #7430E0); box-shadow: 0 6px 16px rgba(116,48,224,.35); }
+  #tabSch.on  { background: linear-gradient(135deg, #22C1C3, #0E9AA7); box-shadow: 0 6px 16px rgba(14,154,167,.35); }
   #tabCol.on  { background: linear-gradient(135deg, #39B54A, #1F9E3E); box-shadow: 0 6px 16px rgba(31,158,62,.35); }
   .tab .bd { background: #FBC417; color: #4A3600; }
   /* الفلاتر والحقول */
@@ -316,6 +318,28 @@
   #logSec label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); font-weight: 700; gap: 4px; }
   #logSec input, #logSec select { padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 10px; font-family: inherit; font-size: 14px; min-width: 120px; }
   @media (max-width: 700px) { .lgt { font-size: 12px; } .lgt td, .lgt th { padding: 6px 4px; } }
+  /* 🗓️ جدول المرتجعات */
+  .sch-note { background: #fff; border-radius: 16px; padding: 12px 16px; border-inline-start: 5px solid var(--acc); box-shadow: 0 4px 14px rgba(11,61,110,.05); color: #4B5565; font-size: 14px; margin-bottom: 14px; line-height: 1.7; }
+  .wk { background: #fff; border-radius: 22px; box-shadow: 0 6px 20px rgba(11,61,110,.07); padding: 14px 18px; margin-bottom: 12px; border-inline-start: 6px solid #E3E8F2; }
+  .wk.cur { border-inline-start-color: var(--acc); box-shadow: 0 8px 26px rgba(14,154,167,.2); }
+  .wk.past { opacity: .6; }
+  .wk-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  .wk-ttl { font-weight: 800; font-size: 17px; color: var(--navy); }
+  .wk-ttl small { display: block; font-weight: 600; font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .wk-badge { display: inline-block; background: var(--acc); color: #fff; border-radius: 10px; padding: 1px 9px; font-size: 12px; font-weight: 800; margin-inline-start: 8px; vertical-align: middle; }
+  .seg { display: inline-flex; background: #F1F4F9; border-radius: 16px; padding: 4px; gap: 4px; flex-wrap: wrap; }
+  .seg button { border: 0; background: transparent; padding: 9px 16px; border-radius: 12px; font-weight: 800; font-size: 14px; color: #5B6574; cursor: pointer; font-family: inherit; }
+  .seg button:disabled { cursor: default; }
+  .seg button.on.m-bad { background: linear-gradient(135deg, #F0453E, #D22B26); color: #fff; }
+  .seg button.on.m-good { background: linear-gradient(135deg, #39B54A, #1F9E3E); color: #fff; }
+  .seg button.on.m-both { background: linear-gradient(135deg, #3B82F6, #1D4ED8); color: #fff; }
+  .seg button.on.m-closed { background: linear-gradient(135deg, #4B5565, #1F2A44); color: #fff; }
+  .wk-ex { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #E3E8F2; font-size: 14px; }
+  .wk-ex .exl { color: var(--muted); font-weight: 700; }
+  .exchip { display: inline-flex; align-items: center; gap: 6px; border-radius: 12px; padding: 5px 10px; font-weight: 800; font-size: 13px; color: #fff; }
+  .exchip button { border: 0; background: rgba(255,255,255,.3); color: #fff; border-radius: 50%; width: 20px; height: 20px; cursor: pointer; font-weight: 800; line-height: 1; padding: 0; }
+  .wk-ex select { padding: 7px 10px; font-size: 14px; width: auto; }
+  .wk-by { font-size: 12px; color: var(--muted); margin-top: 6px; }
 </style>
 </head>
 <body data-tab="ret">
@@ -352,6 +376,7 @@
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
       <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
+      <button class="tab" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
     </div>
     <div class="filters">
@@ -425,6 +450,10 @@
       <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك كل ليلة 1:30 بيقفل امبارح لكل الفروع). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
+    </div>
+    <div id="schSec" class="hidden">
+      <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
+      <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
     <div id="logSec" class="hidden">
       <div class="filters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
@@ -544,6 +573,66 @@ function render() {
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
       '</tr>').join('') + '</tbody></table>';
+}
+
+// ===== 🗓️ جدول المرتجعات الأسبوعي =====
+// الأسبوع من السبت للجمعة · قرار عام لكل الفروع + استثناءات · الحسبة والمنع على السيرفر (rsGet / rsSet)
+let schData = null, schStores = [], schBusy = false;
+const SCH_CLS = { 'تالف': 'm-bad', 'سليم': 'm-good', 'الاتنين': 'm-both', 'مقفول': 'm-closed' };
+const SCH_LBL = { 'تالف': '🗑️ تالف بس', 'سليم': '✅ سليم بس', 'الاتنين': '↔️ الاتنين', 'مقفول': '🔒 مقفول' };
+const SCH_BG = { 'تالف': '#D22B26', 'سليم': '#1F9E3E', 'الاتنين': '#1D4ED8', 'مقفول': '#1F2A44' };
+function schDM(k) { const p = k.split('-'); return +p[2] + '/' + +p[1]; }
+async function schLoad() {
+  try {
+    if (!schStores.length) { try { schStores = (await api('stagStores')).stores || []; } catch (e) {} }
+    schData = await api('rsGet');
+    schDraw();
+  } catch (e) {
+    const m = msg(e);
+    $('schList').innerHTML = '<div class="empty">' + (/لسه مش شغالة/.test(m) ? '🗓️ جدول المرتجعات هيشتغل بعد تحديث السيرفر' : esc(m)) + '</div>';
+  }
+}
+function schDraw() {
+  const d = schData; if (!d) return;
+  const ed = !!d.canEdit;
+  $('schList').innerHTML = (ed ? '' : '<div class="sch-note">👁️ للعرض بس — تعديل الجدول للمدير.</div>') + d.weeks.map((w, i) => {
+    const lock = !ed || w.past, mode = w.mode || 'الاتنين';
+    const name = w.cur ? 'الأسبوع الحالي' : w.past ? 'الأسبوع اللي فات' : i === 2 ? 'الأسبوع الجاي' : 'بعد ' + (i - 1) + ' أسابيع';
+    const used = w.ex.map(x => x.store);
+    const free = schStores.filter(s => used.indexOf(s) === -1);
+    return '<div class="wk' + (w.cur ? ' cur' : '') + (w.past ? ' past' : '') + '">' +
+      '<div class="wk-head"><div class="wk-ttl">' + name + (w.cur ? '<span class="wk-badge">دلوقتي</span>' : '') +
+      '<small>السبت ' + schDM(w.week) + ' ← الجمعة ' + schDM(w.to) + '</small></div>' +
+      '<div class="seg">' + d.modes.map(m => '<button class="' + SCH_CLS[m] + (mode === m ? ' on' : '') + '"' + (lock ? ' disabled' : '') +
+        ' data-w="' + w.week + '" data-m="' + m + '" onclick="schSet(this.dataset.w, \'\', this.dataset.m)">' + SCH_LBL[m] + '</button>').join('') + '</div></div>' +
+      (w.mode ? '<div class="wk-by">قرار كل الفروع: ' + esc(w.mode) + (w.by ? ' · حدّده ' + esc(w.by) : '') + '</div>' : '<div class="wk-by">لسه من غير قرار — مسموح تالف وسليم</div>') +
+      ((w.ex.length || !lock) ? '<div class="wk-ex"><span class="exl">استثناءات الفروع:</span>' +
+        (w.ex.length ? w.ex.map(x => '<span class="exchip" style="background:' + SCH_BG[x.mode] + '">' + esc(x.store) + ' · ' + esc(x.mode) +
+          (lock ? '' : '<button title="شيل الاستثناء" data-w="' + w.week + '" data-s="' + esc(x.store) + '" onclick="schSet(this.dataset.w, this.dataset.s, \'\')">×</button>') + '</span>').join('') : '<span style="color:var(--muted)">مفيش</span>') +
+        (lock || !free.length ? '' : '<select id="schS' + i + '"><option value="">➕ فرع…</option>' + free.map(s => '<option>' + esc(s) + '</option>').join('') + '</select>' +
+          '<select id="schM' + i + '">' + d.modes.map(m => '<option>' + m + '</option>').join('') + '</select>' +
+          '<button class="btn soft" data-w="' + w.week + '" data-i="' + i + '" onclick="schAdd(this.dataset.w, this.dataset.i)">ضيف</button>') + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+function schAdd(week, i) {
+  const s = $('schS' + i).value, m = $('schM' + i).value;
+  if (!s) return toast('اختار الفرع الأول');
+  schSet(week, s, m);
+}
+async function schSet(week, store, mode) {
+  if (schBusy) return;
+  const w = schData.weeks.find(x => x.week === week); if (!w) return;
+  if (!store && w.mode === mode) return;
+  const rng = 'السبت ' + schDM(w.week) + ' ← الجمعة ' + schDM(w.to);
+  const q = !mode ? 'أشيل استثناء فرع ' + store + ' في أسبوع ' + rng + '؟'
+    : store ? 'فرع ' + store + ' في أسبوع ' + rng + ' يبقى «' + mode + '»؟'
+    : 'كل الفروع في أسبوع ' + rng + ' يبقى المرتجع «' + mode + '»' + (mode === 'مقفول' ? ' (مفيش مرتجعات خالص)' : '') + '؟' + (w.cur ? '\n\n⚠️ ده الأسبوع الحالي — القرار هيمشي على الفروع من دلوقتي.' : '');
+  if (!confirm(q)) return;
+  schBusy = true;
+  try { schData = await api('rsSet', { week, store, mode }); schDraw(); toast('اتحفظ ✓'); }
+  catch (e) { alert('❌ ' + msg(e)); }
+  schBusy = false;
 }
 
 // ===== ⏱️ عدّاد التوفير =====
@@ -975,14 +1064,16 @@ function showTab(t) {
   document.body.dataset.tab = t;
   $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
   $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
+  $('tabSch').classList.toggle('on', t === 'sch'); $('schSec').classList.toggle('hidden', t !== 'sch');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
   if (t === 'col') colInit();
+  if (t === 'sch') schLoad();
   fitSoon();
   if (t === 'log') logInit();
 }
