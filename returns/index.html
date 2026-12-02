@@ -288,6 +288,9 @@
     #clStats .stat:first-child { grid-column: 1 / -1; }
     .cltbl th, .cltbl td { padding: 6px 5px; font-size: 12px; }
     .cltbl input { width: 48px !important; padding: 3px 4px !important; font-size: 12px; }
+    /* مفيش أي حاجة تخلّي الصفحة تتسحب يمين وشمال */
+    body { overflow-x: clip; }
+    main table th, main table td, #modal table th, #modal table td { padding: 6px 5px; font-size: 12px; }
   }
   .lgt { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
   .lgt th { text-align: right; padding: 10px 8px; background: #F6F8FC; color: var(--muted); font-size: 12px; position: sticky; top: 0; }
@@ -944,7 +947,8 @@ function showTab(t) {
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
-  if (t === 'col') { colInit(); clFit(); }
+  if (t === 'col') colInit();
+  fitSoon();
   if (t === 'log') logInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
@@ -1558,15 +1562,36 @@ function colState(diff) {
 }
 function colDiff(v) { return '<b class="num" style="color:' + (Math.abs(v) < 1 ? 'var(--text)' : v < 0 ? 'var(--red)' : 'var(--green)') + '">' + money(v) + '</b>'; }
 // الموبايل: الجدول كله يبان على عرض الشاشة من غير سحب يمين وشمال
-function clFit() {
-  const wrap = $('clList').firstElementChild, t = wrap && wrap.querySelector('table');
-  if (!t) return;
-  t.style.zoom = '';
-  if (window.innerWidth > 800) return;
-  const avail = wrap.clientWidth, need = t.scrollWidth;
-  if (need > avail + 2) t.style.zoom = (avail / need).toFixed(3);
+function clFit() { fitTables(); }
+// ===== الموبايل: أي جدول في التطبيق (كل التابات والـ pop up) بيتصغّر لوحده على قد عرض الشاشة =====
+// بدل ما الواحد يسحب يمين وشمال - والزوم بصباعين شغال لو عايز يقرا رقم.
+function fitInner(el) {
+  if (!el) return Infinity;
+  const cs = getComputedStyle(el);
+  return el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
 }
-window.addEventListener('resize', () => { if (typeof tab !== 'undefined' && tab === 'col') clFit(); });
+function fitTables() {
+  const small = window.innerWidth <= 800;
+  document.querySelectorAll('main table, #modal table').forEach(t => {
+    if (t.parentElement && t.parentElement.closest('table')) return; // جدول جوه جدول: الكبير بس
+    t.style.zoom = '';
+    if (!small || !t.offsetParent) return;
+    const box = t.closest('.mbox') || t.closest('main');
+    const avail = Math.min(fitInner(t.parentElement), fitInner(box));
+    const need = t.scrollWidth;
+    if (avail > 50 && need > avail + 2) t.style.zoom = (avail / need).toFixed(3);
+  });
+}
+let fitT = null;
+function fitSoon() { clearTimeout(fitT); fitT = setTimeout(fitTables, 120); }
+window.addEventListener('resize', fitSoon);
+window.addEventListener('orientationchange', fitSoon);
+document.addEventListener('DOMContentLoaded', () => {
+  // أي جدول يترسم أو يتغيّر في أي تاب أو pop up => يتظبط تاني
+  const mo = new MutationObserver(fitSoon);
+  ['app', 'modal'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true, subtree: true }); });
+  fitSoon();
+});
 function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)); }
 
 function colDraw() {
