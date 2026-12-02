@@ -260,6 +260,18 @@
   .hint .mbox { max-width: 420px; line-height: 1.9; }
   .hint ol { margin: 8px 0; padding-inline-start: 22px; }
   .hint .ico { display: inline-block; min-width: 26px; text-align: center; font-size: 18px; }
+  /* الموبايل: التبويبات كلها في صف واحد، والهيدر في سطر واحد */
+  @media (max-width: 700px) {
+    .tabs { display: flex; width: 100%; gap: 3px; padding: 5px; border-radius: 18px; overflow: hidden; }
+    .tab { flex: 1 1 0; min-width: 0; padding: 8px 3px; font-size: clamp(10.5px, 3.1vw, 13px); line-height: 1.35; white-space: normal; border-radius: 13px; }
+    .tab .bd { min-width: 16px; padding: 0 4px; margin-inline-start: 3px; font-size: 10px; }
+    .hbar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
+    .hbar img { height: 32px; padding: 3px 7px; border-radius: 11px; }
+    .hbar .title { font-size: 13px; padding-inline-start: 8px; white-space: nowrap; }
+    #me { display: none; }
+    header .install { padding: 6px 9px; font-size: 16px; }
+    header .btn.ghost { padding: 7px 10px; font-size: 13px; }
+  }
 </style>
 </head>
 <body data-tab="ret">
