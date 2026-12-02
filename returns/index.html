@@ -280,6 +280,14 @@
     .savbar .sv small { display: none; }
     .savbar.open { flex-wrap: wrap; overflow: visible; }
     .savbar.open .sv small { display: inline; }
+    /* التحصيل اليومي: الكروت صغيرة اتنين جنب بعض، والجدول كله على عرض الشاشة (بيتصغّر لوحده - وتقدر تكبّر بصباعين) */
+    #clStats { grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+    #clStats .stat { padding: 8px 10px; border-radius: 12px; }
+    #clStats .stat .l { font-size: 11px; }
+    #clStats .stat .v { font-size: 15px !important; }
+    #clStats .stat:first-child { grid-column: 1 / -1; }
+    .cltbl th, .cltbl td { padding: 6px 5px; font-size: 12px; }
+    .cltbl input { width: 48px !important; padding: 3px 4px !important; font-size: 12px; }
   }
   .lgt { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); font-size: 14px; }
   .lgt th { text-align: right; padding: 10px 8px; background: #F6F8FC; color: var(--muted); font-size: 12px; position: sticky; top: 0; }
@@ -936,7 +944,7 @@ function showTab(t) {
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
-  if (t === 'col') colInit();
+  if (t === 'col') { colInit(); clFit(); }
   if (t === 'log') logInit();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
@@ -1549,6 +1557,16 @@ function colState(diff) {
   return diff < 0 ? '<span class="chip c-bad">عجز</span>' : '<span class="chip c-ok">زيادة</span>';
 }
 function colDiff(v) { return '<b class="num" style="color:' + (Math.abs(v) < 1 ? 'var(--text)' : v < 0 ? 'var(--red)' : 'var(--green)') + '">' + money(v) + '</b>'; }
+// الموبايل: الجدول كله يبان على عرض الشاشة من غير سحب يمين وشمال
+function clFit() {
+  const wrap = $('clList').firstElementChild, t = wrap && wrap.querySelector('table');
+  if (!t) return;
+  t.style.zoom = '';
+  if (window.innerWidth > 800) return;
+  const avail = wrap.clientWidth, need = t.scrollWidth;
+  if (need > avail + 2) t.style.zoom = (avail / need).toFixed(3);
+}
+window.addEventListener('resize', () => { if (typeof tab !== 'undefined' && tab === 'col') clFit(); });
 function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)); }
 
 function colDraw() {
@@ -1556,7 +1574,7 @@ function colDraw() {
   const days = colDaysSel, multi = days.length > 1;
   const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 }, TD = days.map(() => ({ exp: 0, paid: 0 }));
   const nCols = 9 + (multi ? days.length : 0);
-  let h = '<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>الفرع</th>' +
+  let h = '<div style="overflow-x:auto"><table class="tbl cltbl"><thead><tr><th>الفرع</th>' +
     (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>مفروض / اتحصّل</div></th>').join('') : '') +
     '<th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>';
   colStores.forEach((s, i) => {
@@ -1580,6 +1598,7 @@ function colDraw() {
     '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + money(T.paid) + '</b></td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td></tr>';
   h += '</tbody></table></div>';
   $('clList').innerHTML = h;
+  clFit();
   const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : colRng.from + ' ← ' + colRng.to;
   $('clStats').innerHTML = [['الأيام', per], ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج'], ['الفرق', money(T.diff) + ' ج']]
     .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
