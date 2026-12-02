@@ -5754,8 +5754,16 @@ const UM_NAMES = {
   BranchSync: '🔄 مزامنة فروع أبو سمرة', PosPurchase: '🧾 رفع المشتريات على البرنامج', WeeklyOffers: '🏷️ العروض الأسبوعية',
   JardCentral: '📋 سحب الأصناف وعلامة الجرد', ItemImages: '🖼️ صور الأصناف', PosImages: '🖼️ صور الأصناف', ItemsSync: '📦 تحديث شيت الأصناف',
   Invoices: '🔔 الفواتير والإشعارات', ShopReview: '👀 مراجعة الأسعار', PosLink: '🔗 ربط البرنامج', PosConfig: '🔗 ربط البرنامج',
-  RandomCount: '🎲 الجرد العشوائي', Receiving: '📥 استلام فواتير (سحب الفاتورة من البرنامج)', Spot: '📍 Spot', UsageMeter: '🌐 العداد', 'تاني': '❔ حاجات تانية'
+  RandomCount: '🎲 الجرد العشوائي', Receiving: '📥 استلام فواتير (سحب الفاتورة من البرنامج)', Spot: '📍 الجرد السريع', UsageMeter: '🌐 العداد', 'تاني': '❔ حاجات تانية',
+  LineIssues: '⚠️ مشاكل سطور الفواتير', Stagnation: '🐢 الأصناف الراكدة', Collect: '💰 التحصيل اليومي', TaskPrio: '📌 أولوية التاسكات',
+  InvLineFix: '🛠️ تصحيح سطور الفواتير', Returns: '↩️ مرتجعات أبو سمرة', QaPeer: '🔍 مراجعة الزملاء للفواتير', TaskIns: '📝 تعليمات التاسكات',
+  BranchArchive: '🗄️ أرشفة أصناف الفروع', JardFix: '🧰 تصحيح الجرد', InvQaNotify: '🔔 إشعارات مراجعة الفواتير', WorkQueue: '🗂️ توزيع الشغل',
+  AboReport: '📊 تقرير أبو سمرة', Comments: '💬 التعليقات', LineOrder: '↕️ ترتيب سطور الفاتورة', Migrate: '🚚 النقل لحساب جديد',
+  ItemMoves: '🔁 حركة الأصناف', ItemMovesTick: '🔁 حركة الأصناف', JardGate: '🚪 إذن الجرد', JardMark: '🏷️ علامة الجرد', JardPush: '⬆️ رفع الجرد على السيستم',
+  XlsWriter: '📄 ملفات الإكسل', SaveFast: '⚡ حفظ الجرد', Code: '📋 الجرد', 'الرمز': '📋 الجرد', Directory: '👥 دليل الموظفين'
 };
+// أي خدمة جديدة لسه مالهاش اسم عربي: مانظهرش اسمها الإنجليزي
+function umLabel(k) { return UM_NAMES[k] || (/[A-Za-z]/.test(k) ? '❔ خدمة مش متسمية' : k); }
 function umStart() { umLoad(); setInterval(() => { if (!document.hidden) umLoad(); }, 5 * 60000); }
 async function umLoad() {
   try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
@@ -5813,7 +5821,7 @@ function umHtml() {
   h += '<h4 style="margin:14px 0 4px">مين اللي بيصرف</h4>';
   h += by.length ? by.map(x => {
     const can = sw.indexOf(x.k) !== -1, o = off[x.k];
-    return '<div class="umrow' + (sw.length ? ' sw' : '') + (o ? ' off' : '') + '"><span>' + esc(UM_NAMES[x.k] || x.k) + '</span><b>' + umN(x.n) + '</b>' +
+    return '<div class="umrow' + (sw.length ? ' sw' : '') + (o ? ' off' : '') + '"><span title="' + esc(x.k) + '">' + esc(umLabel(x.k)) + '</span><b>' + umN(x.n) + '</b>' +
       '<span class="umbar" style="--um:' + (um.used ? Math.round(x.n / um.used * 100) : 0) + '%"><i></i></span>' +
       (!sw.length ? '' : !can ? '<span></span>'
         : '<button class="umsw' + (o ? ' off' : '') + '"' + (um.boss ? ' onclick="umSw(\'' + x.k + '\',' + (o ? 'false' : 'true') + ')"' : ' disabled') +
@@ -5832,6 +5840,75 @@ function umHtml() {
   return h;
 }
 function umDlg() { dlg('<div id="umBox">' + umHtml() + '</div><div id="rmBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><h3>⏱ ضغط السيرفر</h3><div class="empty"><span class="spin"></span></div></div>'); umLoad(); rmLoad(); }
+// أسامي العمليات بالعربي (عداد ⏱ ضغط السيرفر) - أي اسم مش هنا بيظهر «❔ عملية مش متسمية»
+const RM_NAMES = {
+  addSupplier: 'إضافة مورد', addZone: 'إضافة منطقة جرد', addZones: 'إضافة مناطق جرد', admin: 'عمليات المدير', appVideo: 'فيديو شرح التطبيق',
+  bsAll: 'مزامنة كل الفروع', bsAutoSet: 'ضبط المزامنة التلقائية', bsBranch: 'مزامنة فرع', bsStatus: 'حالة مزامنة الفروع', bsStop: 'إيقاف المزامنة',
+  changes: 'تحديثات الجرد الجديدة', chatImage: 'صورة في شات الفرع', chatList: 'رسائل شات الفرع', chatSend: 'رسالة من الفرع', chatUnread: 'رسائل الفرع الجديدة',
+  colBranch: 'التحصيل: فرع', colInit: 'التحصيل: فتح الصفحة', colMonth: 'التحصيل: الشهر', colSaved: 'التحصيل: المحفوظ', colSetPct: 'التحصيل: ضبط النسبة',
+  dAboReport: 'تقرير أبو سمرة', dAttendance: 'الحضور والانصراف',
+  dBaBranches: 'أرشفة الأصناف: الفروع', dBaRetry: 'أرشفة الأصناف: إعادة المحاولة', dBaRun: 'أرشفة الأصناف: تنفيذ', dBaScan: 'أرشفة الأصناف: فحص', dBaStatus: 'أرشفة الأصناف: الحالة',
+  dBeat: 'الداش بورد مفتوح (نبض)', dBsOne: 'مزامنة فرع واحد', dChat: 'شات الداش بورد', dChatImage: 'صورة في شات الداش بورد', dChatSend: 'رسالة من الداش بورد',
+  dCmAdd: 'إضافة تعليق', dCmDel: 'مسح تعليق', dCmEdit: 'تعديل تعليق', dCmFile: 'مرفق تعليق', dCmList: 'التعليقات',
+  dDone: 'إنهاء فاتورة', dImage: 'صورة فاتورة', dInvoice: 'فتح فاتورة', dItemsSync: 'حالة تحديث شيت الأصناف', dItemsSyncNow: 'تحديث شيت الأصناف دلوقتي',
+  dJrCancel: 'إلغاء طلب جرد', dJrDecide: 'الرد على طلب جرد', dJrLive: 'متابعة الجرد لايف',
+  dLiAdd: 'إضافة مشكلة سطر', dLiDel: 'مسح مشكلة سطر', dLiList: 'مشاكل السطور', dLiReport: 'تقرير مشاكل السطور', dLiSolve: 'حل مشكلة سطر',
+  dLineEdit: 'تعديل سطر فاتورة', dLineOrder: 'ترتيب سطور الفاتورة', dLinesBulk: 'سطور فواتير كتير مرة واحدة', dList: 'قايمة الفواتير والتاسكات', dLogin: 'دخول الداش بورد',
+  dMarkCancel: 'إلغاء علامة الجرد', dMarkGo: 'تنفيذ علامة الجرد', dMarks: 'طلبات علامة الجرد', dMerged: 'حفظ صورة الفاتورة المجمّعة', dPhoto: 'صورة موظف',
+  dPosItem: 'صنف من السيستم', dPosPrep: 'تجهيز رفع المشتريات', dPosPrice: 'سعر صنف من السيستم', dPosPush: 'رفع فاتورة على السيستم',
+  dPushGo: 'رفع الجرد على السيستم', dPushRecheck: 'إعادة فحص رفع الجرد', dPushReg: 'تسجيل الإشعارات', dPushStatus: 'حالة رفع الجرد', dPushTest: 'تجربة الإشعارات', dPushUnreg: 'إلغاء الإشعارات',
+  dQaApprove: 'موافقة المراجعة', dQaReturn: 'رجوع من المراجعة', dReceive: 'استلام فاتورة للإدخال', dReject: 'رفض فاتورة', dRepeatStop: 'إيقاف التكرار',
+  dReport: 'التقارير', dReqMeter: 'ضغط السيرفر', dSetPhoto: 'تغيير صورة موظف',
+  dShiftCopy: 'نسخ الورديات', dShiftDefs: 'إعدادات الورديات', dShiftRepeat: 'تكرار الورديات', dShiftSet: 'ضبط وردية', dShifts: 'الورديات',
+  dShopReview: 'مراجعة الأسعار', dStoreColor: 'لون الفرع', dStorePrio: 'أولوية الفرع', dStoreReport: 'تقرير الفرع', dSupportContact: 'بيانات تواصل الدعم',
+  dSwapAsk: 'طلب تبديل وردية', dSwapDecide: 'قرار تبديل وردية', dSwapReply: 'رد على تبديل وردية',
+  dTaskCancel: 'إلغاء تاسك', dTaskDone: 'إنهاء تاسك', dTaskFile: 'مرفق تاسك', dTaskIns: 'تعليمات تاسك', dTaskMedia: 'صور تاسك', dTaskNew: 'تاسك جديد',
+  dTaskPrio: 'أولوية تاسك', dTaskStats: 'إحصائيات التاسكات', dTaskUp: 'تحديث تاسك', dTasks: 'التاسكات',
+  dTeam: 'الفريق', dTeamDelete: 'مسح رسالة للفريق', dTeamFile: 'مرفق شات الفريق', dTeamMsgs: 'رسائل الفريق', dTeamSend: 'رسالة للفريق',
+  dTicket: 'فتح تذكرة دعم', dTicketAssign: 'تحويل تذكرة', dTicketComment: 'تعليق على تذكرة', dTicketImage: 'صورة تذكرة', dTicketNew: 'تذكرة جديدة',
+  dTicketPick: 'استلام تذكرة', dTicketSet: 'تعديل تذكرة', dTicketSolve: 'حل تذكرة', dTickets: 'تذاكر الدعم', dTkTypeSave: 'حفظ نوع تذكرة', dTkTypes: 'أنواع التذاكر',
+  dUsage: 'عداد استهلاك جوجل', dUsageSet: 'إيقاف/تشغيل خدمة',
+  dWo: 'العروض الأسبوعية', dWoActivate: 'العروض: تفعيل', dWoCancel: 'العروض: إلغاء', dWoItemBack: 'العروض: رجوع صنف', dWoList: 'العروض: القايمة',
+  dWoNone: 'العروض: مفيش عروض', dWoRemind: 'العروض: تذكير', dWoUpload: 'العروض: رفع الملف', dWork: 'شغل اليوم', dWorkDays: 'أيام الشغل',
+  deleteUser: 'مسح موظف', gateAsk: 'طلب إذن جرد', gateDecide: 'قرار إذن الجرد', gateStatus: 'حالة إذن الجرد',
+  imgFind: 'صور الأصناف: بحث', imgItems: 'صور الأصناف: الأصناف', imgLogin: 'صور الأصناف: دخول', imgScan: 'صور الأصناف: تجهيز', imgSet: 'صور الأصناف: تغيير صورة',
+  importItems: 'استيراد الأصناف', init: 'فتح الجرد', invShopReply: 'رد الفرع على مراجعة الأسعار',
+  invoiceImage: 'صورة فاتورة', invoicePhotos: 'صور الفاتورة', invoiceReport: 'تقرير الفاتورة', invoiceStatus: 'حالة الفاتورة', item: 'تفاصيل صنف',
+  jardDevice: 'جهاز الجرد', jardDevices: 'أجهزة الجرد', jardMode: 'وضع الجرد', jardSettings: 'إعدادات الجرد', jardUnits: 'وحدات الجرد',
+  jrAnswer: 'رد على طلب جرد', jrCreate: 'طلب جرد جديد', jrFinish: 'نهاية الجرد', jrList: 'طلبات الجرد', jrStart: 'بداية الجرد',
+  log: 'سجل الجرد', login: 'تسجيل دخول', newCount: 'جرد جديد', pendingReviews: 'فواتير مستنية مراجعة', ping: 'فحص الاتصال',
+  posImgMap: 'صور الأصناف من السيستم: الربط', posImgScan: 'صور الأصناف من السيستم: تجهيز', posImgs: 'صور الأصناف من السيستم',
+  posInvoice: 'استلام فواتير: سحب فاتورة من السيستم', posInvoices: 'استلام فواتير: قايمة فواتير السيستم', posItems: 'أصناف السيستم',
+  posLastPull: 'آخر سحب من السيستم', posLookup: 'استعلام صنف من السيستم', posMarkReset: 'إعادة علامة الجرد', posMarkStatus: 'حالة علامة الجرد',
+  posPull: 'سحب أصناف وكميات السيستم', posPurchaseItems: 'أصناف المشتريات من السيستم', posPushGo: 'رفع الكميات على السيستم', posPushStatus: 'حالة رفع الكميات',
+  posStatus: 'حالة الربط بالسيستم', ppSuppliers: 'موردين السيستم', purchaseItems: 'أصناف المشتريات',
+  recountSave: 'حفظ إعادة العد', recvClose: 'استلام فواتير: قفل', recvCreate: 'استلام فواتير: جديد', recvDiffGet: 'استلام فواتير: الفروقات',
+  recvDiffSend: 'استلام فواتير: بعت الفروقات', recvLines: 'استلام فواتير: الأصناف', recvList: 'استلام فواتير: القايمة', recvSet: 'استلام فواتير: تسجيل صنف',
+  recvSetMany: 'استلام فواتير: تسجيل أصناف', registerDevice: 'تسجيل الجهاز للإشعارات',
+  retDBranchNo: 'المرتجعات: رقم الفرع', retDConfirm: 'المرتجعات: تأكيد', retDDiffList: 'المرتجعات: الفروقات', retDDiffPush: 'المرتجعات: رفع الفروقات',
+  retDDiffSet: 'المرتجعات: تسجيل فرق', retDLines: 'المرتجعات: الأصناف', retDList: 'المرتجعات: القايمة', retDLog: 'المرتجعات: السجل',
+  retDLogin: 'المرتجعات: دخول', retDPush: 'المرتجعات: رفع على السيستم', retLines: 'أصناف المرتجع', retList: 'قايمة المرتجعات',
+  retPrinted: 'طباعة المرتجع', retShift: 'مرتجعات الوردية', retSubmit: 'إرسال مرتجع', reviewInvoice: 'مراجعة فاتورة',
+  rndBillsCheck: 'الجرد العشوائي: فحص الفواتير', rndCancel: 'الجرد العشوائي: إلغاء', rndCfg: 'الجرد العشوائي: الإعدادات', rndCfgSet: 'الجرد العشوائي: حفظ الإعدادات',
+  rndFinish: 'الجرد العشوائي: إنهاء', rndList: 'الجرد العشوائي: القايمة', rndOpen: 'الجرد العشوائي: فتح', rndRecheck: 'الجرد العشوائي: إعادة فحص',
+  rndReport: 'الجرد العشوائي: التقرير', rndStart: 'الجرد العشوائي: بداية',
+  save: 'حفظ صنف في الجرد', saveBatch: 'حفظ أصناف في الجرد', saveUser: 'حفظ موظف', savLog: 'سجل الحفظ', scan: 'سكان صنف', scanBatch: 'سكان أصناف',
+  setPhoto: 'تغيير صورة', setUserActive: 'تفعيل/إيقاف موظف', setZonePhoto: 'صورة منطقة جرد', shelf: 'صورة رف', shiftOrders: 'طلبات الوردية',
+  spotNotify: 'إشعار الجرد السريع', spotReview: 'مراجعة الجرد السريع',
+  stagReport: 'الأصناف الراكدة: التقرير', stagStatus: 'الأصناف الراكدة: الحالة', stagStores: 'الأصناف الراكدة: الفروع',
+  storeInvoiceLines: 'سطور فواتير الفرع', storeInvoices: 'فواتير الفرع', stores: 'قايمة المحلات', submitInvoice: 'رفع فاتورة مشتريات', suppliers: 'الموردين',
+  tkComment: 'تعليق على تذكرة (الفرع)', tkCreate: 'تذكرة جديدة (الفرع)', tkGet: 'فتح تذكرة (الفرع)', tkImage: 'صورة تذكرة (الفرع)', tkList: 'تذاكر الفرع',
+  tkRate: 'تقييم تذكرة', tkTypes: 'أنواع التذاكر (الفرع)', umWho: 'حساب السكريبت', urgeInvoice: 'استعجال فاتورة', userPhoto: 'صورة موظف', users: 'الموظفين',
+  zoneClaim: 'حجز منطقة جرد', zoneDelete: 'مسح منطقة جرد', zoneDone: 'إنهاء منطقة جرد', zoneLeave: 'ترك منطقة جرد', zonePhoto: 'صورة منطقة جرد',
+  zoneRename: 'تغيير اسم منطقة', zoneReopen: 'إعادة فتح منطقة', zoneReview: 'مراجعة منطقة', zoneSetting: 'إعدادات المناطق', zoneStatus: 'حالة المناطق',
+  zoneUnlock: 'فتح قفل منطقة', zones: 'مناطق الجرد'
+};
+function rmLabel(a) {
+  a = String(a || '');
+  const m = a.match(/^جرد: (.+)$/);
+  if (m) return 'جرد: ' + (RM_NAMES[m[1]] || '❔ عملية مش متسمية');
+  return RM_NAMES[a] || (/[A-Za-z]/.test(a) ? '❔ عملية مش متسمية' : a);
+}
 // ---------- ضغط السيرفر: كل عملية اتطلبت كام مرة وخدت قد إيه (آخر 6 ساعات) ----------
 // جوجل بتسمح بـ 30 طلب شغالين مع بعض بس - «وقت السيرفر» = عدد × متوسط، وده اللي بيزحم
 async function rmLoad() {
@@ -5847,7 +5924,7 @@ async function rmLoad() {
   if (hrs.length) h += '<table class="rmt"><tr><th>الساعة</th><th>طلبات</th><th>في الدقيقة</th><th>متوسط</th><th>فشل</th><th>شغالين مع بعض (تقريبًا)</th></tr>' +
     hrs.map(x => { const d = new Date(x.at); const conc = x.ms / 3600000; return '<tr><td>' + d.toLocaleTimeString('ar-EG', { hour: 'numeric' }) + '</td><td>' + umN(x.n) + '</td><td>' + Math.round(x.n / 60) + '</td><td>' + sec(x.n ? x.ms / x.n : 0) + ' ث</td><td' + (x.fail ? ' style="color:#D93025;font-weight:700"' : '') + '>' + umN(x.fail) + '</td><td><b style="color:' + (conc >= 20 ? '#D93025' : conc >= 12 ? '#E0A100' : '#1E8E3E') + '">' + conc.toFixed(1) + '</b> من 30</td></tr>'; }).join('') + '</table>';
   h += rows.length ? '<table class="rmt"><tr><th>العملية</th><th>مرات</th><th>متوسط</th><th>أبطأ</th><th>فشل</th><th>من وقت السيرفر</th></tr>' +
-    rows.slice(0, 40).map(x => '<tr><td style="direction:ltr;text-align:right">' + esc(x.a) + '</td><td>' + umN(x.n) + '</td><td>' + sec(x.ms / x.n) + ' ث</td><td>' + sec(x.max) + ' ث</td><td' + (x.fail ? ' style="color:#D93025"' : '') + '>' + umN(x.fail) + '</td>' +
+    rows.slice(0, 40).map(x => '<tr><td title="' + esc(x.a) + '">' + esc(rmLabel(x.a)) + '</td><td>' + umN(x.n) + '</td><td>' + sec(x.ms / x.n) + ' ث</td><td>' + sec(x.max) + ' ث</td><td' + (x.fail ? ' style="color:#D93025"' : '') + '>' + umN(x.fail) + '</td>' +
       '<td><span class="umbar" style="--um:' + Math.round(x.ms / totMs * 100) + '%"><i></i></span> ' + Math.round(x.ms / totMs * 100) + '%</td></tr>').join('') + '</table>' +
     '<div class="umnote">المجموع: ' + umN(totN) + ' طلب. العدّ تقريبي (ممكن يضيع شوية وقت الزحمة) وبيتمسح لوحده بعد 6 ساعات.</div>'
     : '<div class="umnote">لسه مفيش أرقام - العداد بيبدأ يعدّ من وقت ما اتنشر.</div>';
