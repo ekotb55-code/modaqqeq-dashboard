@@ -1062,7 +1062,7 @@
       </div>
       <span class="sp"></span>
       <span class="net good" id="netPill" onclick="netInfo()" title="سرعة النت"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i></span><span id="netTxt">النت...</span></span>
-      <span class="isp hidden" id="umPill" onclick="umDlg()" title="استهلاك جوجل لطلبات النت من السكريبت (آخر 24 ساعة)"><span class="umico">🌐</span> <span class="umbar"><i></i></span> <span id="umTxt"></span></span>
+      <span class="isp hidden" id="umPill" onclick="umDlg()" title="استهلاك جوجل لطلبات النت من السكريبت (من آخر تحديث للحد)"><span class="umico">🌐</span> <span class="umbar"><i></i></span> <span id="umTxt"></span></span>
       <span class="isp pap hidden" id="paPill" onclick="paDlg()" title="كل اللي بيتصرف النهارده من حساب pos-assist@modaqqeq.com (الصور + تسوية الخزنة + الورديات) من 100 ألف"><span class="umico">🏢</span> <span class="pal">pos-assist</span> <span class="umbar"><i></i></span> <span id="paTxt"></span></span>
       <span class="isp hidden" id="isPill" onclick="isDlg()" title="تحديث شيت أصناف المخزن من السيستم">📦 <span id="isTxt">الأصناف...</span></span>
       <button class="btn soft sumbtn" id="sumBtn" onclick="sumDlg()" title="ملخصي: كل اللي مستنيك دلوقتي">📋<span class="nbadge hidden" id="sumBadge"></span></button>
@@ -5760,7 +5760,18 @@ function umStart() { umLoad(); setInterval(() => { if (!document.hidden) umLoad(
 async function umLoad() {
   try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
 }
-function umPct() { return um && um.limit ? Math.round(um.used / um.limit * 100) : 0; }
+// «يوم جوجل» (من آخر تحديث للحد) لو السكريبت بيبعته - وإلا آخر 24 ساعة
+// أول يوم بعد ما العداد اتضاف ناقصه اللي اتصرف قبله: ناخد الأكبر علشان مانطمّنش على الفاضي
+function umUsed() { return !um ? 0 : !um.win ? um.used : um.win.first && !um.win.over ? Math.max(um.win.n, um.used) : um.win.n; }
+function umPct() { return um && um.limit ? Math.round(umUsed() / um.limit * 100) : 0; }
+function umLeft(iso) {
+  const ms = new Date(iso).getTime() - Date.now();
+  if (ms <= 0) return 'دلوقتي';
+  const t = Math.max(1, Math.round(ms / 60000)), h = Math.floor(t / 60), m = t % 60;
+  const hs = h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : h <= 10 ? h + ' ساعات' : h + ' ساعة';
+  return (h ? hs + (m ? ' و ' : '') : '') + (m ? m + ' دقيقة' : '');
+}
+const UM_KIND = { real: '✅ ميعاد حقيقي (جوجل قفلت ورجعت فيه)', calc: '🧮 محسوب من آخر مرة الحد رجع فعلاً', est: '≈ تقديري: 24 ساعة من أول طلب (جوجل لسه ماقفلتش ولا مرة من ساعة ما بدأنا نسجّل)' };
 function umCls() { const p = umPct(); return um.blocked || p >= 90 ? 'bad' : p >= 70 ? 'warn' : ''; }
 function umN(n) { return Number(n || 0).toLocaleString('en-US'); }
 function umPaint() {
@@ -5775,13 +5786,25 @@ function umPaint() {
 function umHtml() {
   if (!um) return '<div class="empty"><span class="spin"></span></div>';
   const pc = umPct(), col = um.blocked || pc >= 90 ? '#D93025' : pc >= 70 ? '#E0A100' : '#1E8E3E';
+  const w = um.win;
   let h = '<h3>🌐 استهلاك جوجل لطلبات النت</h3>' +
-    '<div class="isbig">' + umN(um.used) + ' <small style="font-size:14px;color:var(--muted)">من ' + umN(um.limit) + ' • ' + pc + '%</small></div>' +
+    '<div class="isbig">' + umN(umUsed()) + ' <small style="font-size:14px;color:var(--muted)">من ' + umN(um.limit) + ' • ' + pc + '%</small></div>' +
     '<div class="umbig"><i style="width:' + Math.min(100, pc) + '%;background:' + col + '"></i></div>' +
-    '<div class="umnote">آخر 24 ساعة • فاضل تقريباً <b>' + umN(Math.max(0, um.limit - um.used)) + '</b> طلب' + (um.runs ? ' • السكريبت شغال بحساب <b>' + esc(um.runs) + '</b>' : '') + '</div>';
+    '<div class="umnote">' + (w ? '«يوم جوجل» الحالي' : 'آخر 24 ساعة') + ' • فاضل تقريباً <b>' + umN(Math.max(0, um.limit - umUsed())) + '</b> طلب' + (um.runs ? ' • السكريبت شغال بحساب <b>' + esc(um.runs) + '</b>' : '') + '</div>';
+  if (w) {
+    h += '<div class="revbox" style="margin-top:10px;line-height:1.9">' +
+      (w.over ? '🔄 الحد اتجدد ' + woWhen(w.next) + ' - العداد اتصفّر ومستني أول طلب يبدأ يوم جديد'
+        : '🕐 اليوم ده بدأ ' + woWhen(w.at) + '<br>🔄 <b>التحديث الجاي: ' + woWhen(w.next) + '</b> (فاضل ' + umLeft(w.next) + ')') +
+      '<br><small style="color:var(--muted)">' + esc(UM_KIND[w.kind] || '') + '</small>' +
+      (w.first && !w.over ? '<br><small style="color:var(--muted)">أول يوم: العدّ بدأ من ساعة ما اتضاف - اللي اتصرف قبلها مش محسوب فيه (شوف «آخر 24 ساعة» تحت).</small>' : '') + '</div>' +
+      '<div class="umnote" style="margin-top:6px">آخر 24 ساعة (للمقارنة): <b>' + umN(um.used) + '</b></div>';
+    if (um.resets && um.resets.length) h += '<h4 style="margin:14px 0 4px">مرات جوجل قفلت ورجعت</h4>' +
+      um.resets.map(r => '<div class="umnote">⛔ قفلت ' + woWhen(r.blocked) + ' ← ✅ رجعت ' + woWhen(r.back) + '</div>').join('');
+  }
   if (um.blocked) {
     h += '<div class="revbox bad" style="margin-top:10px">🚨 جوجل وقفت طلبات النت من ' + woWhen(um.blocked) + '<br>' +
-      'رفع المشتريات ومزامنة الفروع والعروض وصور الأصناف واقفين لحد ما الحد يرجع لوحده (بعد 24 ساعة من أول طلب في اليوم).</div>';
+      'رفع المشتريات ومزامنة الفروع والعروض وصور الأصناف واقفين لحد ما الحد يرجع لوحده' +
+      (w && !w.over ? ' - متوقع ' + woWhen(w.next) + ' (فاضل ' + umLeft(w.next) + ')' : ' (بعد 24 ساعة من أول طلب في اليوم)') + '.</div>';
   }
   // الخدمات اللي ليها مفتاح بتظهر دايمًا (حتى لو لسه ما صرفتش)
   const sw = um.sw || [], off = um.off || {}, all = Object.assign({}, um.by || {});
