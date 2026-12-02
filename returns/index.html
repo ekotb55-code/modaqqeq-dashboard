@@ -122,6 +122,52 @@
   .tbl th.dh { text-align: center; } .tbl th.dh div { font-size: 10px; font-weight: 600; }
   .tbl td.dc { text-align: center; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .tbl td.dc .p { color: var(--green); font-weight: 700; } .tbl td.dc .p.z { color: #B0B8C4; font-weight: 400; }
+  /* ===== ستايل مبهج لتابة المرتجعات ===== */
+  .rhero { background: linear-gradient(135deg, #1E57CC, #1544A0); color: #fff; border-radius: 24px; padding: 18px 22px; margin: 14px 0; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; box-shadow: 0 10px 26px rgba(21,68,160,.25); }
+  .rhero .rh-main { flex: 1; min-width: 200px; }
+  .rhero .rh-lbl { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85); }
+  .rhero .rh-big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
+  .rhero .rh-sub { font-size: 13px; color: rgba(255,255,255,.8); margin-top: 6px; }
+  .rhero .rh-spark { width: 190px; height: 64px; }
+  .rhero .rh-status { background: rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; text-align: center; min-width: 120px; }
+  .rhero .rh-status .d { font-size: 12px; color: rgba(255,255,255,.85); font-weight: 700; }
+  .rhero .rh-status .n { font-size: 22px; font-weight: 800; }
+  .rhero .rh-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #9EE004; box-shadow: 0 0 0 4px rgba(158,224,4,.25); margin-inline-end: 6px; }
+  .stat.vivid { color: #fff; border: 0; position: relative; overflow: hidden; box-shadow: 0 8px 20px rgba(11,61,110,.12); }
+  .stat.vivid .l { color: rgba(255,255,255,.9); }
+  .stat.vivid .v { font-size: 28px; }
+  .stat.vivid .ic { position: absolute; inset-inline-end: 14px; top: 12px; font-size: 26px; opacity: .95; }
+  .s-blue { background: linear-gradient(135deg, #2563EB, #1D4ED8); }
+  .s-red { background: linear-gradient(135deg, #F0453E, #D22B26); }
+  .s-green { background: linear-gradient(135deg, #39B54A, #1F9E3E); }
+  .s-purple { background: linear-gradient(135deg, #8B5CF6, #7430E0); }
+  .s-orange { background: linear-gradient(135deg, #FB7A1E, #E8590C); }
+  .s-yellow { background: linear-gradient(135deg, #FBC417, #F0A400); color: #4A3600 !important; } .s-yellow .l { color: #6b5200 !important; }
+  .rbr { display: flex; gap: 8px; flex-wrap: wrap; margin: 2px 0 14px; }
+  .rbr .bchip { background: #fff; border: 1.5px solid var(--line); border-radius: 14px; padding: 8px 14px; font-weight: 700; color: var(--navy); cursor: pointer; display: flex; gap: 7px; align-items: center; font-size: 14px; transition: transform .08s; }
+  .rbr .bchip:hover { transform: translateY(-1px); }
+  .rbr .bchip.on { background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; border-color: transparent; }
+  .rbr .bchip .bc { background: #EEF1F6; color: var(--muted); border-radius: 10px; padding: 0 7px; font-size: 12px; font-weight: 800; }
+  .rbr .bchip.on .bc { background: rgba(255,255,255,.25); color: #fff; }
+  .rcharts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin: 14px 0; }
+  .rchart { background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 16px 18px; }
+  .rchart h4 { margin: 0 0 14px; color: var(--navy); font-size: 16px; display: flex; align-items: center; gap: 8px; }
+  .donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
+  .donut-lg { position: relative; width: 150px; height: 150px; flex: 0 0 auto; }
+  .donut-lg .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .donut-lg .mid b { font-size: 20px; color: var(--navy); } .donut-lg .mid span { font-size: 12px; color: var(--muted); }
+  .dleg { display: flex; flex-direction: column; gap: 8px; }
+  .dleg .it { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+  .dleg .sw { width: 13px; height: 13px; border-radius: 4px; }
+  .dleg .it small { color: var(--muted); font-weight: 600; }
+  .hbar-row { display: flex; align-items: center; gap: 10px; margin: 9px 0; }
+  .hbar-row .nm { width: 86px; font-size: 13px; font-weight: 700; color: var(--navy); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hbar-row .track { flex: 1; background: #F0F3F8; border-radius: 9px; height: 16px; overflow: hidden; }
+  .hbar-row .fill { height: 100%; border-radius: 9px; background: linear-gradient(90deg, #FB7A1E, #E8590C); min-width: 3px; }
+  .hbar-row .val { width: 78px; font-size: 13px; font-weight: 800; color: var(--navy); text-align: left; font-variant-numeric: tabular-nums; }
+  .rank1 .fill { background: linear-gradient(90deg, #FBC417, #F0A400); } .rank2 .fill { background: linear-gradient(90deg, #8B5CF6, #7430E0); }
+  .line-wrap { width: 100%; }
+  .line-wrap svg { width: 100%; height: 150px; display: block; }
 </style>
 </head>
 <body>
@@ -167,7 +213,10 @@
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
     <div id="retSec">
+      <div id="retHero"></div>
       <div class="stats" id="stats"></div>
+      <div class="rbr" id="retBranches"></div>
+      <div class="rcharts" id="retCharts"></div>
       <div id="list"></div>
     </div>
     <div id="diffSec" class="hidden">
@@ -287,6 +336,7 @@ async function load() {
   try {
     const j = await api('retDList', { from: $('fFrom').value, to: $('fTo').value });
     all = j.list || [];
+    lastLoad = new Date();
     const stores = [...new Set(all.map(r => r.store))].sort();
     const cur = $('fStore').value;
     $('fStore').innerHTML = '<option value="">كل الفروع</option>' + stores.map(s => '<option' + (s === cur ? ' selected' : '') + '>' + esc(s) + '</option>').join('');
@@ -301,13 +351,14 @@ function render() {
   const sum = f => shown.reduce((a, r) => a + Number(r[f] || 0), 0);
   const wait = shown.filter(r => r.wh !== 'المخزن أكد').length;
   $('stats').innerHTML = [
-    ['عدد المرتجعات', shown.length],
-    ['مستني المخزن يأكد', wait],
-    ['تالف', money(shown.filter(r => r.type === 'تالف').reduce((a, r) => a + r.total, 0)) + ' ج'],
-    ['سليم', money(shown.filter(r => r.type === 'سليم').reduce((a, r) => a + r.total, 0)) + ' ج'],
-    ['نسبة المخزن', money(sum('rateVal')) + ' ج'],
-    ['الإجمالي', money(sum('total')) + ' ج']
-  ].map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
+    ['عدد المرتجعات', shown.length, 's-blue', '↩️'],
+    ['مستني المخزن يأكد', wait, 's-yellow', '⏳'],
+    ['تالف', money(shown.filter(r => r.type === 'تالف').reduce((a, r) => a + r.total, 0)) + ' ج', 's-red', '🗑️'],
+    ['سليم', money(shown.filter(r => r.type === 'سليم').reduce((a, r) => a + r.total, 0)) + ' ج', 's-green', '✅'],
+    ['نسبة المخزن', money(sum('rateVal')) + ' ج', 's-purple', '🏬'],
+    ['الإجمالي', money(sum('total')) + ' ج', 's-orange', '💰']
+  ].map(x => '<div class="stat vivid ' + x[2] + '"><span class="ic">' + x[3] + '</span><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
+  renderViz();
   if (!shown.length) { $('list').innerHTML = '<div class="empty">مفيش مرتجعات في الفترة دي</div>'; return; }
   $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th>مرتجع الفرع</th><th></th></tr></thead><tbody>' +
     shown.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' +
@@ -323,6 +374,91 @@ function render() {
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
       '</tr>').join('') + '</tbody></table>';
+}
+
+// ===== الرسومات والكارت العلوي وقائمة الفروع =====
+let lastLoad = null;
+function pickStore(s) { $('fStore').value = s; render(); }
+function dailySeries(list) {
+  const f = $('fFrom').value, t = $('fTo').value;
+  if (!f || !t) return [];
+  const out = [], map = {};
+  list.forEach(r => { if (!r.at) return; const k = day(new Date(r.at)); map[k] = (map[k] || 0) + Number(r.total || 0); });
+  let d = new Date(f + 'T00:00:00'); const end = new Date(t + 'T00:00:00');
+  for (let i = 0; d <= end && i < 93; i++, d = new Date(d.getTime() + 864e5)) { const k = day(d); out.push([k, map[k] || 0]); }
+  return out;
+}
+function sparkSvg(vals, w, h, stroke, fill) {
+  if (vals.length < 2) return '';
+  const mx = Math.max(...vals, 1), step = w / (vals.length - 1);
+  const pts = vals.map((v, i) => [i * step, h - 4 - (v / mx) * (h - 10)]);
+  const line = pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+  const area = '0,' + h + ' ' + line + ' ' + w + ',' + h;
+  const last = pts[pts.length - 1];
+  return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" style="width:100%;height:100%">' +
+    '<polygon points="' + area + '" fill="' + fill + '"/>' +
+    '<polyline points="' + line + '" fill="none" stroke="' + stroke + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+    '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="' + stroke + '"/></svg>';
+}
+function renderViz() {
+  const ty = $('fType').value, wh = $('fWh').value, st = $('fStore').value;
+  const base = all.filter(r => (!ty || r.type === ty) && (!wh || (wh === 'ok') === (r.wh === 'المخزن أكد')));
+  const tot = shown.reduce((a, r) => a + Number(r.total || 0), 0);
+  const bad = shown.filter(r => r.type === 'تالف').reduce((a, r) => a + Number(r.total || 0), 0);
+  const good = shown.filter(r => r.type === 'سليم').reduce((a, r) => a + Number(r.total || 0), 0);
+  const series = dailySeries(shown);
+  const stores = {};
+  base.forEach(r => { const s = r.store || '—'; stores[s] = stores[s] || { n: 0, v: 0 }; stores[s].n++; stores[s].v += Number(r.total || 0); });
+  const ranked = Object.keys(stores).map(s => [s, stores[s].n, stores[s].v]).sort((a, b) => b[2] - a[2]);
+
+  // الكارت العلوي
+  const upd = lastLoad ? lastLoad.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '—';
+  $('retHero').innerHTML = '<div class="rhero">' +
+    '<div class="rh-main"><div class="rh-lbl">' + (st ? '↩️ مرتجعات ' + esc(st) : '↩️ إجمالي مرتجعات الفترة') + '</div>' +
+    '<div class="rh-big num">' + money(tot) + ' <span style="font-size:18px">ج</span></div>' +
+    '<div class="rh-sub">' + shown.length + ' مرتجع · تالف ' + money(bad) + ' · سليم ' + money(good) + '</div></div>' +
+    '<div class="rh-spark">' + sparkSvg(series.map(x => x[1]), 190, 64, '#FFD23F', 'rgba(255,210,63,.18)') + '</div>' +
+    '<div class="rh-status"><div class="d"><span class="rh-dot"></span>متصل</div><div class="n">' + ranked.length + '</div><div class="d">فرع · آخر تحديث ' + upd + '</div></div>' +
+    '</div>';
+
+  // قائمة الفروع
+  $('retBranches').innerHTML = '<button class="bchip' + (st ? '' : ' on') + '" onclick="pickStore(\'\')">🏪 كل الفروع <span class="bc">' + base.length + '</span></button>' +
+    ranked.map(x => '<button class="bchip' + (st === x[0] ? ' on' : '') + '" data-s="' + esc(x[0]) + '" onclick="pickStore(this.dataset.s)">' + esc(x[0]) + ' <span class="bc">' + x[1] + '</span></button>').join('');
+
+  if (!all.length) { $('retCharts').innerHTML = ''; return; }
+
+  // دونات تالف / سليم
+  const C = 2 * Math.PI * 52, sum = bad + good;
+  const fb = sum ? bad / sum : 0, fg = sum ? good / sum : 0;
+  const donut = '<div class="donut-wrap"><div class="donut-lg"><svg viewBox="0 0 140 140" style="width:100%;height:100%;transform:rotate(-90deg)">' +
+    '<circle cx="70" cy="70" r="52" fill="none" stroke="#F0F3F8" stroke-width="20"/>' +
+    (fb ? '<circle cx="70" cy="70" r="52" fill="none" stroke="#F0453E" stroke-width="20" stroke-dasharray="' + (fb * C).toFixed(1) + ' ' + C.toFixed(1) + '"/>' : '') +
+    (fg ? '<circle cx="70" cy="70" r="52" fill="none" stroke="#2BB45A" stroke-width="20" stroke-dasharray="' + (fg * C).toFixed(1) + ' ' + C.toFixed(1) + '" stroke-dashoffset="' + (-fb * C).toFixed(1) + '"/>' : '') +
+    '</svg><div class="mid"><b class="num">' + (sum ? Math.round(fb * 100) : 0) + '%</b><span>تالف</span></div></div>' +
+    '<div class="dleg"><div class="it"><span class="sw" style="background:#F0453E"></span>تالف <small class="num">' + money(bad) + ' ج</small></div>' +
+    '<div class="it"><span class="sw" style="background:#2BB45A"></span>سليم <small class="num">' + money(good) + ' ج</small></div></div></div>';
+
+  // أعلى الفروع
+  const top = ranked.slice(0, 7), mx = top.length ? top[0][2] || 1 : 1;
+  const bars = top.length ? top.map((x, i) => '<div class="hbar-row' + (i === 0 ? ' rank1' : i === 1 ? ' rank2' : '') + '" style="cursor:pointer" data-s="' + esc(x[0]) + '" onclick="pickStore(this.dataset.s)">' +
+    '<span class="nm" title="' + esc(x[0]) + '">' + (i === 0 ? '🥇 ' : i === 1 ? '🥈 ' : i === 2 ? '🥉 ' : '') + esc(x[0]) + '</span>' +
+    '<span class="track"><span class="fill" style="display:block;width:' + (x[2] / mx * 100).toFixed(1) + '%"></span></span>' +
+    '<span class="val">' + money(x[2]) + '</span></div>').join('') : '<div class="empty" style="padding:20px">مفيش بيانات</div>';
+
+  // خط زمني
+  let line = '<div class="empty" style="padding:20px">الفترة قصيرة</div>';
+  if (series.length >= 2) {
+    const fmt = k => { const p = k.split('-'); return +p[2] + '/' + +p[1]; };
+    const peak = series.reduce((a, b) => b[1] > a[1] ? b : a, series[0]);
+    line = '<div class="line-wrap">' + sparkSvg(series.map(x => x[1]), 600, 150, '#E8590C', 'rgba(232,89,12,.12)') + '</div>' +
+      '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;direction:ltr"><span>' + fmt(series[0][0]) + '</span>' +
+      '<span style="direction:rtl">أعلى يوم: <b style="color:var(--navy)">' + fmt(peak[0]) + '</b> · ' + money(peak[1]) + ' ج</span><span>' + fmt(series[series.length - 1][0]) + '</span></div>';
+  }
+
+  $('retCharts').innerHTML =
+    '<div class="rchart"><h4>🍩 تالف مقابل سليم</h4>' + donut + '</div>' +
+    '<div class="rchart"><h4>🏆 أعلى الفروع مرتجعات</h4>' + bars + '</div>' +
+    '<div class="rchart"><h4>📈 المرتجعات يوم بيوم</h4>' + line + '</div>';
 }
 
 // رفع المرتجع على نسخة المخزن
