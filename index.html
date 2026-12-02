@@ -5435,6 +5435,7 @@ function renderDevs() {
 function markState(m) {
   const ok = m.ok || [0, 0];
   return m.state === 'requested' ? { c: 'b-new', t: '⏳ مستني تأكيدك' }
+    : m.state === 'scheduled' ? { c: 'b-work', t: '⏰ أوتوماتيك' + (m.dueAt ? ' الساعة ' + new Date(m.dueAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '') + ' (بعد سحب الكميات بساعة)' }
     : m.state === 'queued' ? { c: 'b-work', t: '🕐 اتأكدت - هتبدأ خلال دقيقة' }
     : m.state === 'running' ? { c: 'b-work', t: '⚙️ شغالة' + (m.total ? ': 9999 لـ ' + ok[0] + ' • 0 لـ ' + ok[1] + ' من ' + m.total : '') }
     : m.state === 'done' ? { c: 'b-done', t: '✅ اتعملت' + (m.total ? ' (' + m.total + ' صنف)' : '') }
