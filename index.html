@@ -551,6 +551,20 @@
   .info div { background: var(--bg); border-radius: 12px; padding: 7px 10px; }
   .info small { color: var(--muted); display: block; font-size: 12px; }
   .info b { font-size: 15px; }
+  /* طلبات المنصات: المنصة باينة + لوجو مدقق بينوّر وقت البيع */
+  .psplat { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 10px; font-weight: 800; font-size: 12px; vertical-align: middle; margin-inline-end: 4px; }
+  .info .psbox { border: 2px solid rgba(0,0,0,.08); }
+  .info .psbox small { color: inherit; opacity: .8; }
+  .info .psbox b { font-size: 20px; letter-spacing: .3px; }
+  .psconf { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+  .psconf td { padding: 5px 4px; border-bottom: 1px solid #EEF1F5; }
+  .psconf td:first-child { color: var(--muted); width: 38%; }
+  #psBusy { position: fixed; inset: 0; z-index: 9999; background: rgba(8,25,45,.6); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: progress; }
+  #psBusy .pbx { background: #fff; border-radius: 22px; padding: 26px 30px; text-align: center; width: min(330px, 100%); box-shadow: 0 18px 50px rgba(0,0,0,.25); }
+  #psBusy img { width: 110px; height: 110px; object-fit: contain; animation: psPulse 1.3s ease-in-out infinite; }
+  #psBusy .pbt { font-weight: 800; font-size: 16px; margin-top: 10px; }
+  #psBusy small { color: var(--muted); display: block; margin-top: 6px; }
+  @keyframes psPulse { 0%, 100% { transform: scale(.82); opacity: .35; filter: drop-shadow(0 0 0 rgba(21,101,192,0)); } 50% { transform: scale(1.06); opacity: 1; filter: drop-shadow(0 0 14px rgba(21,101,192,.55)); } }
   .wabtn { background: linear-gradient(135deg, #25D366, #128C7E); color: #fff; text-decoration: none; padding: 9px 16px; border-radius: 12px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; box-shadow: 0 4px 12px rgba(37,211,102,.3); }
   .sysbtn { background: linear-gradient(135deg, var(--purple), #4B2FB5); color: #fff; text-decoration: none; padding: 9px 16px; border-radius: 12px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; box-shadow: 0 4px 12px rgba(108,75,216,.25); }
 
@@ -2239,7 +2253,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '03/12 - 1';
+const DASH_BUILD = '03/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4701,14 +4715,14 @@ function taskCard(v, board) {
   const st = done ? '<span class="badge b-done">' + (v.status === 'اتلغت' ? 'اتلغت' : '✓ اتعملت') + '</span>' : late ? '<span class="badge" style="background:#EDE7F6;color:#4527A0">⏰ متأخرة</span>' : future ? '<span class="badge b-new">📅 ' + tm(v.due) + '</span>' : '<span class="badge" style="background:#EDE7F6;color:#4527A0">مفتوحة</span>';
   const btn = done ? '' : '<div class="bacts"><button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت') + '</button>' +
     (myRole === 'مدير' ? '<button class="btn soft" onclick="taskCancel(\'' + esc(v.id) + '\')">إلغاء</button>' : '') + '</div>';
-  const body = (v.details ? '<div class="bdesc">' + esc(v.details) + '</div>' : '') +
+  const body = (psPlatBadge(v) ? '<div style="margin-bottom:4px">' + psPlatBadge(v) + '</div>' : '') + (v.details ? '<div class="bdesc">' + esc(v.details) + '</div>' : '') +
     (v.to ? '<div class="bm" style="color:#4527A0;font-weight:700">لـ ' + esc(taskToLabel(v.to)) + ' بس</div>' : '') +
     '<div class="bm">' + (v.type === 'جرد' ? '📋 من طلب الجرد • ' : '') + 'اتعملت ' + tm(v.createdAt) + ' بواسطة ' + esc(v.createdBy) + '</div>' +
     (done ? '<div class="bm">✅ ' + esc(v.doneBy) + ' • ' + tm(v.doneAt) + (v.data && v.data.progTotal !== undefined ? ' • البرنامج ' + money(v.data.progTotal) + ' = الجرد ' + money(v.data.appTotal) : '') + (v.data && v.data.invoice ? ' • 🧾 فاتورة ' + esc(v.data.invoice) : '') + '</div>' : '');
   if (!board) {
     return '<div class="card' + (taskSel('task', v.id) ? ' sel' : '') + '" id="task-' + esc(v.id) + '" style="border-inline-start:5px solid #6C4BD8" onclick="openTask(\'task\',\'' + esc(v.id) + '\')">' +
       '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + cmTag('task', v.id) + '</span>' + tpBadge(v) + st + '</div>' +
-      '<div class="sub"><span class="lbl">تاسك:</span> 📋 ' + esc(v.title) + '</div><div class="meta">الميعاد ' + dt(v.due) + '</div></div>';
+      '<div class="sub"><span class="lbl">تاسك:</span> 📋 ' + psPlatBadge(v) + esc(v.title) + '</div><div class="meta">الميعاد ' + dt(v.due) + '</div></div>';
   }
   return '<div class="bcard k-task' + (done ? ' done' : '') + (late ? ' late' : '') + (!done && v.prio === 'u' ? ' tp-u' : !done && v.prio === 'h' ? ' tp-h' : '') + '" onclick="bTap(this,event,()=>this.classList.toggle(\'open\'))">' +
     '<div class="bt"><b><span class="kind">📋</span>' + esc(v.title) + (v.to ? ' <small style="color:#4527A0">' + esc(taskToLabel(v.to)) + '</small>' : '') + cmTag('task', v.id) + '</b>' + tpBadge(v) + st + '</div>' +
@@ -4971,12 +4985,13 @@ function renderTaskPane() {
     const done = v.status !== TASK_OPEN, late = taskLate(v), future = !done && !taskDue(v);
     const st = done ? '<span class="badge b-done">' + (v.status === 'اتلغت' ? 'اتلغت' : '✓ اتعملت') + '</span>' : late ? '<span class="badge" style="background:#EDE7F6;color:#4527A0">⏰ متأخرة</span>' : future ? '<span class="badge b-new">📅 ' + tm(v.due) + '</span>' : '<span class="badge" style="background:#EDE7F6;color:#4527A0">مفتوحة</span>';
     h += '<div class="dhead"><h2>📋 ' + esc(v.title) + '</h2>' + st + '<span class="sp"></span>' + shareBtn('task', v.id, '📋 تاسك: ' + v.title + ' - فرع ' + v.store) + cmBtn('task', v.id) + '</div>';
-    h += '<div class="info">' + i('المحل', v.store) + i('الميعاد', dt(v.due)) + (v.to ? i('متعملة لـ', taskToLabel(v.to) + ' بس') : '') +
+    h += '<div class="info">' + i('المحل', v.store) + psPlatBox(v) + i('الميعاد', dt(v.due)) + (v.to ? i('متعملة لـ', taskToLabel(v.to) + ' بس') : '') +
       i('الأهمية', TP_LBL[v.prio || 'n'] + (v.rec ? ' • 🔁 دورية' : '')) + i('تكرار النغمة', TN_LBL[v.tone || 1]) +
       i('اتعملت', tm(v.createdAt) + (v.createdBy ? ' - ' + v.createdBy : '')) + (v.type === 'جرد' ? i('النوع', 'من طلب الجرد') : '') +
       (done ? i(v.status === 'اتلغت' ? 'اتلغت' : 'خلصها', (v.doneBy || '') + (v.doneAt ? ' - ' + tm(v.doneAt) : '')) : '') +
       (done && v.data && v.data.progTotal !== undefined ? i('البرنامج', money(v.data.progTotal)) + i('الجرد', money(v.data.appTotal)) : '') +
-      (done && v.data && v.data.invoice ? i('فاتورة مدقق', v.data.invoice) : '') + '</div>';
+      (done && v.data && v.data.invoice ? i('فاتورة مدقق', v.data.invoice) : '') +
+      (done && v.data && v.data.invoice && !v.data.linked ? i('رسوم الالتقاط', v.data.pickupFee !== undefined && v.data.pickupFee !== '' ? money(v.data.pickupFee) + ' للقطعة' + (v.data.pickupTotal !== undefined && v.data.pickupTotal !== '' ? ' (' + money(v.data.pickupTotal) + ')' : '') : 'حسب البرنامج' + (v.data.pickupTotal !== undefined && v.data.pickupTotal !== '' ? ' (' + money(v.data.pickupTotal) + ')' : '')) : '') + '</div>';
     h += v.details ? '<div class="pane tpbox"><b>التفاصيل:</b><br>' + esc(v.details) + '</div>' : '<div class="tpnone">التاسك دي من غير تفاصيل.</div>';
     if (v.ins) h += '<div class="pane tpbox" style="background:#F5F1FF;border-color:#D8CCFA;white-space:pre-wrap"><b>📝 التعليمات:</b><br>' + esc(v.ins) + '</div>';
     if ((v.media || []).length) h += '<div class="pane tpbox"><b>📎 المرفقات:</b>' + tmShow(v.media, true) + '</div>';
@@ -5127,19 +5142,72 @@ taskDone = async function (id) {
   if (v && v.type === 'بيع منصة' && v.status === TASK_OPEN) return psSell(v);
   return psTaskDoneOrig(id);
 };
-async function psSell(v, extra) {
+// المنصة بتاعة تاسك طلبات المنصات (اسم التابة في الشيت) — شارة ملوّنة باينة
+function psPlatName(v) { return v && (v.type === 'بيع منصة' || v.type === 'تنبيه منصة') && v.data ? String(v.data.tab || '') : ''; }
+function psPlatCol(n) {
+  const k = String(n || '').toLowerCase();
+  if (/نون|noon/.test(k)) return ['#FEEE00', '#1A1A1A'];
+  if (/amazon|امازون|أمازون/.test(k)) return ['#232F3E', '#FF9900'];
+  if (/b ?tech|بي ?تك/.test(k)) return ['#E30613', '#FFFFFF'];
+  if (/رنين|raneen/.test(k)) return ['#0D47A1', '#FFFFFF'];
+  if (/جوميا|jumia/.test(k)) return ['#F68B1E', '#FFFFFF'];
+  return ['#EDE7F6', '#4527A0'];
+}
+function psPlatBadge(v) {
+  const n = psPlatName(v); if (!n) return '';
+  const c = psPlatCol(n);
+  return '<span class="psplat" style="background:' + c[0] + ';color:' + c[1] + '">🏷 ' + esc(n) + '</span>';
+}
+function psPlatBox(v) {
+  const n = psPlatName(v); if (!n) return '';
+  const c = psPlatCol(n);
+  return '<div class="psbox" style="background:' + c[0] + ';color:' + c[1] + '"><small>المنصة</small><b>🏷 ' + esc(n) + '</b></div>';
+}
+// لوجو مدقق بينوّر ويطفي طول ما العملية شغالة (والشاشة متقفلة علشان محدش يدوس مرتين)
+function psBusy(t) {
+  let o = $('psBusy');
+  if (t === false) { if (o) o.remove(); return; }
+  if (!o) {
+    document.body.insertAdjacentHTML('beforeend', '<div id="psBusy"><div class="pbx"><img src="icon.png" alt="مدقق"><div class="pbt"></div><small>استنى لحد ما تخلص — ماتقفلش الصفحة</small></div></div>');
+    o = $('psBusy');
+  }
+  o.querySelector('.pbt').textContent = t;
+}
+// قبل البيع: ملخص الطلب + رسوم الالتقاط للقطعة
+function psConfirm(v) {
   const d = v.data || {};
-  if (!extra && !confirm('هيتعمل فاتورة بيع آجل على برنامج ' + v.store + ':\n\n' +
-    'المنصة: ' + (d.tab || '') + '\nرقم الطلب: ' + (d.orderNo || '') + '\nالصنف: ' + (d.item || '') +
-    '\nالكمية: ' + (d.qty || '') + ' × ' + money(d.price) + (d.priceDiff ? '\n\n⚠ السعر مختلف عن آخر بيع (' + money(d.last) + ')' : '') +
-    '\n\n(بيتعمل بآخر بيانات في الشيت) تكمّل؟')) return;
-  toast('⏳ بنعمل الفاتورة على برنامج ' + v.store + '...');
+  const row = (k, x) => '<tr><td>' + esc(k) + '</td><td><b>' + x + '</b></td></tr>';
+  dlg('<h3>🛒 بيع على برنامج ' + esc(v.store) + '</h3>' +
+    '<div style="margin:4px 0 2px">' + psPlatBadge(v) + '<span style="color:var(--muted);font-size:13px">فاتورة بيع آجل على المنصة</span></div>' +
+    '<table class="psconf">' + row('رقم الطلب', esc(d.orderNo || '')) + row('الصنف', esc(d.item || '')) +
+      row('الكمية × السعر', esc(d.qty || '') + ' × ' + money(d.price)) + '</table>' +
+    (d.priceDiff ? '<p style="color:#C62828;font-weight:700;margin:0 0 10px">⚠ السعر مختلف عن آخر بيع (' + money(d.last) + ')</p>' : '') +
+    '<label class="fl">رسوم الالتقاط للقطعة</label>' +
+    '<input id="psPk" type="number" min="0" step="0.01" inputmode="decimal" placeholder="سيبها فاضية = البرنامج يحسبها" style="width:100%">' +
+    '<small style="color:var(--muted)">بتتضرب في الكمية. لو مفيش رسوم اكتب 0</small>' +
+    '<p style="color:var(--muted);font-size:12px;margin:10px 0 0">الفاتورة بتتعمل بآخر بيانات في الشيت</p>' +
+    '<div class="acts"><button class="btn" id="dlgOk">🛒 بيع</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  setTimeout(() => { try { $('psPk').focus(); } catch (e) {} }, 50);
+  $('psPk').onkeydown = e => { if (e.key === 'Enter') $('dlgOk').click(); };
+  $('dlgOk').onclick = () => {
+    const raw = String($('psPk').value || '').trim();
+    if (raw !== '' && !(Number(raw) >= 0)) return toast('رسوم الالتقاط لازم تبقى رقم (0 أو أكتر)');
+    $('dlgOk').disabled = true;
+    psSell(v, { pickupFee: raw });
+  };
+}
+async function psSell(v, extra) {
+  if (!extra) return psConfirm(v);
+  psBusy('بنعمل الفاتورة على برنامج ' + v.store + '…');
   let r;
-  try { r = await api('dPsSell', Object.assign({ token, id: v.id }, extra || {}), true); } catch (e) { return toast(msg(e)); }
+  try { r = await api('dPsSell', Object.assign({ token, id: v.id }, extra), true); }
+  catch (e) { psBusy(false); if ($('dlgOk')) $('dlgOk').disabled = false; return toast(msg(e)); }
+  psBusy(false);
   if (r.need === 'item' || r.need === 'platform') return psPick(v, r.need, r, extra);
   if (r.need === 'link') {
-    if (!r.invoiceNumber) return toast(r.error);
-    if (confirm(r.error + '\n\nيعني الطلب ده اتباع قبل كده. نعتبره اتباع بالفاتورة ' + r.invoiceNumber + ' ومنعملش فاتورة جديدة؟')) return psSell(v, Object.assign({}, extra || {}, { linkExisting: true, invoiceNumber: r.invoiceNumber }));
+    if (!r.invoiceNumber) { if ($('dlgOk')) $('dlgOk').disabled = false; return toast(r.error); }
+    if (confirm(r.error + '\n\nيعني الطلب ده اتباع قبل كده. نعتبره اتباع بالفاتورة ' + r.invoiceNumber + ' ومنعملش فاتورة جديدة؟')) return psSell(v, Object.assign({}, extra, { linkExisting: true, invoiceNumber: r.invoiceNumber }));
+    if ($('dlgOk')) $('dlgOk').disabled = false;
     return;
   }
   closeDlg(); taskApply(r);
