@@ -2262,7 +2262,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '03/12 - 3';
+const DASH_BUILD = '04/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -5536,7 +5536,8 @@ function tasksAfterLoad() {
 }
 
 // ---------- طلبات علامة الجرد (الكميات 9999 ← 0 في برنامج البيع) ----------
-// الفرع بيعدّي 30 صنف في الجرد ← طلب هنا. الدعم بيكلّم المحل ويتأكد إنه بدأ الجرد، وبعدين يأكّد بكلمة السر بتاعته
+// الفرع بيعدّي 200 صنف (أو كل أصنافه) ← التطبيق بيسأل اللي بيجرد «بتجرد الفرع فعلاً؟»: نعم = العلامة تبدأ، لأ = يتسأل تاني بعد 100 صنف.
+// السطر بيظهر هنا للمتابعة، والدعم يقدر برضه يأكّد بكلمة السر بتاعته بعد ما يكلّم المحل
 let marks = [], markKnown = null;
 // ---------- أصناف جرد لسه على موبايلات الموظفين (ما اترفعتش) ----------
 // كل موبايل بيبلّغ بعدده وهو شغال - لو النت قطع عنده بيفضل آخر بلاغ (ومكتوب من إمتى)
@@ -5566,6 +5567,8 @@ function renderDevs() {
 function markState(m) {
   const ok = m.ok || [0, 0];
   return m.state === 'requested' ? { c: 'b-new', t: '⏳ مستني تأكيدك' }
+    : m.state === 'ask' ? { c: 'b-new', t: '❓ مستني رد المحل في التطبيق' }
+    : m.state === 'declined' ? { c: 'b-rej', t: '🙅 المحل قال مش بيجرد الفرع' + (m.nextAt ? ' - هيتسأل تاني عند ' + m.nextAt + ' صنف' : '') }
     : m.state === 'scheduled' ? { c: 'b-work', t: '⏰ أوتوماتيك' + (m.dueAt ? ' الساعة ' + new Date(m.dueAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '') + ' (بعد سحب الكميات بساعة)' }
     : m.state === 'queued' ? { c: 'b-work', t: '🕐 اتأكدت - هتبدأ خلال دقيقة' }
     : m.state === 'running' ? { c: 'b-work', t: '⚙️ شغالة' + (m.total ? ': 9999 لـ ' + ok[0] + ' • 0 لـ ' + ok[1] + ' من ' + m.total : '') }
@@ -5576,10 +5579,11 @@ function markState(m) {
 function markInfo(m) {
   return 'الفرع جرد <b>' + (m.counted || 0) + '</b> صنف • ' + dt(m.at) +
     (m.by ? ' • ' + (m.state === 'cancelled' ? 'لغاها ' : 'أكّدها ') + esc(m.by) : '') +
+    (m.state === 'declined' && m.noBy ? ' • ردّ «لأ»: ' + esc(m.noBy) : '') +
     (m.state === 'error' && m.error ? '<br><span style="color:#C62828">' + esc(m.error) + '</span>' : '');
 }
 function markActs(m) {
-  if (m.state !== 'requested' || isQA()) return '';
+  if (['requested', 'ask', 'declined'].indexOf(m.state) < 0 || isQA()) return '';
   const s = esc(m.store).replace(/'/g, "\\'");
   return '<div class="bacts"><button class="btn" onclick="markGoDlg(\'' + s + '\')">🏷️ اتأكدت من المحل - أكّد</button>' +
     '<button class="btn soft" onclick="markCancel(\'' + s + '\')">إلغاء</button></div>';
@@ -5597,13 +5601,13 @@ function renderMarks() {
   const el = $('markBox'); if (!el) return;
   const L = isQA() ? [] : marks.filter(m => !(markDone(m) && hidden[markSig(m)]));
   if (!L.length) { el.innerHTML = ''; return; }
-  const wait = L.filter(m => m.state === 'requested').length;
+  const wait = L.filter(m => m.state === 'requested' || m.state === 'ask').length;
   el.innerHTML = '<div class="mkbox"><h4>🏷️ طلبات علامة الجرد' + (wait ? ' <span class="badge b-new">' + wait + ' مستني</span>' : '') + '</h4>' +
     L.map(m => { const st = markState(m); return '<div class="mkrow"><div class="mkt">' + sdot(m.store) + '<b>' + esc(m.store) + '</b> <span class="badge ' + st.c + '">' + st.t + '</span><br>' + markInfo(m) + '</div>' + markActs(m) + (markDone(m) ? hideBtn(markSig(m)) : '') + '</div>'; }).join('') + '</div>';
 }
 function markCard(m) {
   const st = markState(m);
-  return '<div class="bcard k-mk' + (m.state === 'requested' ? ' late' : '') + '" onclick="bTap(this,event,()=>this.classList.toggle(\'open\'))">' +
+  return '<div class="bcard k-mk' + (m.state === 'requested' || m.state === 'ask' ? ' late' : '') + '" onclick="bTap(this,event,()=>this.classList.toggle(\'open\'))">' +
     '<div class="bt"><b><span class="kind">🏷️</span>علامة الجرد</b><span class="badge ' + st.c + '">' + st.t + '</span></div>' +
     '<div class="bm">' + markInfo(m) + '</div>' + markActs(m) + '</div>';
 }
@@ -5636,11 +5640,11 @@ function marksAfterLoad() {
   const pk = markKnown;
   markKnown = {}; marks.forEach(m => { markKnown[m.store] = m.state; });
   if (!pk || isQA()) return;
-  const fresh = marks.filter(m => pk[m.store] !== m.state && ['requested', 'done', 'error'].indexOf(m.state) >= 0);
+  const fresh = marks.filter(m => pk[m.store] !== m.state && ['requested', 'queued', 'done', 'error'].indexOf(m.state) >= 0);
   if (!fresh.length) return;
   const m = fresh[0];
   if (m.state === 'requested') ding();
-  toast('🏷️ ' + m.store + ': ' + (m.state === 'requested' ? 'طلب علامة الجرد مستني تأكيدك' : m.state === 'done' ? 'علامة الجرد اتعملت ✅' : 'علامة الجرد فشلت ❌'));
+  toast('🏷️ ' + m.store + ': ' + (m.state === 'requested' ? 'طلب علامة الجرد مستني تأكيدك' : m.state === 'queued' ? 'علامة الجرد اتأكدت وهتبدأ' + (m.by ? ' (' + m.by + ')' : '') : m.state === 'done' ? 'علامة الجرد اتعملت ✅' : 'علامة الجرد فشلت ❌'));
 }
 
 // ---------- الورديات: جدول أسبوعي + طلبات التبديل ----------
