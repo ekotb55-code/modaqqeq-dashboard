@@ -385,6 +385,7 @@
   .bdesc { font-size: 12.5px; color: #33404D; white-space: pre-wrap; margin-bottom: 4px; }
   .s14 { background: linear-gradient(135deg, #7E57C2, #4527A0); }
   .s15 { background: linear-gradient(135deg, #1565D8, #0D47A1); }
+  .s16 { background: linear-gradient(135deg, #E8683A, #B23F17); } .s17 { background: linear-gradient(135deg, #E05A8A, #A8285A); } .s18 { background: linear-gradient(135deg, #1FA383, #0D6E57); }
   .possale { font-size: 11.5px; color: #1565D8; font-weight: 700; margin-top: 3px; white-space: nowrap; }
   .possale.bad { color: #C62828; } .possale.name { color: #8A5300; white-space: normal; min-width: 120px; } .possale.code { color: var(--muted); font-weight: 600; white-space: normal; min-width: 110px; }
   .lfed { font-size: 11.5px; color: #6C4BD8; font-weight: 700; margin-top: 4px; }
@@ -402,8 +403,8 @@
   #stats { display: block; }
   #stats .hours { margin-bottom: 10px; }
   .flow { display: flex; align-items: stretch; gap: 8px; }
-  .flow .stat.big { flex: 1; min-width: 0; padding: 14px 16px; }
-  .flow .stat.big b { font-size: 34px; }
+  .flow .stat.big { flex: 1; min-width: 0; padding: 12px 12px; }
+  .flow .stat.big b { font-size: 30px; }
   .flow .arrow { align-self: center; font-size: 22px; color: #A8B4C2; font-weight: 900; }
   .extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 13.5px;
@@ -1785,7 +1786,11 @@ async function loadList(quiet) {
 // الفلاتر = الكروت الملونة اللي فوق (بتعدّ على حسب المحل والبحث المختارين)
 const CARD_TABS = [
   // مراحل الفاتورة (الكروت الكبيرة)
-  { k: ST_NEW, c: 's1', t: '🆕 جديدة', stage: 1, f: v => v.status === ST_NEW || !v.status },
+  // «جديدة» متقسمة 4 كروت منفصلة: مشتريات / تحميل / بيع منصات / تاسكات
+  { k: ST_NEW, c: 's1', t: '🧾 مشتريات جديدة', stage: 1, f: v => v.status === ST_NEW || !v.status },
+  { k: 'new_lu', c: 's16', t: '🚚 تحميل جديد', stage: 1, f: () => false },
+  { k: 'new_ps', c: 's17', t: '🛒 بيع منصات', stage: 1, f: () => false },
+  { k: 'new_task', c: 's18', t: '📋 تاسكات جديدة', stage: 1, f: () => false },
   { k: ST_WORK, c: 's2', t: '⚙️ يتم الادخال', stage: 2, f: v => v.status === ST_WORK },
   { k: ST_QA, c: 's11', t: '🔍 قسم الجودة', stage: 3, f: v => v.status === ST_QA },
   { k: ST_DONE, c: 's3', t: '✅ تم الإدخال', stage: 4, f: v => v.status === ST_DONE },
@@ -1803,7 +1808,12 @@ const CARD_TABS = [
   { k: 'الكل', c: 's9', t: '📋 الكل', f: () => true }
 ];
 // التذاكر بتتفلتر بقواعدها هي (tkInTab)
-CARD_TABS.forEach(x => { const f = x.f; x.f = v => x.k === 'mine' ? wqIsMine(v) : v.kind === 'lu' ? luInTab(x.k, v) : v.kind === 'task' || v.kind === 'jr' ? taskInTab(x.k, v) : v.kind === 'tk' ? tkInTab(x.k, v) : f(v); });
+const isPs = v => v.kind === 'task' && v.type === 'بيع منصة';
+CARD_TABS.forEach(x => { const f = x.f; x.f = v => x.k === ST_NEW ? !v.kind && f(v)
+  : x.k === 'new_lu' ? v.kind === 'lu' && luInTab(ST_NEW, v)
+  : x.k === 'new_ps' ? isPs(v) && taskInTab(ST_NEW, v)
+  : x.k === 'new_task' ? ((v.kind === 'task' && !isPs(v)) || v.kind === 'jr' ? taskInTab(ST_NEW, v) : v.kind === 'tk' ? tkInTab(ST_NEW, v) : false)
+  : x.k === 'mine' ? wqIsMine(v) : v.kind === 'lu' ? luInTab(x.k, v) : v.kind === 'task' || v.kind === 'jr' ? taskInTab(x.k, v) : v.kind === 'tk' ? tkInTab(x.k, v) : f(v); });
 // اسم المحل من غير همزات وتاء مربوطة (علشان "أبو" = "ابو")
 function stNorm(x) { return String(x || '').trim().replace(/\s+/g, ' ').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase(); }
 function baseList() {
@@ -1824,13 +1834,12 @@ function renderStats() {
   const nQaLate = base.filter(qaLate).length;
   const hint = x => x.k === ST_DONE ? 'النهارده: ' + doneToday
     : x.k === ST_QA ? (nQaLate ? '⚠️ ' + nQaLate + ' متأخرة' : 'مراجعة قبل الاعتماد')
-    : x.k === ST_NEW ? 'محدش استلمها' : x.k === ST_WORK ? 'الدعم بيدخّلها' : '';
+    : x.k === ST_NEW ? 'محدش استلمها' : x.k === 'new_lu' ? 'لسه ماتستلمش' : x.k === 'new_ps' ? 'مستني يتباع' : x.k === 'new_task' ? 'جه ميعادها' : x.k === ST_WORK ? 'الدعم بيدخّلها' : '';
   const stages = CARD_TABS.filter(x => x.stage), extras = CARD_TABS.filter(x => !x.stage);
   $('stats').innerHTML =
     '<div class="hours' + (work ? '' : ' off') + '">' + (work ? '🕘 مواعيد العمل من 9 الصبح لحد 1 بالليل - العداد شغال' : '⏸ برة مواعيد العمل (من 1 بالليل لـ 9 الصبح) - العداد واقف') + '</div>' +
     // رحلة الفاتورة: جديدة ← يتم الادخال ← الجودة ← تم الإدخال
     '<div class="flow">' + stages.map((x, k) =>
-      (k ? '<span class="arrow">←</span>' : '') +
       '<button class="stat big ' + x.c + (tab === x.k ? ' on' : '') + '" onclick="pickTab(\'' + x.k + '\')"><small>' + x.t + '</small><b>' + base.filter(x.f).length + '</b>' +
       '<span class="hint">' + hint(x) + '</span></button>').join('') + '</div>' +
     // فلاتر سريعة
@@ -1850,7 +1859,7 @@ function renderList() {
   // الأحدث الأول في المنتهية، والأقدم الأول في الشغالة، والمستعجلة فوق خالص
   if (tab === ST_DONE || tab === 'review') list = list.slice().sort((a, b) => String(b.doneAt || b.solvedAt).localeCompare(String(a.doneAt || a.solvedAt)));
   if (tab === ST_QA) list = list.slice().sort((a, b) => String(a.doneAt).localeCompare(String(b.doneAt)));
-  if (tab === ST_NEW || tab === ST_WORK || tab === 'late' || tab === 'urge' || tab === 'tk' || tab === 'sched' || tab === 'mine') list = list.slice().sort(qSort);
+  if (tab === ST_NEW || tab === 'new_lu' || tab === 'new_ps' || tab === 'new_task' || tab === ST_WORK || tab === 'late' || tab === 'urge' || tab === 'tk' || tab === 'sched' || tab === 'mine') list = list.slice().sort(qSort);
   if (tab === 'الكل' || tab === 'chat' || tab === TAB_NOTES) list = list.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
   if (tab === 'tasks') list = list.slice().sort((a, b) => taskRank(a) - taskRank(b) || String(a.due || a.at).localeCompare(String(b.due || b.at)));
   list = list.map((v, k) => [v, k]).sort((a, b) => kRank(a[0]) - kRank(b[0]) || a[1] - b[1]).map(x => x[0]);
@@ -2253,7 +2262,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '03/12 - 2';
+const DASH_BUILD = '03/12 - 3';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -3692,7 +3701,7 @@ function tourSteps() {
   const q = isQA();
   const st = [
     { k: 'hello_inv', t: 'أهلاً ' + me + ' 👋', b: 'دي جولة سريعة خطوة بخطوة تعرفك الداش بورد وخط سير فواتير المشتريات:', html: FLOW_HTML },
-    { el: '#stats .flow', t: 'مراحل الفاتورة 🎯', b: 'كل كارت = مرحلة والرقم = عدد الفواتير فيها.\nدوس على أي كارت علشان يعرضلك فواتيرها بس.' },
+    { el: '#stats .flow', t: 'مراحل الفاتورة 🎯', b: 'أول 4 كروت = الشغل الجديد متقسم: 🧾 مشتريات، 🚚 تحميل وتفريغ، 🛒 بيع منصات، 📋 تاسكات - كل واحد بعدده.\nوبعدهم: يتم الإدخال، الجودة، تم الإدخال.\nدوس على أي كارت علشان يعرضلك شغله بس.' },
     { el: '#stats .extras', t: 'فلاتر إضافية', b: 'المستعجلة 🔥، المتأخرة، ملاحظات الفروع، والرسايل الجديدة - كلها بدوسة.' },
     { el: '#listPane', t: 'قايمة الفواتير 🧾', b: 'الأقدم فوق. العداد بيبقى أصفر بعد ' + WARN_MIN + ' دقيقة وأحمر بعد ' + SLA_MIN + ' دقيقة (برة مواعيد الشغل بيقف).\nابحث بالمورد أو الرقم أو اختار محل.' },
     { el: '#detailPane', k: q ? 'تفاصيل الفاتورة 📄|qa' : '', t: 'تفاصيل الفاتورة 📄', b: q
@@ -3741,7 +3750,7 @@ function tourSpeak(st) {
 function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoice ? '1' : '0'); if (tourVoice) tourSpeak(tourL[tourI]); else tourHush(); tourShow(tourI); }
 const TOUR_SAY = {
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
-  'مراحل الفاتورة 🎯': 'مَراحِل الفاتورَة. كُلّ كارْت مَرْحَلَة، والرَّقَم هُوَّ عَدَد الفَواتير فيها. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك فَواتيرْها بَسّ.',
+  'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
   'فلاتر إضافية': 'فَلاتِر إِضافِيَّة. المِسْتَعْجِلَة، والمِتْأَخَّرَة، ومُلاحْظات الفُروع، والرَّسايِل الجِديدَة. كُلُّها بِدوسَة.',
   'قايمة الفواتير 🧾': 'قايْمِة الفَواتير. الأَقْدَم فُوق. العَدّاد بِيِبْقى أَصْفَر لَوْ الفاتورَة اتْأَخَّرِت، وأَحْمَر لَوْ اتْأَخَّرِت أَكْتَر، وبَرَّه مَواعيد الشُّغْل بِيُقَف. ابْحَث بِالمُوَرِّد، أَوْ الرَّقَم، أَوْ اخْتار مَحَلّ.',
   'تفاصيل الفاتورة 📄': 'تَفاصيل الفاتورَة. دُوس عَلى فاتورَة، هَتْشوف صُوَرْها وأَصْنافْها. دُوس اسْتِلام، وبَعْدين دَخَّلْها السِّيسْتِم، واكْتِب رَقَم السِّيسْتِم والرَّصيد، وارْفَع صورِة الإِثْبات، وبَعْدين دُوس تَمّ الإِدْخال. ولَوْ فيها مُشْكِلَة، ارْفُضْها مَعَ السَّبَب.',
