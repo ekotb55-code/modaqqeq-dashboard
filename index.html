@@ -4699,12 +4699,12 @@ function taskRank(v) { return !v.kind ? 0 : v.kind === 'jr' ? (jrOpenSup(v) ? 0 
 function taskCard(v, board) {
   const done = v.status !== TASK_OPEN, late = taskLate(v), future = !done && !taskDue(v);
   const st = done ? '<span class="badge b-done">' + (v.status === 'اتلغت' ? 'اتلغت' : '✓ اتعملت') + '</span>' : late ? '<span class="badge" style="background:#EDE7F6;color:#4527A0">⏰ متأخرة</span>' : future ? '<span class="badge b-new">📅 ' + tm(v.due) + '</span>' : '<span class="badge" style="background:#EDE7F6;color:#4527A0">مفتوحة</span>';
-  const btn = done ? '' : '<div class="bacts"><button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : '✓ اتعملت') + '</button>' +
+  const btn = done ? '' : '<div class="bacts"><button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت') + '</button>' +
     (myRole === 'مدير' ? '<button class="btn soft" onclick="taskCancel(\'' + esc(v.id) + '\')">إلغاء</button>' : '') + '</div>';
   const body = (v.details ? '<div class="bdesc">' + esc(v.details) + '</div>' : '') +
     (v.to ? '<div class="bm" style="color:#4527A0;font-weight:700">لـ ' + esc(taskToLabel(v.to)) + ' بس</div>' : '') +
     '<div class="bm">' + (v.type === 'جرد' ? '📋 من طلب الجرد • ' : '') + 'اتعملت ' + tm(v.createdAt) + ' بواسطة ' + esc(v.createdBy) + '</div>' +
-    (done ? '<div class="bm">✅ ' + esc(v.doneBy) + ' • ' + tm(v.doneAt) + (v.data && v.data.progTotal !== undefined ? ' • البرنامج ' + money(v.data.progTotal) + ' = الجرد ' + money(v.data.appTotal) : '') + '</div>' : '');
+    (done ? '<div class="bm">✅ ' + esc(v.doneBy) + ' • ' + tm(v.doneAt) + (v.data && v.data.progTotal !== undefined ? ' • البرنامج ' + money(v.data.progTotal) + ' = الجرد ' + money(v.data.appTotal) : '') + (v.data && v.data.invoice ? ' • 🧾 فاتورة ' + esc(v.data.invoice) : '') + '</div>' : '');
   if (!board) {
     return '<div class="card' + (taskSel('task', v.id) ? ' sel' : '') + '" id="task-' + esc(v.id) + '" style="border-inline-start:5px solid #6C4BD8" onclick="openTask(\'task\',\'' + esc(v.id) + '\')">' +
       '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + cmTag('task', v.id) + '</span>' + tpBadge(v) + st + '</div>' +
@@ -4975,11 +4975,12 @@ function renderTaskPane() {
       i('الأهمية', TP_LBL[v.prio || 'n'] + (v.rec ? ' • 🔁 دورية' : '')) + i('تكرار النغمة', TN_LBL[v.tone || 1]) +
       i('اتعملت', tm(v.createdAt) + (v.createdBy ? ' - ' + v.createdBy : '')) + (v.type === 'جرد' ? i('النوع', 'من طلب الجرد') : '') +
       (done ? i(v.status === 'اتلغت' ? 'اتلغت' : 'خلصها', (v.doneBy || '') + (v.doneAt ? ' - ' + tm(v.doneAt) : '')) : '') +
-      (done && v.data && v.data.progTotal !== undefined ? i('البرنامج', money(v.data.progTotal)) + i('الجرد', money(v.data.appTotal)) : '') + '</div>';
+      (done && v.data && v.data.progTotal !== undefined ? i('البرنامج', money(v.data.progTotal)) + i('الجرد', money(v.data.appTotal)) : '') +
+      (done && v.data && v.data.invoice ? i('فاتورة مدقق', v.data.invoice) : '') + '</div>';
     h += v.details ? '<div class="pane tpbox"><b>التفاصيل:</b><br>' + esc(v.details) + '</div>' : '<div class="tpnone">التاسك دي من غير تفاصيل.</div>';
     if (v.ins) h += '<div class="pane tpbox" style="background:#F5F1FF;border-color:#D8CCFA;white-space:pre-wrap"><b>📝 التعليمات:</b><br>' + esc(v.ins) + '</div>';
     if ((v.media || []).length) h += '<div class="pane tpbox"><b>📎 المرفقات:</b>' + tmShow(v.media, true) + '</div>';
-    if (!done) h += '<div class="tpacts"><button class="btn" onclick="taskDone(\'' + id + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : '✓ اتعملت') + '</button>' +
+    if (!done) h += '<div class="tpacts"><button class="btn" onclick="taskDone(\'' + id + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت') + '</button>' +
       '<button class="btn soft" onclick="tpEdit(\'' + id + '\')">⚡ الأهمية والنغمة</button>' +
       '<button class="btn soft" onclick="tiEdit(\'' + id + '\',\'\')">📝 التعليمات</button>' +
       '<button class="btn soft" onclick="tmEditDlg(\'' + id + '\')">📎 صور وتسجيل</button>' +
@@ -5117,6 +5118,58 @@ async function pushGo(store, cmp, force) {
     if ($('puGo')) { $('puGo').disabled = false; $('puGo').textContent = '📤 ارفع الكميات على البرنامج أوتوماتيك'; }
     toast(m);
   }
+}
+// ===== 🛒 طلبات المنصات (PlatformSales.gs): زرار «بيع» في التاسك بيعمل الفاتورة على برنامج العميل =====
+// أي زرار «✓ اتعملت» لتاسك «بيع منصة» (الكارت، البانر، صفحة التاسك، الشاشة الكبيرة) بيروح للبيع بدل ما يقفلها
+const psTaskDoneOrig = taskDone;
+taskDone = async function (id) {
+  const v = (tasks || []).find(x => x.id === id);
+  if (v && v.type === 'بيع منصة' && v.status === TASK_OPEN) return psSell(v);
+  return psTaskDoneOrig(id);
+};
+async function psSell(v, extra) {
+  const d = v.data || {};
+  if (!extra && !confirm('هيتعمل فاتورة بيع آجل على برنامج ' + v.store + ':\n\n' +
+    'المنصة: ' + (d.tab || '') + '\nرقم الطلب: ' + (d.orderNo || '') + '\nالصنف: ' + (d.item || '') +
+    '\nالكمية: ' + (d.qty || '') + ' × ' + money(d.price) + (d.priceDiff ? '\n\n⚠ السعر مختلف عن آخر بيع (' + money(d.last) + ')' : '') +
+    '\n\n(بيتعمل بآخر بيانات في الشيت) تكمّل؟')) return;
+  toast('⏳ بنعمل الفاتورة على برنامج ' + v.store + '...');
+  let r;
+  try { r = await api('dPsSell', Object.assign({ token, id: v.id }, extra || {}), true); } catch (e) { return toast(msg(e)); }
+  if (r.need === 'item' || r.need === 'platform') return psPick(v, r.need, r, extra);
+  if (r.need === 'link') {
+    if (confirm(r.error + '\n\nيعني الطلب ده اتباع قبل كده. نعتبره اتباع بالفاتورة دي ومنعملش فاتورة جديدة؟')) return psSell(v, Object.assign({}, extra || {}, { linkExisting: true }));
+    return;
+  }
+  closeDlg(); taskApply(r);
+  toast('✅ ' + (r.linked ? 'اتربط بالفاتورة ' : r.already ? 'اتباع قبل كده • فاتورة ' : 'اتعملت فاتورة ') + r.invoiceNumber + ' واتكتبت في الشيت');
+}
+// الاسم في الشيت مش متعرّف في البرنامج (أو التابة مش متربطة بمنصة): اختيار مرة واحدة والبرنامج بيفتكره
+function psPick(v, kind, r, extra) {
+  const isItem = kind === 'item';
+  const opts = L => L.map(o => '<option value="' + esc(o.id) + '">' + esc(o.name) + '</option>').join('');
+  dlg('<h3>' + (isItem ? '🔎 اختار الصنف' : '🏷 اختار المنصة') + '</h3>' +
+    '<p style="color:#C62828;font-weight:700;margin-top:0">' + esc(r.error) + '</p>' +
+    (isItem ? '<label class="fl">الاسم في الشيت</label><div style="font-weight:700;margin-bottom:8px">' + esc(r.item || (v.data || {}).item) + '</div>' +
+      '<input id="psQ" placeholder="🔍 دوّر في أصناف البرنامج" style="width:100%;margin-bottom:6px">' : '') +
+    '<select id="psSel" size="' + (isItem ? 8 : 6) + '" style="width:100%">' + opts(r.options || []) + '</select>' +
+    '<small style="color:var(--muted)">البرنامج هيفتكر الاختيار ده للمرات الجاية</small>' +
+    '<div class="acts"><button class="btn" id="dlgOk">🛒 بيع</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  if (isItem) {
+    let t = null;
+    $('psQ').oninput = () => {
+      clearTimeout(t);
+      t = setTimeout(async () => {
+        try { const x = await api('dPsItems', { token, id: v.id, q: $('psQ').value }, true); $('psSel').innerHTML = opts(x.items || []); } catch (e) { toast(msg(e)); }
+      }, 400);
+    };
+  }
+  $('dlgOk').onclick = () => {
+    const val = $('psSel').value;
+    if (!val) return toast(isItem ? 'اختار الصنف' : 'اختار المنصة');
+    $('dlgOk').disabled = true;
+    psSell(v, Object.assign({}, extra || {}, isItem ? { itemId: val } : { platformId: val }));
+  };
 }
 async function taskCancel(id) {
   const v = tasks.find(x => x.id === id); if (!v) return;
