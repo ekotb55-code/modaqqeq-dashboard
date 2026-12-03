@@ -5138,7 +5138,8 @@ async function psSell(v, extra) {
   try { r = await api('dPsSell', Object.assign({ token, id: v.id }, extra || {}), true); } catch (e) { return toast(msg(e)); }
   if (r.need === 'item' || r.need === 'platform') return psPick(v, r.need, r, extra);
   if (r.need === 'link') {
-    if (confirm(r.error + '\n\nيعني الطلب ده اتباع قبل كده. نعتبره اتباع بالفاتورة دي ومنعملش فاتورة جديدة؟')) return psSell(v, Object.assign({}, extra || {}, { linkExisting: true }));
+    if (!r.invoiceNumber) return toast(r.error);
+    if (confirm(r.error + '\n\nيعني الطلب ده اتباع قبل كده. نعتبره اتباع بالفاتورة ' + r.invoiceNumber + ' ومنعملش فاتورة جديدة؟')) return psSell(v, Object.assign({}, extra || {}, { linkExisting: true, invoiceNumber: r.invoiceNumber }));
     return;
   }
   closeDlg(); taskApply(r);
