@@ -650,6 +650,13 @@
   .abobox { margin-top: 18px; border: 2px solid #F3C98B; background: #FFF9F0; border-radius: 16px; padding: 14px 16px; }
   .abobox h3 { margin: 0 0 10px; color: #8A4B00; } .abobox h3 small { font-weight: 600; color: var(--muted); font-size: 12.5px; }
   .aboform { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } .aboform > div { display: flex; flex-direction: column; } .aboform select { min-width: 180px; }
+  /* تقرير الجرد الذكي */
+  .jrpbox { margin-top: 18px; border: 2px solid #B9D3F0; background: #F4F9FF; border-radius: 16px; padding: 14px 16px; }
+  .jrpbox h3 { margin: 0 0 10px; color: #0B3D6E; } .jrpbox h3 small { font-weight: 600; color: var(--muted); font-size: 12.5px; }
+  #dlg .box:has(.jrpdlg) { width: min(1000px, 100%); }
+  .jrpdlg .mut { color: var(--muted); } .jrpdlg .num { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
+  .jrptb { width: 100%; border-collapse: collapse; font-size: 13.5px; } .jrptb th { background: #0B3D6E; color: #fff; padding: 8px 6px; text-align: right; position: sticky; top: -18px; }
+  .jrptb td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .jrptb input[type=checkbox] { width: 18px; height: 18px; }
   @media (max-width: 800px) { .report-form { grid-template-columns: 1fr; } }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; }
   .box { border: 2px dashed #C9D8EA; border-radius: 16px; padding: 14px; margin-top: 12px; background: #FBFDFF; }
@@ -3101,8 +3108,9 @@ function renderRepForm() {
     '<button class="btn soft" style="padding:12px 14px" onclick="aboExcel()">⬇️ إكسل</button></div>' +
     '<p style="color:var(--muted);margin:8px 0 0;font-size:13px">🧾 <b>الفواتير:</b> ملخص لكل فرع + كل فاتورة: المورد، وقت الرفع، وقت الإدخال، رقم السيستم، والرجوع للفرع وسببه &nbsp;•&nbsp; ' +
     '📦 <b>الأصناف:</b> الأصناف اللي سعر شرائها زاد أو قل بالنسبة دي أو أكتر، واللي بيعها أقل من شرائها + الأصناف الجديدة وتعديلات البيع</p></div>' +
-    '</div><div id="liRepBox"></div>';
+    '</div>' + jrpBoxHtml() + '<div id="liRepBox"></div>';
   aboLoadStores();
+  jrpLoadStores();
 }
 // ---------- تقارير فروع أبو سمرة (لإدارة أبو سمرة) ----------
 const aboCache = {};
@@ -3750,7 +3758,7 @@ function tourSteps() {
         : 'تحت كل فاتورة فيه شات مع الفرع: ردود سريعة جاهزة، وتقدر تبعت صورة 📷 (أو تلزق صورة)، وعلامة ✓✓ لما الفرع يشوف.\n"ملاحظة داخلية" 🔒 = للدعم بس.' },
     { el: '#navStores', t: 'المحلات 🏪', b: 'لوحة زي تريلو: عمود لكل محل وكل فاتورة كارت بالأحداث بتاعتها بالترتيب. ومنها تفتح شات الفرع العام.' },
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
-    { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة.' },
+    { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
     { el: '#taskNewBtn', t: 'التاسكات 📋', b: 'من «＋ تاسك» تبعت شغل لمحل أو لكذا محل، مرة واحدة أو متكررة.\nتقدر تحط صور 📷 (أو تلزق صورة) وتسجيل صوتي 🎙️ يشرح المطلوب - بيظهروا في التاسك، والصورة تتفتح كبيرة بدوسة.\nولتاسك موجودة: افتحها ودوس «📎 صور وتسجيل».' },
@@ -3800,7 +3808,7 @@ const TOUR_SAY = {
   'lu_qa': 'التَّحْميل والتَّفْريغ. صورِة السِّيسْتِم: دُوس، أَوْ اسْحَب الصّورَة، أَوْ الْزَق بِكُنْتْرول في، بَعْد السِّكْرين شوت. تَمّ رَفْع الكِمِّيَّة، بِيِبْعَت الطَّلَب لِلجُودَة. زَميلَك يِقارِن شيت المَنْدوب بِصورِة السِّيسْتِم جَنْب بَعْض، ويِعْتِمِد أَوْ يْرَجَّع. والمَنْدوب بِيِسْتِلِم الصّورَة بَعْد الاعْتِماد بَسّ.',
   'المحلات 🏪': 'المَحَلّات. لُوحَة فيها عَمود لِكُلّ مَحَلّ، وكُلّ فاتورَة كارْت بِالأَحْداث بِتاعِتْها بِالتَّرْتيب. ومِنْها تِفْتَح شات الفَرْع.',
   'الأداء 🏆': 'الأَداء. سُرْعِة الاسْتِلام والإِدْخال لِكُلّ مُوَظَّف، وتَقْييم الجُودَة، ونِسْبِة الفَواتير اللي عَدِّت مِن أَوِّل مَرَّة.',
-  'تقارير الفروع 📊': 'تَقارير الفُروع. تَقْرير بي دي إِف لِأَيّ فَرْع، في أَيّ فَتْرَة.',
+  'تقارير الفروع 📊': 'تَقارير الفُروع. تَقْرير بي دي إِف لِأَيّ فَرْع، في أَيّ فَتْرَة. وفيها تَقْرير الجَرْد الذَّكي: تِخْتار الفَرْع، يِطْلَعْلَك أَخْطاء الجَرْد بِالتَّفْصيل، مين فَتَح إِيه، ومين سَجِّل كام، وإِمْتى. وإِكْسِل لِلفَرْع يِكْتِب فيه العَدَد الصَّحّ، وتِرْفَع رَدُّه وتْعَدِّل بِزُرار أَوْ بِإيدَك.',
   'الطلبات الدورية 🔁': 'الطَّلَبات الدَّوْرِيَّة. طَلَبات المُوَزِّع الرَّئيسي اللي بِتِتْعِمِل لِوَحْدَها لِلفُروع في مَواعيدْها، وتِتابِع مِنْها اتْعَمَلِت وَلّا لَأ. وأَوِّل ما تِفْتَحْها، هَتْلاقي لِيها جُولِة شَرْح لِوَحْدَها.',
   'دردشة الفريق 💬': 'دَرْدَشِة الفَريق. زَيّ واتْساب بين فَريق الدَّعْم والجُودَة: جْروب لِلفَريق كُلُّه، ورَسايِل خاصَّة. اكْتِب عَلامِة آت، وبَعْدَها اسْم زَميلَك، عَلَشان تِعْمِلُّه مِنْشِن. وتِقْدَر تِبْعَت صُوَر، وفيديو، ومِلَفّات، ورِسالَة صُوتِيَّة.',
   'التاسكات 📋': 'التّاسْكات. مِن زُرار تاسْك، تِبْعَت شُغْل لِمَحَلّ أَوْ لِكَذا مَحَلّ، مَرَّة واحْدَة أَوْ مِتْكَرَّرَة. وتِقْدَر تْحُطّ صُوَر، أَوْ تِلْزَق صورَة، وتَسْجيل صُوتي يِشْرَح المَطْلوب. بِيِظْهَروا في التّاسْك، والصّورَة بِتِتْفِتِح كِبيرَة بِدوسَة. ولِتاسْك مَوْجودَة، افْتَحْها ودُوس صُوَر وتَسْجيل.',
@@ -5958,7 +5966,7 @@ const UM_NAMES = {
   LineIssues: '⚠️ مشاكل سطور الفواتير', Stagnation: '🐢 الأصناف الراكدة', Collect: '💰 التحصيل اليومي', TaskPrio: '📌 أولوية التاسكات',
   InvLineFix: '🛠️ تصحيح سطور الفواتير', Returns: '↩️ مرتجعات أبو سمرة', QaPeer: '🔍 مراجعة الزملاء للفواتير', TaskIns: '📝 تعليمات التاسكات',
   BranchArchive: '🗄️ أرشفة أصناف الفروع', JardFix: '🧰 تصحيح الجرد', InvQaNotify: '🔔 إشعارات مراجعة الفواتير', WorkQueue: '🗂️ توزيع الشغل',
-  AboReport: '📊 تقرير أبو سمرة', Comments: '💬 التعليقات', LineOrder: '↕️ ترتيب سطور الفاتورة', Migrate: '🚚 النقل لحساب جديد',
+  AboReport: '📊 تقرير أبو سمرة', JardReport: '🔍 تقرير الجرد الذكي', Comments: '💬 التعليقات', LineOrder: '↕️ ترتيب سطور الفاتورة', Migrate: '🚚 النقل لحساب جديد',
   ItemMoves: '🔁 حركة الأصناف', ItemMovesTick: '🔁 حركة الأصناف', JardGate: '🚪 إذن الجرد', JardMark: '🏷️ علامة الجرد', JardPush: '⬆️ رفع الجرد على السيستم',
   XlsWriter: '📄 ملفات الإكسل', SaveFast: '⚡ حفظ الجرد', Code: '📋 الجرد', 'الرمز': '📋 الجرد', Directory: '👥 دليل الموظفين'
 };
@@ -6046,7 +6054,7 @@ const RM_NAMES = {
   bsAll: 'مزامنة كل الفروع', bsAutoSet: 'ضبط المزامنة التلقائية', bsBranch: 'مزامنة فرع', bsStatus: 'حالة مزامنة الفروع', bsStop: 'إيقاف المزامنة',
   changes: 'تحديثات الجرد الجديدة', chatImage: 'صورة في شات الفرع', chatList: 'رسائل شات الفرع', chatSend: 'رسالة من الفرع', chatUnread: 'رسائل الفرع الجديدة',
   colBranch: 'التحصيل: فرع', colInit: 'التحصيل: فتح الصفحة', colMonth: 'التحصيل: الشهر', colSaved: 'التحصيل: المحفوظ', colSetPct: 'التحصيل: ضبط النسبة',
-  dAboReport: 'تقرير أبو سمرة', dAttendance: 'الحضور والانصراف',
+  dAboReport: 'تقرير أبو سمرة', dJrpApply: 'تقرير الجرد: تعديل من رد الفرع', dJrpData: 'تقرير الجرد: قراية شيت الفرع', dJrpStores: 'تقرير الجرد: الفروع', dAttendance: 'الحضور والانصراف',
   dBaBranches: 'أرشفة الأصناف: الفروع', dBaRetry: 'أرشفة الأصناف: إعادة المحاولة', dBaRun: 'أرشفة الأصناف: تنفيذ', dBaScan: 'أرشفة الأصناف: فحص', dBaStatus: 'أرشفة الأصناف: الحالة',
   dBeat: 'الداش بورد مفتوح (نبض)', dBsOne: 'مزامنة فرع واحد', dChat: 'شات الداش بورد', dChatImage: 'صورة في شات الداش بورد', dChatSend: 'رسالة من الداش بورد',
   dCmAdd: 'إضافة تعليق', dCmDel: 'مسح تعليق', dCmEdit: 'تعديل تعليق', dCmFile: 'مرفق تعليق', dCmList: 'التعليقات',
@@ -7889,6 +7897,613 @@ function drawPerf_() {
   const t = ls('dashToken');
   if (t) { token = t; me = ls('dashName') || ''; showApp(); }
 })();
+// ---------- تقرير الجرد الذكي: التحليل (بيشتغل على بيانات شيت جرد الفرع اللي جاية من dJrpData) ----------
+const JRP_ARCH_CAT = 'أرشيف أصناف قديمة';
+function jrpNorm(s) { return String(s == null ? '' : s).trim().replace(/\s+/g, ' '); }
+function jrpBc(s) { return String(s == null ? '' : s).replace(/\s+/g, '').replace(/^\*+|\*+$/g, '').replace(/^0+/, ''); }
+function jrpSize(name) { const m = String(name || '').match(/(^|[^\d])\*\s*(\d+)\s*$/); return m ? Number(m[2]) : 0; }
+// الأصناف اللي بتتعدّ بالجركن وبتتحوّل لوحدة السيستم (نفس قواعد تطبيق الجرد)
+const JRP_UNITS = [{ w: ['ابوسمرة', '10لتر'], pack: 'جركن', per: 20, unit: 'نص لتر' }, { w: ['كلور', '20لتر'], pack: 'جركن', per: 60, unit: 'كيلو' }];
+function jrpKey(s) { return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ''); }
+function jrpUnit(name) { const n = jrpKey(name); return JRP_UNITS.find(u => u.w.every(w => n.indexOf(jrpKey(w)) >= 0)) || null; }
+function jrpR3(v) { return Math.round(v * 1000) / 1000; }
+// الباركود اللي الكاميرا قرته بحروف زيادة (]C1 قدام الباركود، أو حروف Codabar في الأول والآخر)
+function jrpCleanScan(b) {
+  let s = String(b || '').trim();
+  s = s.replace(/^\][A-Za-z]\d/, '');
+  const m = s.match(/^[A-Da-d](\d+)[A-Da-d]$/); if (m) s = m[1];
+  return s;
+}
+function jrpAnalyze(raw) {
+  const arch = new Set((raw.arch || []).map(String)), svc = new Set((raw.svc || []).map(String));
+  const items = [], byId = {};
+  (raw.items || []).forEach(r => {
+    const x = { id: String(r[0]), name: jrpNorm(r[1]), bc: String(r[2] || '').trim(), subs: String(r[3] || '').split(/[,،]/).map(s => s.trim()).filter(Boolean),
+      price: Number(r[4]) || 0, before: r[5] == null ? 0 : Number(r[5]), after: r[6] == null ? null : Number(r[6]), date: r[7] || 0, by: r[8] || '',
+      slots: r[9] || [], cartons: r[10], zone: r[11] || '' };
+    if (!x.name || x.name === '0') return;
+    x.arch = arch.has(x.bc); x.svc = svc.has(x.bc); x.size = jrpSize(x.name); x.unit = jrpUnit(x.name); x.counted = x.after !== null;
+    x.logs = []; x.scans = [];
+    items.push(x); if (!(x.id in byId)) byId[x.id] = x;
+  });
+  (raw.logs || []).forEach(l => {
+    const x = byId[String(l[0])]; if (!x) return;
+    x.logs.push({ id: x.id, user: l[1], t: l[2] || l[7] || 0, qty: l[3], dp: l[4] || 0, dc: l[5] || 0, size: l[6] || x.size, tDev: l[7] || 0, zone: l[8] || '' });
+  });
+  const nf = {};
+  (raw.scans || []).forEach(s => {
+    const sc = { id: String(s[0] || ''), bc: String(s[1] || ''), user: s[2], t: s[3] || 0, res: s[4], src: s[5], name: s[6] };
+    const x = byId[sc.id];
+    if (x) x.scans.push(sc);
+    else if (sc.res === 'مش موجود' || !x) { const k = sc.bc || '؟'; (nf[k] = nf[k] || []).push(sc); }
+  });
+  items.forEach(x => { x.logs.sort((a, b) => a.t - b.t); x.scans.sort((a, b) => a.t - b.t); });
+  const allLogs = [].concat(...items.map(x => x.logs)).sort((a, b) => a.t - b.t);
+  const netOf = l => (l.dp || 0) + (l.dc || 0) * (l.size || 0);
+
+  // ===== تلميحات ذكية على كمية (صنف أو مجموعة نسخ) =====
+  const hintsFor = (rows, after, before) => {
+    const H = [], logs = [].concat(...rows.map(x => x.logs)).sort((a, b) => a.t - b.t), size = rows[0].size, price = Math.max(...rows.map(x => x.price)) || 0;
+    // لو شلنا تسجيل واحد المجموع يطلع زي السيستم بالظبط
+    logs.forEach(l => {
+      const d = netOf(l);
+      if (d > 0 && before > 0 && Math.abs(after - d - before) < 0.001 && d * price >= 200)
+        H.push({ type: 'drop', log: l, text: 'لو شلنا تسجيل <b>+' + jrpNum(d) + '</b> (' + jrpEsc(l.user) + ' - ' + jrpTime(l.t) + ') المجموع يبقى <b>' + jrpNum(before) + '</b> = رصيد السيستم بالظبط ← غالباً التسجيل ده غلط أو اتعدّ مرتين' });
+    });
+    // نفس الكمية اتسجلت مرتين ورا بعض
+    for (let i = 1; i < logs.length; i++) {
+      const a = logs[i - 1], b = logs[i], da = netOf(a), db = netOf(b);
+      if (da > 0 && da === db && a.user === b.user && a.id === b.id && b.t - a.t <= 15 * 60000 && db * price >= 200 && Math.abs(after - db - before) < Math.abs(after - before))
+        H.push({ type: 'twice', text: jrpEsc(b.user) + ' سجّل <b>+' + jrpNum(db) + '</b> مرتين ورا بعض (' + jrpTime(a.t) + ' و ' + jrpTime(b.t) + ') ← احتمال اتسجلت مرتين بالغلط' });
+    }
+    if (before > 0 && after > 0) {
+      // الكمية متضربة في رقم (كرتونة / تحويل جركن) مرتين
+      const un = rows[0].unit, facs = [...new Set([size, un ? un.per : 0].filter(f => f > 1))];
+      facs.forEach(f => {
+        if (after % f === 0) { const q = after / f; if (q > 0 && Math.abs(q - before) / before <= 0.15 && after > before * 3)
+          H.push({ type: 'mult', text: '<b>' + jrpNum(after) + '</b> = ' + jrpNum(q) + ' × ' + f + '، و' + jrpNum(q) + ' قريبة جداً من رصيد السيستم (' + jrpNum(before) + ') ← غالباً الكمية اتضربت في ' + f + ' بالغلط (' + (f === size ? 'الكرتونة اتحسبت مرتين' : 'الكمية اتكتبت بال' + un.unit + ' مكان عدد ال' + un.pack + ' فالتحويل اتعمل مرتين') + ')' }); }
+      });
+      // اتعدّ بالكرتونة واتكتب في خانة القطع
+      if (size > 1 && after * 3 < before) { const p = after * size; if (Math.abs(p - before) / before <= 0.15)
+        H.push({ type: 'div', text: jrpNum(after) + ' × ' + size + ' = ' + jrpNum(p) + ' قريبة من رصيد السيستم (' + jrpNum(before) + ') ← احتمال اتعدّ بالكرتونة واتكتب في خانة القطع' }); }
+    }
+    // رقم شكله باركود
+    logs.forEach(l => { if (Math.abs(l.dp || 0) >= 1e5) H.push({ type: 'bc', text: 'تسجيل فيه رقم <b>' + jrpNum(l.dp) + '</b> (' + jrpEsc(l.user) + ') ← شكله باركود اتكتب مكان الكمية' }); });
+    const users = [...new Set(logs.map(l => l.user).filter(Boolean))];
+    if (users.length > 1) H.push({ type: 'multi', text: 'اتجرد من ' + users.length + ' أشخاص (' + users.map(jrpEsc).join('، ') + ') ← اتأكد إنهم ما عدّوش نفس المكان مرتين' });
+    return H;
+  };
+
+  // ===== 1) الأصناف المكررة (نفس الاسم في أكتر من سطر) =====
+  const byName = {};
+  items.forEach(x => { (byName[x.name] = byName[x.name] || []).push(x); });
+  const dup = [], inCase = new Set(), catalogDup = [];
+  Object.keys(byName).forEach(nm => {
+    const g = byName[nm];
+    if (g.length < 2) return;
+    const act = g.filter(x => !x.arch && !x.svc), cnt = g.filter(x => x.counted);
+    if (act.length > 1) catalogDup.push(g);
+    if (!cnt.length) return;
+    let target = null;
+    const actCnt = act.filter(x => x.counted);
+    if (act.length === 1) target = act[0];
+    else if (actCnt.length === 1) target = actCnt[0];
+    else if (act.length > 1) {
+      target = act.find(a => act.some(b => b !== a && a.subs.map(jrpBc).indexOf(jrpBc(b.bc)) >= 0)) ||
+        act.slice().sort((a, b) => Math.abs(b.before) - Math.abs(a.before) || (b.counted - a.counted))[0];
+    }
+    if (!target) return; // كل النسخ أرشيف (بيتشافوا تحت في أصناف الأرشيف)
+    const wrong = cnt.filter(x => x !== target);
+    const leftStock = g.filter(x => x !== target && !x.counted && x.before > 0);
+    if (!wrong.length && !(target.counted && leftStock.length)) return;
+    const after = jrpR3(cnt.reduce((s, x) => s + x.after, 0)), before = jrpR3(g.reduce((s, x) => s + x.before, 0));
+    const tag = x => 'الكود ' + x.bc + (x.arch ? ' (أرشيف)' : '');
+    const P = [];
+    if (wrong.length) {
+      P.push('اتجرد <b>' + wrong.map(x => jrpNum(x.after) + '</b> على ' + jrpEsc(tag(x))).join('، <b>') + (target.counted ? '، و<b>' + jrpNum(target.after) + '</b> على الكود الصح ' + jrpEsc(target.bc) : '') +
+        ' ← ' + (target.counted ? 'الجرد اتقسم على أكتر من نسخة' : 'والكود الصح <b>' + jrpEsc(target.bc) + '</b> (رصيده ' + jrpNum(target.before) + ') متجردش'));
+      if (!target.counted) P.push('لو الجرد اترفع كده: الكود الصح هيتصفّر و' + (wrong.some(x => x.arch) ? 'نسخة الأرشيف' : 'النسخة التانية') + ' هتاخد الكمية');
+    } else {
+      P.push('اتجرد <b>' + jrpNum(target.after) + '</b> على الكود ' + jrpEsc(target.bc) + '، والنسخة التانية (' + leftStock.map(x => jrpEsc(tag(x)) + ' رصيدها ' + jrpNum(x.before)).join('، ') + ') متجردتش ← الرصيد متقسم على نسختين');
+    }
+    const H = hintsFor(g, after, before);
+    // الكاميرا قرت باركود موجود على النسختين فراح على النسخة الغلط
+    const tb = new Set([target.bc].concat(target.subs).map(jrpBc));
+    wrong.forEach(x => {
+      const s = x.scans.find(s => s.src === 'كاميرا' && tb.has(jrpBc(s.bc)));
+      if (s) H.unshift({ type: 'coll', text: 'الباركود <b>' + jrpEsc(s.bc) + '</b> متسجل على النسختين (أساسي في واحدة وفرعي في التانية) ← الكاميرا قرته وفتحت ' + (x.arch ? 'نسخة الأرشيف' : 'النسخة التانية') + ' ← لازم الباركود يبقى على صنف واحد بس' });
+    });
+    const c = { kind: 'dup', key: 'd' + target.id, name: nm, rows: g, target: target, wrong: wrong, after: after, before: before,
+      diff: jrpR3(after - before), value: jrpR3((after - before) * (target.price || g[0].price)), problems: P, hints: H,
+      suggest: ['الفرع يعدّ الصنف ده كله مرة واحدة ويكتب العدد في الإكسل ← التعديل هيتسجل على الكود الصح <b>' + jrpEsc(target.bc) + '</b>' + (wrong.length ? ' ويتلغي من ' + wrong.map(x => jrpEsc(x.bc)).join(' و ') : ''),
+        'في السيستم: ادمج الكودين (خلّي ' + g.filter(x => x !== target).map(x => jrpEsc(x.bc)).join(' و ') + ' باركود فرعي في ' + jrpEsc(target.bc) + ') وأرشف/امسح الصنف القديم'] };
+    dup.push(c);
+    g.forEach(x => inCase.add(x));
+  });
+
+  // ===== 2) كميات مش منطقية =====
+  const qty = [];
+  items.forEach(x => {
+    if (!x.counted || inCase.has(x)) return;
+    const d = x.after - x.before, val = d * x.price, R = [];
+    if (x.after >= 1e6) R.push('الكمية <b>' + jrpNum(x.after) + '</b> رقم كبير جداً ← شكله باركود اتكتب مكان الكمية');
+    if (x.logs.some(l => Math.abs(l.dp || 0) >= 1e5) && x.after < 1e6) R.push('فيه تسجيل برقم كبير جداً (شكله باركود)');
+    if (x.before <= 0 && x.after >= 50 && x.after * x.price >= 1000) R.push('كان <b>' + jrpNum(x.before) + '</b> في السيستم واتجرد <b>' + jrpNum(x.after) + '</b>');
+    if (x.before > 0 && x.after >= 3 * x.before && val >= 1000) R.push('الجرد <b>' + jrpNum(x.after) + '</b> = ' + jrpNum(Math.round(x.after / x.before * 10) / 10) + ' مرة قد رصيد السيستم (' + jrpNum(x.before) + ')');
+    if (x.before > 0 && x.after <= x.before / 3 && -val >= 1500) R.push('عجز كبير: السيستم <b>' + jrpNum(x.before) + '</b> والجرد <b>' + jrpNum(x.after) + '</b>');
+    const H = hintsFor([x], x.after, x.before);
+    if (!R.length && Math.abs(val) >= 300) {
+      if (H.some(h => h.type === 'twice')) R.push('نفس الكمية اتسجلت مرتين ورا بعض');
+      else if (H.some(h => h.type === 'drop')) R.push('فيه تسجيل لو اتشال الكمية تطابق السيستم بالظبط');
+      else if (H.some(h => h.type === 'mult')) R.push('الكمية شكلها متضربة مرتين');
+    }
+    if (!R.length && Math.abs(val) >= 5000) R.push('فرق كبير بالفلوس: ' + (d > 0 ? 'زيادة' : 'عجز') + ' <b>' + jrpNum(Math.abs(d)) + '</b> قطعة');
+    if (!R.length) return;
+    qty.push({ kind: 'qty', key: 'q' + x.id, name: x.name, rows: [x], target: x, after: x.after, before: x.before, diff: jrpR3(d), value: jrpR3(val), problems: R, hints: H,
+      suggest: ['الفرع يعدّ الصنف تاني ويكتب العدد الصح في الإكسل'] });
+    inCase.add(x);
+  });
+
+  // ===== 3) اتفتح ومتسجلش / الموبايل قال اتسجل ومفيش كمية وصلت =====
+  const open = [];
+  items.forEach(x => {
+    if (x.counted || inCase.has(x) || x.svc) return;
+    const ns = x.scans.filter(s => s.res === 'ما اتسجلش'), ghost = x.scans.filter(s => s.res === 'اتسجل');
+    if (!ns.length && !ghost.length) return;
+    if (x.arch && x.before <= 0) return;
+    const P = [];
+    if (ns.length) P.push('اتفتح ' + ns.length + ' مرة (' + [...new Set(ns.map(s => s.user))].map(jrpEsc).join('، ') + ') واتقفل من غير ما يتسجل');
+    if (ghost.length) P.push('الموبايل قال «اتسجل» ' + ghost.length + ' مرة بس مفيش ولا كمية وصلت الشيت ← احتمال الموبايل لسه عليه أصناف ما اتبعتتش');
+    open.push({ kind: 'open', key: 'o' + x.id, name: x.name, rows: [x], target: x, after: null, before: x.before, diff: -x.before, value: jrpR3(-x.before * x.price), problems: P, hints: [],
+      suggest: ['الفرع يعدّ الصنف ويكتب العدد في الإكسل (لو مش موجود يكتب 0)'] });
+    inCase.add(x);
+  });
+
+  // ===== 4) باركودات «مش موجود» =====
+  const bcIdx = {};
+  items.forEach(x => [x.bc].concat(x.subs).forEach(b => { const k = jrpBc(b); if (k) (bcIdx[k] = bcIdx[k] || []).push(x); }));
+  const notFound = Object.keys(nf).map(bc => {
+    const L = nf[bc].sort((a, b) => a.t - b.t), clean = jrpCleanScan(bc), hit = clean !== bc ? (bcIdx[jrpBc(clean)] || [])[0] : null;
+    // بعد ما الباركود طلع مش موجود: الموظف سجّل إيه بعدها بدقيقتين؟
+    let after = null;
+    L.some(s => { const l = allLogs.find(l => l.user === s.user && l.t >= s.t && l.t - s.t <= 120000); if (l) { after = byId[l.id]; return true; } return false; });
+    return { bc: bc, n: L.length, users: [...new Set(L.map(s => s.user).filter(Boolean))], last: L[L.length - 1].t, readErr: hit || null, after: after };
+  }).filter(x => x.bc !== '؟').sort((a, b) => b.n - a.n);
+
+  // ===== للدعم: تنضيف السيستم =====
+  const archStock = items.filter(x => x.arch && !x.counted && x.before > 0 && !inCase.has(x)).sort((a, b) => b.before * b.price - a.before * a.price);
+  const archCounted = items.filter(x => x.arch && x.counted && !inCase.has(x)).sort((a, b) => b.after * b.price - a.after * a.price);
+  const coll = [];
+  Object.keys(bcIdx).forEach(k => {
+    const L = [...new Set(bcIdx[k])];
+    if (L.length < 2 || !L.some(x => !x.arch)) return;
+    coll.push({ bc: k, rows: L, counted: L.some(x => x.counted) });
+  });
+  coll.sort((a, b) => (b.counted - a.counted) || (b.rows.filter(x => !x.arch).length - a.rows.filter(x => !x.arch).length));
+  const junk = [];
+  items.forEach(x => {
+    if (x.arch || x.svc) return;
+    const bad = [x.bc].concat(x.subs).filter(b => { const s = String(b).replace(/\*/g, '').trim(); return s && (/[^0-9A-Za-z\-]/.test(s) || (/^\d+$/.test(s) && s.length <= 4)); });
+    if (bad.length) junk.push({ x: x, bad: bad });
+  });
+
+  const act = items.filter(x => !x.arch && !x.svc);
+  const cases = dup.concat(qty, open);
+  cases.forEach(c => { c.events = jrpEvents(c.rows); });
+  const sortV = (a, b) => Math.abs(b.value) - Math.abs(a.value);
+  dup.sort(sortV); qty.sort(sortV); open.sort(sortV);
+  return { store: raw.store, at: raw.at, sheetUrl: raw.sheetUrl, markAt: raw.markAt, pushAt: raw.pushAt, items: items, byId: byId,
+    counted: items.filter(x => x.counted).length, activeN: act.length, activeCounted: act.filter(x => x.counted).length,
+    countValue: jrpR3(items.filter(x => x.counted).reduce((s, x) => s + x.after * x.price, 0)),
+    people: [...new Set(allLogs.map(l => l.user).filter(Boolean))],
+    firstAt: allLogs.length ? allLogs[0].t : 0, lastAt: allLogs.length ? allLogs[allLogs.length - 1].t : 0,
+    dup: dup, qty: qty, open: open, notFound: notFound, archStock: archStock, archCounted: archCounted, coll: coll, junk: junk, catalogDup: catalogDup };
+}
+
+// ===== الخط الزمني للصنف (كل نسخه): مين فتح، مين سجّل كام، وإمتى =====
+function jrpEvents(rows) {
+  const multi = rows.length > 1, ev = [], used = new Set();
+  const tag = x => multi ? ' على <span class="code' + (x.arch ? ' ar' : '') + '">' + jrpEsc(x.bc) + (x.arch ? ' أرشيف' : '') + '</span>' : '';
+  const how = s => s.src === 'كاميرا' ? 'مسح الباركود بالكاميرا' : s.src === 'بحث' ? 'دوّر بالاسم' : s.src === 'كتابة' ? 'كتب الباركود بإيده' : 'فتح الصنف';
+  rows.forEach(x => {
+    x.logs.forEach(l => {
+      const lt = l.tDev || l.t;
+      let best = null;
+      x.scans.forEach((s, i) => { const k = x.id + '|' + i; if (!used.has(k) && s.user === l.user && s.res === 'اتسجل' && s.t <= lt + 5000 && lt - s.t <= 300000 && (!best || s.t > best.s.t)) best = { s: s, k: k }; });
+      if (best) used.add(best.k);
+      const d = l.dp || 0, c = l.dc || 0, parts = [];
+      if (d) parts.push((d > 0 ? '+' : '') + jrpNum(d) + ' ' + (x.unit ? x.unit.unit : 'قطعة'));
+      if (c) parts.push((c > 0 ? '+' : '') + jrpNum(c) + ' كرتونة');
+      const sup = /^الدعم/.test(l.user || '');
+      ev.push({ t: best ? best.s.t : l.t, user: l.user, kind: sup ? 'sup' : 'log',
+        text: (sup ? 'عدّل من رد الفرع' : best ? how(best.s) + tag(x) + '، وسجّل' : 'سجّل' + tag(x) + ' (من غير مسح جديد)') + ' <b>' + (parts.join(' و ') || 'تعديل') + '</b> ← المجموع ' + jrpNum(l.qty) });
+    });
+  });
+  rows.forEach(x => x.scans.forEach((s, i) => {
+    if (used.has(x.id + '|' + i)) return;
+    const bad = s.res === 'ما اتسجلش';
+    ev.push({ t: s.t, user: s.user, kind: bad ? 'bad' : 'scan', text: how(s) + ' وفتح الصنف' + tag(x) + (bad ? ' وقفله من غير ما يسجّل ❌' : s.res === 'اتسجل' ? ' (الموبايل قال اتسجل بس الكمية ما وصلتش الشيت)' : '') });
+  }));
+  return ev.sort((a, b) => a.t - b.t);
+}
+function jrpNum(v) { return Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
+function jrpEsc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function jrpTime(t) { if (!t) return ''; const d = new Date(t); return d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' }) + ' ' + d.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }); }
+
+// ---------- تقرير الجرد الذكي: صفحة التقرير (PDF) ----------
+const JRP_CSS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap"><style>' +
+  'body{font-family:Cairo,Tahoma,sans-serif;margin:0;color:#17212E;background:#fff}.page{max-width:1100px;margin:0 auto;padding:28px}' +
+  '.hd{display:flex;align-items:center;justify-content:space-between;border-bottom:4px solid #1479D3;padding-bottom:14px}.hd img{height:70px}.hd h1{margin:0;font-size:24px;color:#0B3D6E}.hd p{margin:2px 0;color:#6B7785}' +
+  '.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin:18px 0}.k{border-radius:14px;padding:12px;color:#fff}.k small{opacity:.92}.k b{display:block;font-size:21px}' +
+  '.k1{background:#1479D3}.k2{background:#22A04B}.k3{background:#E67E00}.k4{background:#C62828}.k5{background:#0B3D6E}.k6{background:#6C4BD8}' +
+  '.sec{margin-top:26px}.sec>h2{color:#0B3D6E;margin:0 0 4px;font-size:19px;border-inline-start:5px solid #1479D3;padding-inline-start:10px}.sec>p.sub{margin:0 0 10px;color:#6B7785;font-size:13px}' +
+  '.notes{background:linear-gradient(135deg,#FFF8EC,#F2F8FF);border:1.5px solid #F3DDB8;border-radius:16px;padding:10px 18px;margin:0}.notes li{margin:4px 0;line-height:1.9;list-style:none}' +
+  '.case{border:1.5px solid #DCE6F2;border-radius:16px;padding:14px 16px;margin:12px 0;page-break-inside:avoid;background:#fff}' +
+  '.case.dup{border-color:#F3C98B}.case.qty{border-color:#F5C2BD}.case.open{border-color:#C9DDF5}' +
+  '.ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.ch .n{background:#0B3D6E;color:#fff;border-radius:999px;min-width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}' +
+  '.ch h3{margin:0;font-size:17px;flex:1}.ch .val{font-weight:800;direction:ltr;border-radius:10px;padding:2px 10px}.ch .val.up{background:#FDECEA;color:#B3261E}.ch .val.dn{background:#FFF3E0;color:#C25E00}' +
+  '.facts{display:flex;gap:16px;flex-wrap:wrap;color:#4A5868;font-size:13px;margin:6px 0 4px}.facts b{color:#17212E}' +
+  '.prob{margin:6px 0;padding:0;list-style:none}.prob li{background:#FFF6F5;border-inline-start:4px solid #C62828;padding:6px 10px;border-radius:8px;margin:4px 0;line-height:1.8}' +
+  'table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}th{background:#0B3D6E;color:#fff;padding:7px 6px;text-align:right}td{padding:6px;border-bottom:1px solid #DFE7F1;vertical-align:top}' +
+  'tbody tr:nth-child(even) td{background:#F8FBFE}tr{page-break-inside:avoid}.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}.mut{color:#8A96A3}' +
+  'table.tl td:first-child{white-space:nowrap;color:#4A5868;width:110px}table.tl td:nth-child(2){white-space:nowrap;font-weight:700;width:100px}table.tl tr.bad td{background:#FDECEA!important}table.tl tr.sup td{background:#E8F5EC!important}' +
+  '.code{display:inline-block;direction:ltr;background:#EEF4FB;border-radius:6px;padding:0 6px;font-weight:700;font-size:12px}.code.ar{background:#FFE9D6;color:#9A4A00}' +
+  '.ai,.sg{margin-top:8px;border-radius:12px;padding:8px 12px;line-height:1.9}.ai{background:#F3EEFF;border:1px solid #DCCFFF}.sg{background:#E8F5EC;border:1px solid #BFE5CB}.ai ul,.sg ul{margin:2px 0;padding-inline-start:18px}' +
+  '.tg{display:inline-block;border-radius:999px;padding:1px 9px;font-weight:800;font-size:11.5px;white-space:nowrap}.t-dup{background:#FFF3E0;color:#C25E00}.t-qty{background:#FDECEA;color:#B3261E}.t-open{background:#E8F1FD;color:#1565D8}.t-ar{background:#FFE9D6;color:#9A4A00}.t-ok{background:#E6F4EA;color:#1E7D3A}' +
+  '.empty{color:#1E7D3A;background:#E6F4EA;border-radius:12px;padding:10px 14px;font-weight:700}.more{color:#6B7785;font-size:12.5px;margin-top:6px}' +
+  '.supbox{margin-top:30px;border:2px dashed #9FB3C8;border-radius:18px;padding:6px 16px 16px;background:#FAFCFF}' +
+  '.ft{margin-top:26px;border-top:1px solid #DFE7F1;padding-top:10px;color:#6B7785;font-size:12px;display:flex;justify-content:space-between}' +
+  '.pb{position:fixed;top:14px;left:14px;z-index:5;display:flex;gap:8px}.pb button{font-family:Cairo;font-size:15px;font-weight:700;background:#1479D3;color:#fff;border:0;border-radius:10px;padding:10px 18px;cursor:pointer}' +
+  '@media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.page{padding:14px}table{font-size:11px}}' +
+  '@media print{.pb{display:none}.page{padding:0}.brk{page-break-before:always}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
+
+function jrpMoney(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
+function jrpSigned(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + jrpMoney(Math.abs(v)) + ' ج'; }
+function jrpCaseHtml(c, i) {
+  const lab = { dup: ['t-dup', '🔁 صنف مكرر'], qty: ['t-qty', '⚠️ كمية مش منطقية'], open: ['t-open', '👀 اتفتح ومتسجلش'] }[c.kind];
+  const ev = c.events || [];
+  const multi = c.rows.length > 1;
+  const codes = multi ? c.rows.map(x => '<span class="code' + (x.arch ? ' ar' : '') + '">' + jrpEsc(x.bc) + (x.arch ? ' أرشيف' : '') + '</span>' +
+    ' <span class="mut">رصيد ' + jrpNum(x.before) + (x.counted ? ' / اتجرد ' + jrpNum(x.after) : ' / متجردش') + '</span>').join(' &nbsp; ') : '<span class="code">' + jrpEsc(c.target.bc) + '</span>';
+  return '<div class="case ' + c.kind + '"><div class="ch"><span class="n">' + (i + 1) + '</span><h3>' + jrpEsc(c.name) + '</h3><span class="tg ' + lab[0] + '">' + lab[1] + '</span>' +
+    (c.value ? '<span class="val ' + (c.value > 0 ? 'up' : 'dn') + '">' + jrpSigned(c.value) + '</span>' : '') + '</div>' +
+    '<div class="facts"><span>' + codes + '</span></div>' +
+    '<div class="facts"><span>رصيد السيستم: <b class="num">' + jrpNum(c.before) + '</b></span><span>اتجرد: <b class="num">' + (c.after === null ? 'متجردش' : jrpNum(c.after)) + '</b></span>' +
+    (c.after !== null ? '<span>الفرق: <b class="num">' + (c.diff > 0 ? '+' : '') + jrpNum(c.diff) + '</b></span>' : '') + '<span>سعر الشراء: <b class="num">' + jrpNum(c.target.price) + '</b></span></div>' +
+    '<ul class="prob">' + c.problems.map(p => '<li>' + p + '</li>').join('') + '</ul>' +
+    (ev.length ? '<table class="tl"><thead><tr><th>الوقت</th><th>مين</th><th>عمل إيه</th></tr></thead><tbody>' +
+      ev.map(e => '<tr class="' + (e.kind === 'bad' ? 'bad' : e.kind === 'sup' ? 'sup' : '') + '"><td>' + jrpTime(e.t) + '</td><td>' + jrpEsc(e.user || '-') + '</td><td>' + e.text + '</td></tr>').join('') + '</tbody></table>' : '') +
+    (c.hints.length ? '<div class="ai">💡 <b>التحليل:</b><ul>' + c.hints.map(h => '<li>' + h.text + '</li>').join('') + '</ul></div>' : '') +
+    '<div class="sg">✅ <b>المقترح:</b><ul>' + c.suggest.map(s => '<li>' + s + '</li>').join('') + '</ul></div></div>';
+}
+function jrpReportHtml(r, logo, made) {
+  const all = r.dup.concat(r.qty, r.open), tot = all.reduce((s, c) => s + Math.abs(c.value), 0);
+  const d2 = t => t ? new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric', year: 'numeric' }) : '';
+  const notes = [];
+  if (r.markAt) notes.push('🏷️ علامة الجرد (9999 ← 0) اتعملت ' + jrpTime(r.markAt) + ' ← أي صنف ما اتجردش رصيده على السيستم بقى صفر');
+  else notes.push('🏷️ علامة الجرد لسه ما اتعملتش للفرع ده');
+  if (r.pushAt && r.pushAt > (r.markAt || 0)) notes.push('⬆️ كميات الجرد <b>اترفعت على السيستم</b> ' + jrpTime(r.pushAt) + ' ← أي تعديل من رد الفرع محتاج يترفع تاني (أو يتعدّل في السيستم)');
+  else notes.push('⬆️ كميات الجرد لسه ما اترفعتش على السيستم ← وقت مناسب تصلّح الأخطاء قبل الرفع');
+  if (r.dup.length) notes.push('🔁 <b>' + r.dup.length + ' صنف</b> متسجل أكتر من مرة والجرد راح على النسخة الغلط أو اتقسم');
+  if (r.qty.length) notes.push('⚠️ <b>' + r.qty.length + ' صنف</b> كميته مش منطقية ومحتاج يتعدّ تاني');
+  if (r.open.length) notes.push('👀 <b>' + r.open.length + ' صنف</b> اتفتح ومتسجلش وعليه رصيد في السيستم');
+  if (r.notFound.length) notes.push('🔎 <b>' + r.notFound.length + ' باركود</b> اتمسح وطلع «مش موجود»');
+  const sec = (id, t, sub, L, brk) => '<div class="sec' + (brk ? ' brk' : '') + '" id="' + id + '"><h2>' + t + ' (' + L.length + ')</h2><p class="sub">' + sub + '</p>' +
+    (L.length ? L.map(jrpCaseHtml).join('') : '<div class="empty">✅ مفيش</div>') + '</div>';
+  const lim = (L, n, row, head) => '<table><thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + L.slice(0, n).map(row).join('') + '</tbody></table>' +
+    (L.length > n ? '<div class="more">… و' + (L.length - n) + ' تانيين (موجودين كلهم في الإكسل)</div>' : '');
+  const archV = r.archStock.reduce((s, x) => s + x.before * x.price, 0);
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الجرد الذكي - ' + jrpEsc(r.store) + '</title>' + JRP_CSS + '</head><body>' +
+    '<div class="pb"><button onclick="print()">🖨 طباعة / حفظ PDF</button></div><div class="page">' +
+    '<div class="hd"><div><h1>🔍 تقرير الجرد الذكي</h1><p><b>فرع ' + jrpEsc(r.store) + '</b></p><p>الجرد: من ' + jrpTime(r.firstAt) + ' لحد ' + jrpTime(r.lastAt) + ' &nbsp;•&nbsp; جرد: ' + r.people.map(jrpEsc).join('، ') + '</p></div><img src="' + logo + '"></div>' +
+    '<div class="grid"><div class="k k1"><small>أصناف اتجردت</small><b>' + jrpNum(r.activeCounted) + ' <small>من ' + jrpNum(r.activeN) + '</small></b></div>' +
+    '<div class="k k5"><small>قيمة الجرد</small><b>' + jrpMoney(r.countValue) + '</b></div>' +
+    '<div class="k k4"><small>أصناف محتاجة مراجعة</small><b>' + all.length + '</b></div>' +
+    '<div class="k k3"><small>قيمة الفروق اللي فيها</small><b>' + jrpMoney(tot) + '</b></div>' +
+    '<div class="k k6"><small>مكررة اتجردت غلط</small><b>' + r.dup.length + '</b></div>' +
+    '<div class="k k2"><small>باركودات مش موجودة</small><b>' + r.notFound.length + '</b></div></div>' +
+    '<div class="sec"><h2>💡 ملاحظات</h2><ul class="notes">' + notes.map(n => '<li>' + n + '</li>').join('') + '</ul></div>' +
+    sec('s1', '🔁 أصناف مكررة اتجردت على النسخة الغلط', 'الصنف متسجل في السيستم أكتر من مرة (بنفس الاسم)، والجرد اتسجل على نسخة غير الكود الصح أو اتقسم بين النسخ - الأخطر الأول', r.dup) +
+    sec('s2', '⚠️ كميات مش منطقية', 'كمية متضربة أو مكررة، أو أكتر من رصيد السيستم بكتير، أو عجز كبير - مترتبة بالفلوس', r.qty, true) +
+    sec('s3', '👀 أصناف اتفتحت ومتسجلتش', 'حد فتح الصنف وقفله من غير ما يسجّل، والصنف عليه رصيد في السيستم ومتجردش خالص', r.open) +
+    '<div class="sec"><h2>🔎 باركودات اتمسحت وطلعت «مش موجود» (' + r.notFound.length + ')</h2><p class="sub">الباركود مش متسجل على أي صنف في شيت الجرد</p>' +
+    (r.notFound.length ? lim(r.notFound, 80, x => '<tr><td class="num"><b>' + jrpEsc(x.bc) + '</b></td><td class="num">' + x.n + '</td><td>' + x.users.map(jrpEsc).join('، ') + '</td><td>' + jrpTime(x.last) + '</td><td>' +
+      (x.readErr ? '📷 الكاميرا قرته بحروف زيادة - الصنف: <b>' + jrpEsc(x.readErr.name) + '</b> (غلطة قراية، اتصلّحت في التطبيق)' :
+        x.after ? 'بعدها على طول اتسجل «<b>' + jrpEsc(x.after.name) + '</b>» ← غالباً ده الصنف: ضيف الباركود ده باركود فرعي ليه' : 'محتاج يتكوّد أو يتعرف هو أنهي صنف') + '</td></tr>',
+      ['الباركود', 'اتمسح', 'مين', 'آخر مرة', 'التحليل']) : '<div class="empty">✅ مفيش</div>') + '</div>' +
+    '<div class="supbox brk"><div class="sec"><h2>🧹 للدعم: تنضيف السيستم</h2><p class="sub">حاجات في أصناف السيستم نفسه بتعمل أخطاء في الجرد - مش محتاجة الفرع</p></div>' +
+    '<div class="sec"><h2>🗄️ أصناف في الأرشيف واتلاقت في المحل (' + r.archCounted.length + ')</h2><p class="sub">تصنيفها «' + JRP_ARCH_CAT + '» بس الفرع جردها ← رجّعها لتصنيفها الأصلي</p>' +
+    (r.archCounted.length ? lim(r.archCounted, 60, x => '<tr><td>' + jrpEsc(x.name) + '</td><td class="num">' + jrpEsc(x.bc) + '</td><td class="num">' + jrpNum(x.after) + '</td><td>' + jrpEsc(x.by) + '</td></tr>', ['الصنف', 'الكود', 'اتجرد', 'جرده']) : '<div class="empty">✅ مفيش</div>') + '</div>' +
+    '<div class="sec"><h2>📦 أصناف أرشيف كان عليها رصيد ومتجردتش (' + r.archStock.length + ' صنف - ' + jrpMoney(archV) + ' ج)</h2><p class="sub">مع علامة الجرد رصيدها اتصفّر - اتأكد إنها فعلاً مش موجودة</p>' +
+    (r.archStock.length ? lim(r.archStock, 40, x => '<tr><td>' + jrpEsc(x.name) + '</td><td class="num">' + jrpEsc(x.bc) + '</td><td class="num">' + jrpNum(x.before) + '</td><td class="num">' + jrpMoney(x.before * x.price) + '</td></tr>', ['الصنف', 'الكود', 'الرصيد', 'القيمة']) : '<div class="empty">✅ مفيش</div>') + '</div>' +
+    '<div class="sec"><h2>🔀 باركود واحد بيفتح أكتر من صنف (' + r.coll.length + ')</h2><p class="sub">الكاميرا لما تقرا الباركود ده الجرد ممكن يروح على أي صنف فيهم ← خلي الباركود على صنف واحد بس</p>' +
+    (r.coll.length ? lim(r.coll, 50, c => '<tr><td class="num"><b>' + jrpEsc(c.bc) + '</b></td><td>' + c.rows.map(x => jrpEsc(x.name) + ' <span class="code' + (x.arch ? ' ar' : '') + '">' + jrpEsc(x.bc) + (x.arch ? ' أرشيف' : '') + '</span>' + (x.counted ? ' <span class="tg t-ok">اتجرد ' + jrpNum(x.after) + '</span>' : '')).join('<br>') + '</td></tr>', ['الباركود', 'الأصناف']) : '<div class="empty">✅ مفيش</div>') + '</div>' +
+    '<div class="sec"><h2>🧩 باركودات بايظة على أصناف شغالة (' + r.junk.length + ')</h2><p class="sub">أرقام قصيرة (4 أرقام أو أقل) أو حروف متكتبة بالغلط - لو الموظف كتب الكمية في البحث ممكن تفتح الصنف ده</p>' +
+    (r.junk.length ? lim(r.junk, 60, j => '<tr><td>' + jrpEsc(j.x.name) + '</td><td class="num">' + jrpEsc(j.x.bc) + '</td><td>' + j.bad.map(b => '<span class="code">' + jrpEsc(b) + '</span>').join(' ') + '</td></tr>', ['الصنف', 'الكود', 'الباركود البايظ']) : '<div class="empty">✅ مفيش</div>') + '</div>' +
+    '<div class="sec"><h2>👯 أصناف شغالة متسجلة بنفس الاسم (' + r.catalogDup.length + ')</h2><p class="sub">نفس الصنف بكودين شغالين ← ادمجهم في كود واحد قبل الجرد الجاي</p>' +
+    (r.catalogDup.length ? lim(r.catalogDup, 60, g => '<tr><td>' + jrpEsc(g[0].name) + '</td><td>' + g.map(x => '<span class="code' + (x.arch ? ' ar' : '') + '">' + jrpEsc(x.bc) + (x.arch ? ' أرشيف' : '') + '</span> <span class="mut">' + jrpNum(x.before) + '</span>').join(' &nbsp; ') + '</td></tr>', ['الصنف', 'الأكواد (والرصيد)']) : '<div class="empty">✅ مفيش</div>') + '</div></div>' +
+    '<div class="ft"><span>مدقق - تقرير الجرد الذكي</span><span>اتعمل ' + jrpTime(made || Date.now()) + '</span></div></div></body></html>';
+}
+
+// ---------- إكسل الفرع (ExcelJS): الأصناف اللي محتاجة مراجعة + عمود أصفر للعدد الصح ----------
+const JRP_XL_COLS = ['م', 'رقم الصنف', 'اسم الصنف', 'الباركود', 'اللي اتجرد', 'مين جرد', 'المطلوب', 'العدد الصح بعد المراجعة', 'ملاحظات الفرع', 'يتلغي من'];
+function jrpByPerson(rows) {
+  const m = {};
+  rows.forEach(x => x.logs.forEach(l => { const d = (l.dp || 0) + (l.dc || 0) * (l.size || 0); if (l.user && !/^الدعم/.test(l.user)) m[l.user] = (m[l.user] || 0) + d; }));
+  return Object.keys(m).filter(k => m[k]).map(k => k + ' ' + jrpNum(m[k]));
+}
+function jrpPlain(s) { return String(s || '').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'"); }
+// المطلوب من الفرع (من غير رصيد السيستم - علشان محدش يكتب الرقم اللي يطابق وخلاص)
+function jrpAsk(c) {
+  const h = t => c.hints.find(x => x.type === t);
+  const L = [];
+  if (c.kind === 'dup') L.push('الصنف ده متسجل أكتر من مرة والجرد ' + (c.target.counted ? 'اتقسم على أكتر من كود' : 'اتسجل على كود قديم') + ' - عدّ الصنف كله مرة واحدة واكتب العدد');
+  if (c.kind === 'open') L.push('اتفتح واتقفل من غير ما يتسجل - عدّه واكتب العدد (لو مش موجود اكتب 0)');
+  if (c.kind === 'qty') {
+    if (h('bc') || c.after >= 1e6) L.push('الرقم شكله باركود اتكتب مكان الكمية - عدّ تاني');
+    else if (h('mult')) L.push(c.target.unit ? 'الكمية شكلها اتكتبت بال' + c.target.unit.unit + ' مكان عدد ال' + c.target.unit.pack + ' - عدّ تاني' : 'الكمية شكلها اتضربت في الكرتونة مرتين - عدّ تاني واكتب العدد بالقطعة');
+    else if (h('div')) L.push('شكله اتعدّ بالكرتونة واتكتب قطع - اكتب العدد بالقطعة');
+    else if (c.after > c.before) L.push('العدد أكتر من المتوقع بكتير - اتأكد إنه ما اتعدّش مرتين');
+    else L.push('العدد أقل من المتوقع بكتير - دوّر على الصنف في كل الأماكن (المخزن، الرفوف، فوق وتحت الرفوف)');
+  }
+  if (c.target.unit) L.push('⚠️ اكتب عدد ال' + c.target.unit.pack + ' (ال' + c.target.unit.pack + ' = ' + c.target.unit.per + ' ' + c.target.unit.unit + ' وهيتحوّل لوحده)');
+  const dr = h('drop'); if (dr) L.push('راجع تسجيل +' + jrpNum((dr.log.dp || 0) + (dr.log.dc || 0) * (dr.log.size || 0)) + ' (' + dr.log.user + ' - ' + jrpPlain(jrpTime(dr.log.t)) + ')');
+  const tw = h('twice'); if (tw) L.push(jrpPlain(tw.text).replace(/ ← .*/, '') + ' - اتأكد');
+  return L.join(' • ');
+}
+async function jrpBuildXlsx(r, ExcelJS, logoB64) {
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'مدقق';
+  const logo = logoB64 ? wb.addImage({ base64: logoB64, extension: 'png' }) : null;
+  const navy = 'FF0B3D6E', yellow = 'FFFFF2B3', thin = { style: 'thin', color: { argb: 'FFC9D6E3' } };
+  const border = { top: thin, left: thin, bottom: thin, right: thin };
+  const sheet = (name, title, help, cols, widths, rows, hideCols) => {
+    const ws = wb.addWorksheet(name, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 6 }], properties: { defaultRowHeight: 22 } });
+    ws.columns = widths.map(w => ({ width: w }));
+    ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.3, right: 0.3, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } };
+    ws.pageSetup.printTitlesRow = '6:6';
+    if (logo !== null) ws.addImage(logo, { tl: { col: 0.1, row: 0.15 }, ext: { width: 190, height: 64 } });
+    ws.mergeCells(1, 4, 1, cols.length); ws.mergeCells(2, 4, 2, cols.length); ws.mergeCells(3, 4, 3, cols.length); ws.mergeCells(4, 1, 4, cols.length);
+    ws.getCell(1, 4).value = title + ' - فرع ' + r.store; ws.getCell(1, 4).font = { bold: true, size: 16, color: { argb: navy } };
+    ws.getCell(2, 4).value = 'الجرد: ' + jrpPlain(jrpTime(r.firstAt)) + ' لحد ' + jrpPlain(jrpTime(r.lastAt)) + '   •   الملف اتعمل: ' + jrpPlain(jrpTime(Date.now()));
+    ws.getCell(2, 4).font = { size: 11, color: { argb: 'FF4A5868' } };
+    ws.getCell(3, 4).value = help; ws.getCell(3, 4).font = { bold: true, size: 11, color: { argb: 'FFB3261E' } };
+    ws.getRow(1).height = 28; ws.getRow(2).height = 20; ws.getRow(3).height = 22;
+    const hr = ws.getRow(6);
+    hr.values = cols; hr.height = 30;
+    hr.eachCell((c, i) => {
+      const inp = /العدد الصح|ملاحظات الفرع|اسم الصنف ده/.test(cols[i - 1]);
+      c.font = { bold: true, color: { argb: inp ? 'FF5A4500' : 'FFFFFFFF' } };
+      c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: inp ? 'FFFFD84D' : navy } };
+      c.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true }; c.border = border;
+    });
+    rows.forEach((v, k) => {
+      const row = ws.getRow(7 + k);
+      row.values = v;
+      row.eachCell({ includeEmpty: true }, (c, i) => {
+        if (i > cols.length) return;
+        const inp = /العدد الصح|ملاحظات الفرع|اسم الصنف ده/.test(cols[i - 1]);
+        c.border = border; c.alignment = { vertical: 'middle', wrapText: true, horizontal: i <= 2 ? 'center' : undefined };
+        if (inp) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: yellow } };
+        else if (k % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF6F9FD' } };
+      });
+      // ارتفاع الصف على قد أطول نص ملفوف
+      let lines = 1;
+      v.forEach((x, i) => { if (x === null || x === undefined || i >= widths.length) return; lines = Math.max(lines, Math.ceil(String(x).length * 1.05 / Math.max(6, widths[i] - 1))); });
+      row.height = Math.min(110, Math.max(24, 15 * lines + 6));
+      const qi = cols.indexOf('العدد الصح بعد المراجعة');
+      if (qi >= 0) ws.getCell(7 + k, qi + 1).dataValidation = { type: 'decimal', operator: 'greaterThanOrEqual', formulae: [0], allowBlank: true, showErrorMessage: true, errorTitle: 'رقم بس', error: 'اكتب العدد رقم (0 أو أكتر)' };
+    });
+    (hideCols || []).forEach(n => { const i = cols.indexOf(n); if (i >= 0) ws.getColumn(i + 1).hidden = true; });
+    if (!rows.length) { ws.mergeCells(7, 1, 7, cols.length); ws.getCell(7, 1).value = '✅ مفيش أصناف هنا'; ws.getCell(7, 1).font = { bold: true, color: { argb: 'FF1E7D3A' } }; }
+    return ws;
+  };
+  const W = [5, 9, 42, 18, 22, 20, 46, 16, 26, 10];
+  const caseRow = (c, k) => {
+    const shown = c.kind === 'dup' ? c.rows.filter(x => x.counted) : c.rows;
+    const un = c.target.unit;
+    const counted = c.after === null ? 'متجردش' : un ? jrpNum(c.after) + ' ' + un.unit + ' (= ' + jrpNum(jrpR3(c.after / un.per)) + ' ' + un.pack + ')' :
+      jrpNum(c.after) + (shown.length > 1 || jrpByPerson(c.rows).length > 1 ? ' (' + jrpByPerson(c.rows).join(' + ') + ')' : '');
+    const who = [...new Set(c.kind === 'open' ? c.target.scans.map(s => s.user) : [].concat(...c.rows.map(x => x.logs.map(l => l.user))))].filter(u => u && !/^الدعم/.test(u)).join('، ');
+    return [k + 1, Number(c.target.id) || c.target.id, c.name, c.target.bc + (c.kind === 'dup' && c.rows.length > 1 ? '  (الأكواد التانية: ' + c.rows.filter(x => x !== c.target).map(x => x.bc).join('، ') + ')' : ''),
+      counted, who, jrpAsk(c), null, null, c.kind === 'dup' ? c.rows.filter(x => x !== c.target && x.counted).map(x => x.id).join(',') : ''];
+  };
+  const help = 'اكتب العدد الصح في العمود الأصفر بعد ما تعدّ الصنف بنفسك (لو الصنف مش موجود اكتب 0) - وابعت الملف للدعم';
+  sheet('كميات مش منطقية', 'مراجعة الجرد: كميات محتاجة تتعدّ تاني', help, JRP_XL_COLS, W, r.qty.map(caseRow), ['يتلغي من']);
+  sheet('أصناف مكررة', 'مراجعة الجرد: أصناف متسجلة أكتر من مرة', help, JRP_XL_COLS, W, r.dup.map(caseRow), ['يتلغي من']);
+  sheet('اتفتحت ومتسجلتش', 'مراجعة الجرد: أصناف اتفتحت ومتسجلتش', help, JRP_XL_COLS, W, r.open.map(caseRow), ['يتلغي من']);
+  sheet('باركودات مش متكودة', 'باركودات اتمسحت ومش موجودة', 'اكتب اسم الصنف اللي عليه الباركود ده (من على العلبة)', ['م', 'الباركود', 'اتمسح كام مرة', 'مين مسحه', 'اسم الصنف ده إيه؟', 'ملاحظات الفرع'], [5, 22, 12, 22, 44, 30],
+    r.notFound.filter(x => !x.readErr).map((x, k) => [k + 1, x.bc, x.n, x.users.join('، '), null, null]));
+  const meta = wb.addWorksheet('_بيانات', { state: 'veryHidden' });
+  meta.addRow(['jrp1', r.store, r.at || Date.now()]);
+  return wb;
+}
+
+// ---------- قراية رد الفرع (الإكسل اللي رجع) ← عمليات تعديل ----------
+// XLSX = SheetJS. بيرجع { store, ops: [{sheet, id, name, bc, qty, note, clear:[ids]}], notes: [{bc, name, note}] }
+function jrpParseReply(XLSX, buf) {
+  const wb = XLSX.read(buf, { type: 'array' });
+  let store = '';
+  if (wb.Sheets['_بيانات']) { const m = XLSX.utils.sheet_to_json(wb.Sheets['_بيانات'], { header: 1, defval: '' }); if (m[0] && m[0][0] === 'jrp1') store = String(m[0][1] || ''); }
+  const ops = [], notes = [];
+  wb.SheetNames.forEach(sn => {
+    if (sn === '_بيانات') return;
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+    const hi = rows.findIndex(r => r.some(c => String(c).trim() === 'رقم الصنف' || String(c).trim() === 'اسم الصنف ده إيه؟'));
+    if (hi < 0) return;
+    const h = rows[hi].map(c => String(c).trim()), col = n => h.indexOf(n);
+    rows.slice(hi + 1).forEach(r => {
+      const note = col('ملاحظات الفرع') >= 0 ? String(r[col('ملاحظات الفرع')] || '').trim() : '';
+      if (col('اسم الصنف ده إيه؟') >= 0) {
+        const nm = String(r[col('اسم الصنف ده إيه؟')] || '').trim();
+        if (nm || note) notes.push({ bc: String(r[col('الباركود')] || '').trim(), name: nm, note: note });
+        return;
+      }
+      const id = String(r[col('رقم الصنف')] || '').trim();
+      if (!id) return;
+      const raw = r[col('العدد الصح بعد المراجعة')];
+      const s = String(raw === null || raw === undefined ? '' : raw).trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(',', '.');
+      if (s === '' && !note) return;
+      const q = s === '' ? null : Number(s), nm = String(r[col('اسم الصنف')] || '').trim(), un = jrpUnit(nm);
+      ops.push({ sheet: sn, id: id, name: nm, unit: un, typed: q, bc: String(r[col('الباركود')] || '').trim().split(/\s+\(/)[0].trim(),
+        qty: q !== null && !isNaN(q) && q >= 0 ? jrpR3(q * (un ? un.per : 1)) : null, bad: s !== '' && (q === null || isNaN(q) || q < 0) ? s : '', note: note,
+        clear: col('يتلغي من') >= 0 ? String(r[col('يتلغي من')] || '').split(',').map(x => x.trim()).filter(Boolean) : [] });
+    });
+  });
+  return { store: store, ops: ops, notes: notes };
+}
+
+// ---------- تقرير الجرد الذكي: الزراير في صفحة التقارير ----------
+const jrpCache = {};
+function jrpBoxHtml() {
+  return '<div class="jrpbox"><h3>🔍 تقرير الجرد الذكي <small>(أخطاء الجرد بالتفصيل: مين فتح إيه، مين سجّل كام وإمتى، والأصناف المكررة والكميات الغلط)</small></h3>' +
+    '<div class="aboform"><div><small>الفرع</small><select id="jrpStore"><option value="">⏳ بيحمّل الفروع...</option></select></div>' +
+    '<button class="btn" style="padding:12px 18px;background:#0B3D6E" onclick="jrpOpen()">📄 التقرير</button>' +
+    '<button class="btn" style="padding:12px 18px;background:#1E7D3A" onclick="jrpExcel()">⬇️ إكسل للفرع</button>' +
+    '<button class="btn soft" style="padding:12px 14px" onclick="jrpUploadPick()">⬆️ ارفع رد الفرع</button></div>' +
+    '<p style="color:var(--muted);margin:8px 0 0;font-size:13px">📄 <b>التقرير:</b> PDF فيه كل صنف غلط وحكايته (الخط الزمني) والتحليل والمقترح &nbsp;•&nbsp; ' +
+    '⬇️ <b>إكسل للفرع:</b> الأصناف المكررة والكميات اللي مش منطقية واللي اتفتحت ومتسجلتش، بعمود أصفر يكتب فيه العدد الصح (من غير رصيد السيستم) &nbsp;•&nbsp; ' +
+    '⬆️ <b>رد الفرع:</b> ترفع الإكسل اللي رجع، تشوف التعديلات وتختار: تعدّلها على شيت الجرد بزرار، أو تعدّلها إنت بإيدك</p></div>';
+}
+async function jrpLoadStores() {
+  const sel = $('jrpStore'); if (!sel) return;
+  try {
+    const r = await api('dJrpStores', { token }, true);
+    const last = ls('jrpStoreLast') || '';
+    sel.innerHTML = '<option value="">اختار الفرع...</option>' + (r.stores || []).map(n => '<option' + (n === last ? ' selected' : '') + '>' + esc(n) + '</option>').join('');
+  } catch (e) { sel.innerHTML = '<option value="">' + esc(msg(e)) + '</option>'; }
+}
+function jrpPicked() {
+  const st = $('jrpStore') ? $('jrpStore').value : '';
+  if (!st) { toast('اختار الفرع الأول'); return ''; }
+  ls('jrpStoreLast', st);
+  return st;
+}
+// بيانات شيت الجرد + التحليل (بتتحفظ دقيقتين علشان التقرير والإكسل ورا بعض ما يطلبوش السيرفر مرتين)
+async function jrpGet(st, fresh) {
+  const c = jrpCache[st];
+  if (!fresh && c && Date.now() - c.at < 2 * 60000) return c.r;
+  const raw = await api('dJrpData', { token, store: st }, true);
+  const r = jrpAnalyze(raw);
+  jrpCache[st] = { at: Date.now(), r };
+  return r;
+}
+async function jrpOpen() {
+  const st = jrpPicked(); if (!st) return;
+  const w = window.open('', '_blank');
+  if (!w) return toast('المتصفح منع فتح التقرير - اسمح بالنوافذ المنبثقة للموقع ده');
+  w.document.write('<body dir="rtl"><div style="font-family:Tahoma;padding:40px;text-align:center">⏳ بقرا شيت جرد ' + esc(st) + ' وبحلّل الأخطاء...</div></body>');
+  try {
+    const r = await jrpGet(st, true);
+    w.document.open(); w.document.write(jrpReportHtml(r, new URL('logo_wide.png', location.href).href, now())); w.document.close();
+  } catch (e) { w.document.body.innerHTML = '<div style="font-family:Tahoma;padding:40px;text-align:center;color:#B3261E">' + esc(msg(e)) + '</div>'; }
+}
+function jrpScript(src) {
+  return new Promise((ok, bad) => {
+    if (document.querySelector('script[src="' + src + '"]')) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أحمّل مكتبة الإكسل - اتأكد من النت'));
+    document.head.appendChild(s);
+  });
+}
+async function jrpLogoB64() {
+  try {
+    const b = new Uint8Array(await (await fetch('logo_wide.png')).arrayBuffer());
+    let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+    return btoa(s);
+  } catch (e) { return ''; }
+}
+async function jrpExcel() {
+  const st = jrpPicked(); if (!st) return;
+  toast('⏳ بجهّز إكسل ' + st + '...');
+  try {
+    const [r] = await Promise.all([jrpGet(st), jrpScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js')]);
+    const n = r.dup.length + r.qty.length + r.open.length;
+    if (!n && !r.notFound.length) return toast('✅ مفيش أخطاء في جرد ' + st + ' تحتاج مراجعة من الفرع');
+    const wb = await jrpBuildXlsx(r, window.ExcelJS, await jrpLogoB64());
+    const buf = await wb.xlsx.writeBuffer();
+    const d = new Date(now()), day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    await saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ('مراجعة الجرد - ' + st + ' - ' + day).replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+    toast('⬇️ الإكسل اتحمّل: ' + n + ' صنف للمراجعة');
+  } catch (e) { toast(msg(e)); }
+}
+function jrpUploadPick() {
+  if (!jrpPicked()) return;
+  if (!$('jrpFile')) document.body.insertAdjacentHTML('beforeend', '<input type="file" id="jrpFile" class="hidden" accept=".xlsx,.xls" onchange="jrpUpload(this.files[0]);this.value=\'\'">');
+  $('jrpFile').click();
+}
+let jrpPend = null;
+async function jrpUpload(f) {
+  if (!f) return;
+  const st = jrpPicked(); if (!st) return;
+  let p;
+  try { p = jrpParseReply(XLSX, await f.arrayBuffer()); } catch (e) { return toast('الملف ده مش إكسل مراجعة الجرد'); }
+  if (p.store && p.store !== st) return toast('الملف ده بتاع فرع «' + p.store + '» مش «' + st + '» - اختار الفرع الصح');
+  if (!p.ops.length && !p.notes.length) return toast('الفرع لسه ما كتبش أي عدد في العمود الأصفر');
+  dlg('<div class="jrpdlg"><div class="empty"><span class="spin"></span> بقرا شيت الجرد دلوقتي علشان أقارن...</div></div>');
+  let r;
+  try { r = await jrpGet(st, true); } catch (e) { closeDlg(); return toast(msg(e)); }
+  jrpPend = { st, p, r };
+  jrpApplyDlg();
+}
+function jrpApplyDlg() {
+  const { st, p, r } = jrpPend;
+  const cur = id => r.byId[String(id)];
+  const rows = p.ops.map((o, i) => {
+    const x = cur(o.id), clr = (o.clear || []).map(cur).filter(c => c && c.counted);
+    const now_ = x ? (x.counted ? jrpNum(x.after) : 'متجردش') : '؟';
+    const can = o.qty !== null && !!x;
+    const same = can && x.counted && Math.abs(x.after - o.qty) < 0.001 && !clr.length;
+    return '<tr' + (o.bad || !x ? ' style="background:#FDECEA"' : same ? ' style="opacity:.6"' : '') + '><td>' + (can ? '<input type="checkbox" class="jrpchk" data-i="' + i + '"' + (same ? '' : ' checked') + '>' : '') + '</td>' +
+      '<td><b>' + esc(o.name || (x && x.name) || '') + '</b><br><span class="mut" style="font-size:12px">' + esc(o.sheet) + ' • رقم ' + esc(o.id) + '</span></td>' +
+      '<td class="num">' + now_ + (clr.length ? '<br><span style="color:#C25E00;font-size:12px">+ ' + clr.map(c => jrpNum(c.after) + ' على ' + esc(c.bc)).join('، ') + '</span>' : '') + '</td>' +
+      '<td class="num"><b>' + (o.bad ? '<span style="color:#B3261E">«' + esc(o.bad) + '» مش رقم</span>' : o.qty === null ? '-' : jrpNum(o.qty)) + '</b>' +
+      (o.unit && o.typed !== null && !o.bad ? '<br><span class="mut" dir="rtl" style="font-size:12px;display:inline-block">' + jrpNum(o.typed) + ' ' + esc(o.unit.pack) + ' × ' + o.unit.per + '</span>' : '') + '</td>' +
+      '<td>' + (!x ? '<span style="color:#B3261E">الصنف مش لاقيه في شيت الجرد</span>' : same ? '<span class="mut">نفس الجرد - مفيش تعديل</span>' :
+        clr.length ? 'هيتسجل على <b>' + esc(x.bc) + '</b> ويتلغي من ' + clr.map(c => esc(c.bc)).join('، ') : '') + (o.note ? '<div style="margin-top:3px">📝 ' + esc(o.note) + '</div>' : '') + '</td></tr>';
+  }).join('');
+  const notes = p.notes.length ? '<h3 style="margin:16px 0 6px">🔎 باركودات الفرع عرّفها (' + p.notes.length + ')</h3><p class="mut" style="margin:0 0 6px;font-size:13px">ضيفها باركود فرعي للصنف ده في السيستم بإيدك</p><table class="jrptb"><thead><tr><th>الباركود</th><th>الصنف (من الفرع)</th><th>ملاحظات</th></tr></thead><tbody>' +
+    p.notes.map(n => '<tr><td class="num"><b>' + esc(n.bc) + '</b></td><td>' + esc(n.name || '-') + '</td><td>' + esc(n.note || '') + '</td></tr>').join('') + '</tbody></table>' : '';
+  const pushed = r.pushAt && r.pushAt > (r.markAt || 0);
+  dlg('<div class="jrpdlg"><h2 style="margin:0 0 4px">⬆️ رد الفرع - ' + esc(st) + '</h2>' +
+    '<p class="mut" style="margin:0 0 10px">علّم على اللي عايز تعدّله على شيت الجرد بالزرار، أو اقفل وعدّله إنت بإيدك. كل تعديل بيتسجل في سجل الجرد باسمك.</p>' +
+    (pushed ? '<div style="background:#FFF3E0;border:1px solid #F5DD9C;border-radius:12px;padding:8px 12px;margin-bottom:10px">⚠️ كميات الجرد <b>اترفعت على السيستم</b> ' + jrpTime(r.pushAt) + ' ← بعد التعديل لازم ترفعها تاني (أو تعدّل الأصناف دي في السيستم)</div>' : '') +
+    (p.ops.length ? '<table class="jrptb"><thead><tr><th><input type="checkbox" checked onchange="document.querySelectorAll(\'.jrpchk\').forEach(c=>c.checked=this.checked)"></th><th>الصنف</th><th>الجرد دلوقتي</th><th>العدد من الفرع</th><th>هيحصل إيه</th></tr></thead><tbody>' + rows + '</tbody></table>' : '<p class="mut">الفرع ما كتبش أعداد</p>') +
+    notes +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+    (p.ops.some(o => o.qty !== null) ? '<button class="btn" id="jrpGoBtn" style="background:#1E7D3A;padding:12px 18px" onclick="jrpApplyGo()">✅ عدّل المختار على شيت الجرد</button>' : '') +
+    '<a class="btn soft" style="padding:12px 16px;text-decoration:none" href="' + esc(r.sheetUrl) + '" target="_blank">✋ هعدّل بإيدي (افتح شيت الجرد)</a>' +
+    '<button class="btn soft" style="padding:12px 16px" onclick="closeDlg()">إقفل</button></div><div id="jrpRes"></div></div>');
+}
+async function jrpApplyGo() {
+  const { st, p, r } = jrpPend;
+  const pick = [...document.querySelectorAll('.jrpchk')].filter(c => c.checked).map(c => p.ops[Number(c.dataset.i)]);
+  if (!pick.length) return toast('علّم على صنف واحد على الأقل');
+  const ops = [];
+  pick.forEach(o => {
+    const x = r.byId[String(o.id)];
+    ops.push({ id: o.id, name: x ? x.name : o.name, bc: x ? x.bc : o.bc, qty: o.qty });
+    (o.clear || []).forEach(id => { const c = r.byId[String(id)]; if (c && c.counted) ops.push({ id: c.id, name: c.name, bc: c.bc, clear: true }); });
+  });
+  if (!confirm('هيتعدّل ' + pick.length + ' صنف على شيت جرد ' + st + ' - متأكد؟')) return;
+  const b = $('jrpGoBtn'); if (b) { b.disabled = true; b.textContent = '⏳ بعدّل...'; }
+  const res = [];
+  let pushAt = 0;
+  try {
+    for (let i = 0; i < ops.length; i += 40) {
+      const out = await api('dJrpApply', { token, store: st, ops: ops.slice(i, i + 40) }, true);
+      res.push(...(out.results || [])); pushAt = out.pushAt || pushAt;
+    }
+  } catch (e) { toast(msg(e)); }
+  delete jrpCache[st];
+  const ok = res.filter(x => x.ok), bad = res.filter(x => !x.ok);
+  $('jrpRes').innerHTML = '<div style="margin-top:12px;background:#E6F4EA;border-radius:12px;padding:10px 14px"><b>✅ اتعدّل ' + ok.filter(x => !x.cleared).length + ' صنف</b>' +
+    (ok.some(x => x.cleared) ? ' • اتلغى الجرد من ' + ok.filter(x => x.cleared).length + ' نسخة غلط' : '') +
+    (bad.length ? '<div style="color:#B3261E;margin-top:6px">❌ ما اتعدّلش ' + bad.length + ': ' + bad.map(x => esc(x.name || x.id) + ' (' + esc(x.error) + ')').join('، ') + '</div>' : '') +
+    (pushAt && pushAt > (r.markAt || 0) ? '<div style="margin-top:6px;color:#9A6700">⚠️ الكميات كانت اترفعت على السيستم قبل كده ← ارفعها تاني من تاسكة الرفع</div>' : '') + '</div>';
+  if (b) b.remove();
+  toast('✅ اتعدّل ' + ok.filter(x => !x.cleared).length + ' صنف على شيت الجرد');
+}
+
 </script>
 
 <script>
