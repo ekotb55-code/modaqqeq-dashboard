@@ -443,6 +443,28 @@
   .hours.off { background: #EEF1F5; color: #4A5868; }
   @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } #stats { display: block; } }
 
+
+  /* ---------- نافذة التفاصيل (فاتورة / تاسك / تذكرة / تحميل) + شريط المتصغّرين تحت ---------- */
+  #dpModal, #dpBack { display: none; }
+  .wrap.open #dpBack { display: block; position: fixed; inset: 0; background: rgba(8,25,45,.5); z-index: 44; }
+  .wrap.open #dpModal { display: flex; flex-direction: column; position: fixed; top: 3vh; bottom: 3vh; left: max(2vw, calc((100vw - 1150px) / 2)); right: max(2vw, calc((100vw - 1150px) / 2));
+    z-index: 45; background: #fff; border-radius: 18px; box-shadow: 0 24px 70px rgba(8,25,45,.35); overflow: hidden; animation: dpIn .18s ease-out; }
+  @keyframes dpIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  #dpBar { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: linear-gradient(90deg, #EEF4FF, #F6F2FF); border-bottom: 1px solid #E3E8EF; flex: none; }
+  #dpTitle { flex: 1; min-width: 0; font-weight: 800; font-size: 16px; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dpb { width: 38px; height: 38px; border-radius: 11px; border: 1px solid #D5DCE5; background: #fff; font-size: 16px; cursor: pointer; flex: none; }
+  .dpb:hover { background: #EEF2F7; }
+  .wrap.open #dpModal #detailPane { display: block; flex: 1; min-height: 0; overflow-y: auto; margin: 0; border-radius: 0; box-shadow: none; font-size: 15px; padding: 16px 20px 24px; }
+  #dpModal .back { display: none; }
+  body.dpOn { overflow: hidden; }
+  #dpTray { position: fixed; bottom: 0; right: 16px; display: flex; flex-wrap: wrap-reverse; gap: 8px; z-index: 42; max-width: calc(100vw - 32px); pointer-events: none; }
+  .dpChip { pointer-events: auto; display: flex; align-items: center; gap: 8px; max-width: 260px; background: #fff; border: 1px solid #D5DCE5; border-bottom: 0;
+    border-radius: 12px 12px 0 0; padding: 8px 10px 8px 12px; box-shadow: 0 -4px 16px rgba(8,25,45,.14); cursor: pointer; font-weight: 700; font-size: 13px; color: var(--navy); }
+  .dpChip:hover { background: #F3F7FF; }
+  .dpChip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dpChip i { font-style: normal; color: #8A96A3; padding: 0 4px; border-radius: 6px; }
+  .dpChip i:hover { background: #FCE8E8; color: #C62828; }
+  @media (max-width: 1000px) { .wrap.open #dpModal { top: 0; bottom: 0; left: 0; right: 0; border-radius: 0; } #dpTray { bottom: 64px; } }
   /* ---------- القايمة والتفاصيل ---------- */
   .wrap { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
   /* العمود اليمين (القايمة) من فوق لتحت - وعلى شماله: مواعيد العمل + الكروت + الفلاتر + مربع الفاتورة بنفس العرض */
@@ -1112,7 +1134,10 @@
       </div>
       <div id="mainCol">
         <div class="stats" id="stats"></div>
-        <div id="detailPane" class="pane"><div class="empty">👈 اختار فاتورة من القايمة</div></div>
+        <!-- التفاصيل بتتفتح في نافذة كبيرة: ✕ قفل، ➖ تصغير لشريط تحت -->
+        <div id="dpBack" onclick="dpMin()"></div>
+        <div id="dpModal"><div id="dpBar"><span id="dpTitle"></span><button class="dpb" onclick="dpMin()" title="صغّرها لتحت">➖</button><button class="dpb" onclick="dpClose()" title="اقفل">✕</button></div>
+        <div id="detailPane" class="pane"><div class="empty">👈 اختار فاتورة من القايمة</div></div></div>
       </div>
     </div>
   </div>
@@ -2262,7 +2287,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '04/12 - 1';
+const DASH_BUILD = '04/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -3703,6 +3728,7 @@ function tourSteps() {
     { k: 'hello_inv', t: 'أهلاً ' + me + ' 👋', b: 'دي جولة سريعة خطوة بخطوة تعرفك الداش بورد وخط سير فواتير المشتريات:', html: FLOW_HTML },
     { el: '#stats .flow', t: 'مراحل الفاتورة 🎯', b: 'أول 4 كروت = الشغل الجديد متقسم: 🧾 مشتريات، 🚚 تحميل وتفريغ، 🛒 بيع منصات، 📋 تاسكات - كل واحد بعدده.\nوبعدهم: يتم الإدخال، الجودة، تم الإدخال.\nدوس على أي كارت علشان يعرضلك شغله بس.' },
     { el: '#stats .extras', t: 'فلاتر إضافية', b: 'المستعجلة 🔥، المتأخرة، ملاحظات الفروع، والرسايل الجديدة - كلها بدوسة.' },
+    { el: '#listPane', t: 'النافذة الجديدة 🪟', b: 'دوس على أي فاتورة أو تاسك أو تذكرة أو تحميل: هتتفتح في نافذة كبيرة في نص الشاشة وتشتغل فيها على طول.\nفوق على الشمال: ➖ تصغّرها لشريط تحت (تدوس عليه ترجع زي ما سبتها) - و ✕ تقفلها.\nينفع تصغّر كذا حاجة مع بعض.' },
     { el: '#listPane', t: 'قايمة الفواتير 🧾', b: 'الأقدم فوق. العداد بيبقى أصفر بعد ' + WARN_MIN + ' دقيقة وأحمر بعد ' + SLA_MIN + ' دقيقة (برة مواعيد الشغل بيقف).\nابحث بالمورد أو الرقم أو اختار محل.' },
     { el: '#detailPane', k: q ? 'تفاصيل الفاتورة 📄|qa' : '', t: 'تفاصيل الفاتورة 📄', b: q
         ? 'هنا بتشوف صور الفاتورة وصورة السيستم وبيانات الدعم، والصورة المدمجة 🖼 (صورة الفرع جنب السيستم) تحت.\nراجع بنود الجودة ✓/✗ وبعدين "اعتماد" أو "ترجيع للدعم" مع ملاحظة (الملاحظة داخلية - الفرع ما يشوفهاش).\nقدامك ' + QA_SLA_MIN + ' دقيقة لكل فاتورة.'
@@ -3751,6 +3777,7 @@ function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoic
 const TOUR_SAY = {
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
+  'النافذة الجديدة 🪟': 'النّافْذَة الجِديدَة. دُوس عَلى أَيّ فاتورَة، أَوْ تاسْك، أَوْ تَذْكَرَة، أَوْ تَحْميل: هَتِتْفِتِح في نافْذَة كِبيرَة في نُصّ الشّاشَة، وتِشْتَغَل فيها عَلى طول. فُوق عَلى الشِّمال: عَلامِة الشَّرْطَة بِتْصَغَّرْها لِشَريط تَحْت، تِدوس عَلِيه تِرْجَع زَيّ ما سِبْتَها. وعَلامِة الإِكْس بِتِقْفِلْها. ويِنْفَع تْصَغَّر كَذا حاجَة مَعَ بَعْض.',
   'فلاتر إضافية': 'فَلاتِر إِضافِيَّة. المِسْتَعْجِلَة، والمِتْأَخَّرَة، ومُلاحْظات الفُروع، والرَّسايِل الجِديدَة. كُلُّها بِدوسَة.',
   'قايمة الفواتير 🧾': 'قايْمِة الفَواتير. الأَقْدَم فُوق. العَدّاد بِيِبْقى أَصْفَر لَوْ الفاتورَة اتْأَخَّرِت، وأَحْمَر لَوْ اتْأَخَّرِت أَكْتَر، وبَرَّه مَواعيد الشُّغْل بِيُقَف. ابْحَث بِالمُوَرِّد، أَوْ الرَّقَم، أَوْ اخْتار مَحَلّ.',
   'تفاصيل الفاتورة 📄': 'تَفاصيل الفاتورَة. دُوس عَلى فاتورَة، هَتْشوف صُوَرْها وأَصْنافْها. دُوس اسْتِلام، وبَعْدين دَخَّلْها السِّيسْتِم، واكْتِب رَقَم السِّيسْتِم والرَّصيد، وارْفَع صورِة الإِثْبات، وبَعْدين دُوس تَمّ الإِدْخال. ولَوْ فيها مُشْكِلَة، ارْفُضْها مَعَ السَّبَب.',
@@ -7823,6 +7850,90 @@ function drawPerf_() {
   $('lEmail').value = ls('dashEmail') || '';
   const t = ls('dashToken');
   if (t) { token = t; me = ls('dashName') || ''; showApp(); }
+})();
+</script>
+
+<script>
+// ===== نافذة التفاصيل: بتتفتح فوق الداش بورد، ✕ قفل، ➖ تصغير لشريط تحت (تدوس عليه ترجع زي ما سبتها) =====
+let dpLast = null, dpTray = [];
+function dpIsOpen() { return $('wrap').classList.contains('open'); }
+function dpTitleOf(x) {
+  if (!x) return '';
+  const id = String(x.args[x.name === 'openTask' ? 1 : 0]);
+  try {
+    if (x.name === 'openInv') { const v = all.find(y => y.id === id) || (cur && cur.invoice && cur.invoice.id === id ? cur.invoice : null); return v ? '🧾 ' + (v.supplier || 'فاتورة') + ' • ' + (v.store || '') : '🧾 فاتورة'; }
+    if (x.name === 'openTk') { const v = tks.find(y => y.id === id); return v ? '🛠️ ' + (v.title || 'تذكرة') + ' • ' + (v.store || '') : '🛠️ تذكرة'; }
+    const k = x.args[0];
+    if (k === 'lu') { const v = (typeof luItems === 'function' ? luItems() : []).find(y => y.id === id); return '🚚 تحميل' + (v ? ' • ' + (v.truck || v.driver || '') + ' • ' + (v.store || '') : ''); }
+    const v = (k === 'jr' ? jrs : tasks).find(y => y.id === id);
+    return (k === 'jr' ? '📦 طلب جرد' : '📋 ' + ((v && v.title) || 'تاسك')) + (v && v.store ? ' • ' + v.store : '');
+  } catch (e) { return ''; }
+}
+function dpSync() {
+  const on = dpIsOpen();
+  document.body.classList.toggle('dpOn', on);
+  if (on && dpLast) $('dpTitle').textContent = dpTitleOf(dpLast);
+  dpRenderTray();
+}
+function dpRenderTray() {
+  let el = $('dpTray');
+  if (!el) { el = document.createElement('div'); el.id = 'dpTray'; document.body.appendChild(el); }
+  el.innerHTML = dpTray.map((x, i) => '<div class="dpChip" title="افتحها تاني" onclick="dpRestore(' + i + ')"><span>' + esc(x.title || 'مفتوحة') + '</span>' +
+    '<i title="اقفلها" onclick="event.stopPropagation();dpDrop(' + i + ')">✕</i></div>').join('');
+}
+function dpForget() { cur = null; curTk = null; curTask = null; }
+function dpMin() {
+  if (!dpIsOpen()) return;
+  if (dpLast) {
+    dpTray = dpTray.filter(x => x.key !== dpLast.key);
+    dpTray.push(Object.assign({}, dpLast, { title: dpTitleOf(dpLast) }));
+    if (dpTray.length > 8) dpTray.shift();
+  }
+  closeInv(); dpForget(); dpSync(); renderList();
+}
+function dpClose() {
+  if (dpLast) dpTray = dpTray.filter(x => x.key !== dpLast.key);
+  closeInv(); dpForget(); dpSync(); renderList();
+}
+function dpRestore(i) {
+  const x = dpTray[i]; if (!x) return;
+  if (dpIsOpen()) dpMin();
+  dpTray = dpTray.filter(y => y.key !== x.key);
+  window[x.name].apply(null, x.args.slice(0, x.name === 'openTask' ? 2 : 1));
+}
+function dpDrop(i) { dpTray.splice(i, 1); dpRenderTray(); }
+(function () {
+  const wrapOpen = (name, keyOf) => {
+    const f = window[name];
+    if (typeof f !== 'function') return;
+    window[name] = function () {
+      const a = Array.prototype.slice.call(arguments);
+      // التحديث في الخلفية (silent) ما يفتحش النافذة تاني لو مقفولة أو متصغّرة
+      if (name !== 'openTask' && a[1] === true && !dpIsOpen()) return;
+      if (!(name !== 'openTask' && a[1] === true)) { dpLast = { name: name, args: a, key: keyOf(a) }; dpTray = dpTray.filter(x => x.key !== dpLast.key); }
+      const r = f.apply(this, arguments);
+      dpSync();
+      return r;
+    };
+  };
+  wrapOpen('openInv', a => 'inv|' + a[0]);
+  wrapOpen('openTk', a => 'tk|' + a[0]);
+  wrapOpen('openTask', a => a[0] + '|' + a[1]);
+  const ci = window.closeInv;
+  window.closeInv = function () { const r = ci.apply(this, arguments); dpSync(); return r; };
+  // Esc يقفل النافذة (لو مفيش نافذة صغيرة فوقها)
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && dpIsOpen() && !$('dlg') && !(typeof tourL !== 'undefined' && tourL.length && $('tourTip') && $('tourTip').offsetParent)) dpMin(); });
+  // التاسك/التذكرة اتقفلت من حد تاني: الشريط بتاعها يتشال
+  setInterval(() => {
+    const before = dpTray.length;
+    dpTray = dpTray.filter(x => {
+      const id = String(x.args[x.name === 'openTask' ? 1 : 0]);
+      if (x.name === 'openTk') return tks.some(y => y.id === id && (typeof tkOpen !== 'function' || tkOpen(y)));
+      if (x.name === 'openTask' && x.args[0] === 'task') return tasks.some(y => y.id === id && (typeof TASK_OPEN === 'undefined' || y.status === TASK_OPEN));
+      return true;
+    });
+    if (dpTray.length !== before) dpRenderTray();
+  }, 30000);
 })();
 </script>
 </body>
