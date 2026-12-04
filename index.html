@@ -444,6 +444,10 @@
   @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } #stats { display: block; } }
 
 
+  /* الرسايل (toast) في نص الشاشة وكبيرة */
+  #toast { top: 50% !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translate(-50%, -50%) !important;
+    width: auto !important; max-width: min(520px, 90vw); font-size: 18px; padding: 20px 30px; border-radius: 20px; z-index: 97; text-align: center; line-height: 1.7;
+    box-shadow: 0 24px 70px rgba(8,25,45,.4); pointer-events: none; }
   /* مؤشر الشغل في الخلفية: كارت في نص الشاشة فيه لوجو مدقق + خط بيزيد */
   #busyBox { position: fixed; inset: 0; z-index: 96; display: flex; align-items: center; justify-content: center; background: rgba(8,25,45,.18);
     opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s; }
@@ -2351,7 +2355,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '04/12 - 6';
+const DASH_BUILD = '04/12 - 7';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
