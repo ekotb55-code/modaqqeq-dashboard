@@ -8157,6 +8157,66 @@ const JRP_CSS = '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?
   '@media (max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.page{padding:14px}table{font-size:11px}}' +
   '@media print{.pb{display:none}.page{padding:0}.brk{page-break-before:always}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style>';
 
+// ---------- زرار المشاركة: بيعمل PDF من صفحة التقرير (حتة حتة علشان التقرير الطويل) ويفتح قايمة المشاركة ----------
+async function jrpPdfShare(btn) {
+  const name = btn.getAttribute('data-file') || 'تقرير الجرد الذكي.pdf';
+  const save = f => { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); };
+  const share = f => {
+    if (navigator.canShare && navigator.share && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: name.replace(/\.pdf$/, '') }).catch(e => { if (!e || e.name !== 'AbortError') { save(f); btn.textContent = '⬇️ الملف اتحمّل - ابعته من واتساب'; } });
+    } else { save(f); btn.textContent = '⬇️ الملف اتحمّل - ابعته من واتساب'; }
+  };
+  if (window.__jrpPdf) return share(window.__jrpPdf);
+  const load = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('x')); document.head.appendChild(s); });
+  btn.disabled = true; btn.textContent = '⏳ بجهّز ملف PDF...';
+  try {
+    if (!window.html2canvas) await load('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+    if (!window.jspdf) await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const page = document.querySelector('.page');
+    // الحتت: العنوان والكروت، وكل عنوان قسم وكل صنف وكل جدول لوحده
+    const blocks = [];
+    const walk = el => [...el.children].forEach(c => {
+      if (c.classList.contains('sec') || c.classList.contains('supbox')) { if (c.classList.contains('brk') || c.classList.contains('supbox')) blocks.push('BRK'); walk(c); }
+      else blocks.push(c);
+    });
+    walk(page);
+    const pdf = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    const PW = 210, PH = 297, M = 8, W = PW - 2 * M, scale = 1.5;
+    let y = M, first = true, n = 0;
+    for (const b of blocks) {
+      n++;
+      btn.textContent = '⏳ بجهّز ملف PDF... ' + Math.round(n / blocks.length * 100) + '%';
+      if (b === 'BRK') { if (y > M + 1) { pdf.addPage(); y = M; } continue; }
+      if (!b.offsetHeight) continue;
+      const cv = await window.html2canvas(b, { scale: scale, backgroundColor: '#ffffff', useCORS: true, logging: false });
+      const pxPerMm = cv.width / W, hMm = cv.height / pxPerMm, gap = 2.5;
+      if (hMm <= PH - 2 * M) {
+        if (y + hMm > PH - M && !first) { pdf.addPage(); y = M; }
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.88), 'JPEG', M, y, W, hMm); y += hMm + gap;
+      } else {
+        // جدول طويل: نقطّعه على كذا صفحة
+        let off = 0;
+        while (off < cv.height) {
+          if (PH - M - y < 30) { pdf.addPage(); y = M; }
+          const room = (PH - M - y) * pxPerMm, h = Math.min(room, cv.height - off);
+          const part = document.createElement('canvas'); part.width = cv.width; part.height = h;
+          part.getContext('2d').drawImage(cv, 0, off, cv.width, h, 0, 0, cv.width, h);
+          pdf.addImage(part.toDataURL('image/jpeg', 0.88), 'JPEG', M, y, W, h / pxPerMm);
+          off += h; y += h / pxPerMm + gap;
+          if (off < cv.height) { pdf.addPage(); y = M; }
+        }
+      }
+      first = false;
+    }
+    window.__jrpPdf = new File([pdf.output('blob')], name, { type: 'application/pdf' });
+    btn.disabled = false; btn.textContent = '📤 الملف جاهز - دوس للمشاركة';
+    btn.style.background = '#1E7D3A';
+  } catch (e) {
+    btn.disabled = false; btn.textContent = '📤 مشاركة';
+    alert('مقدرتش أجهّز ملف PDF - اتأكد من النت وجرّب تاني، أو استخدم «طباعة / حفظ PDF»');
+  }
+}
 function jrpMoney(v) { return Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 }); }
 function jrpSigned(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + jrpMoney(Math.abs(v)) + ' ج'; }
 function jrpCaseHtml(c, i) {
@@ -8194,7 +8254,8 @@ function jrpReportHtml(r, logo, made) {
     (L.length > n ? '<div class="more">… و' + (L.length - n) + ' تانيين (موجودين كلهم في الإكسل)</div>' : '');
   const archV = r.archStock.reduce((s, x) => s + x.before * x.price, 0);
   return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير الجرد الذكي - ' + jrpEsc(r.store) + '</title>' + JRP_CSS + '</head><body>' +
-    '<div class="pb"><button onclick="print()">🖨 طباعة / حفظ PDF</button></div><div class="page">' +
+    '<div class="pb"><button onclick="print()">🖨 طباعة / حفظ PDF</button><button style="background:#25A244" data-file="' + jrpEsc(('تقرير الجرد الذكي - ' + r.store + ' - ' + new Date(made || Date.now()).toISOString().slice(0, 10)).replace(/[\\/:*?"<>|]/g, '-')) + '.pdf" onclick="jrpPdfShare(this)">📤 مشاركة</button></div>' +
+    '<script>' + jrpPdfShare.toString() + '<\/script><div class="page">' +
     '<div class="hd"><div><h1>🔍 تقرير الجرد الذكي</h1><p><b>فرع ' + jrpEsc(r.store) + '</b></p><p>الجرد: من ' + jrpTime(r.firstAt) + ' لحد ' + jrpTime(r.lastAt) + ' &nbsp;•&nbsp; جرد: ' + r.people.map(jrpEsc).join('، ') + '</p></div><img src="' + logo + '"></div>' +
     '<div class="grid"><div class="k k1"><small>أصناف اتجردت</small><b>' + jrpNum(r.activeCounted) + ' <small>من ' + jrpNum(r.activeN) + '</small></b></div>' +
     '<div class="k k5"><small>قيمة الجرد</small><b>' + jrpMoney(r.countValue) + '</b></div>' +
