@@ -188,6 +188,15 @@
   body[data-tab="diff"] { --acc: #1D4ED8; --acc-2: #3B82F6; --acc-soft: #EAF1FF; --acc-ring: rgba(29,78,216,.18); }
   body[data-tab="stag"] { --acc: #7430E0; --acc-2: #8B5CF6; --acc-soft: #F2ECFF; --acc-ring: rgba(116,48,224,.18); }
   body[data-tab="sch"]  { --acc: #0E9AA7; --acc-2: #22C1C3; --acc-soft: #E3F7F8; --acc-ring: rgba(14,154,167,.18); }
+  body[data-tab="eo"]   { --acc: #0E7C66; --acc-2: #14A085; --acc-soft: #E2F5F0; --acc-ring: rgba(14,124,102,.18); }
+  .eo-card.on { border-top-color: #0E7C66; }
+  .eo-prog { height: 8px; background: #EEF1F6; border-radius: 6px; overflow: hidden; margin: 10px 0; }
+  .eo-prog > div { height: 100%; background: linear-gradient(90deg, #14A085, #0E7C66); }
+  .eo-form { display: flex; gap: 12px; flex-wrap: wrap; }
+  .eo-form label { display: flex; flex-direction: column; gap: 4px; font-weight: 700; font-size: 13px; }
+  .eo-form input { padding: 9px; border-radius: 10px; border: 1.5px solid var(--line); font-family: inherit; font-size: 15px; }
+  .eo-stores { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+  .eo-stores label { display: inline-flex; gap: 6px; align-items: center; background: #F6F8FB; padding: 5px 10px; border-radius: 10px; cursor: pointer; }
   body[data-tab="col"]  { --acc: #1F9E3E; --acc-2: #39B54A; --acc-soft: #E8F8EC; --acc-ring: rgba(31,158,62,.18); }
   /* الشريط اللي فوق */
   header { background: linear-gradient(115deg, #143E95 0%, #1E57CC 45%, #6A3FE0 100%); box-shadow: 0 10px 28px rgba(20,62,149,.28); }
@@ -377,6 +386,7 @@
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
       <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
       <button class="tab" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
+      <button class="tab" id="tabEo" onclick="showTab('eo')">📝 الطلبية الاستثنائية<span class="bd hidden" id="eoBd"></span></button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
     </div>
     <div class="filters">
@@ -450,6 +460,15 @@
       <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك كل ليلة 1:30 بيقفل امبارح لكل الفروع). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
+    </div>
+    <div id="eoSec" class="hidden">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn green" onclick="eoNewOpen()">➕ طلبية جديدة (ارفع الشيت)</button>
+        <button class="btn soft" onclick="eoLoad()">🔄 تحديث</button>
+        <input type="file" id="eoFile" accept=".xlsx,.xlsm,.xls" class="hidden" onchange="eoFilePicked(this)">
+        <span style="color:var(--muted);font-size:13px">ارفع شيت الطلبية الاستثنائية زي ما هو، اختار الأصناف والفروع وآخر ميعاد. كل فرع بيكتب الكميات في التطبيق المجمع وقدامه «ممكن تحتاج» (الرف + بيع أسبوع من آخر شهرين − الرصيد).</span>
+      </div>
+      <div id="eoList"><div class="empty">بيحمّل…</div></div>
     </div>
     <div id="schSec" class="hidden">
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
@@ -525,6 +544,7 @@ function start() {
   loadDiffs(true);
   savLoad();
   logCheck();
+  eoLoad(true).catch(() => {});
 }
 
 async function load() {
@@ -1065,15 +1085,17 @@ function showTab(t) {
   $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
   $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
   $('tabSch').classList.toggle('on', t === 'sch'); $('schSec').classList.toggle('hidden', t !== 'sch');
+  $('tabEo').classList.toggle('on', t === 'eo'); $('eoSec').classList.toggle('hidden', t !== 'eo');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch' || t === 'eo');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
   if (t === 'col') colInit();
   if (t === 'sch') schLoad();
+  if (t === 'eo') eoInit();
   fitSoon();
   if (t === 'log') logInit();
 }
@@ -1885,6 +1907,304 @@ function logXlsx() {
   XLSX.utils.book_append_sheet(wb, sheet(logShown.map(r => ({ 'الوقت': dt(r.at), 'المستخدم': r.user, 'الدور': r.role, 'منين': r.src,
     'العملية': r.act, 'الفرع': r.store, 'رقم': r.ref, 'التفاصيل': r.info, 'النتيجة': r.res }))), 'السجل');
   XLSX.writeFile(wb, 'سجل إدارة أبو سمرة ' + $('lgFrom').value + ' - ' + $('lgTo').value + '.xlsx');
+}
+
+// =====================================================================
+// ===== 📝 الطلبية الاستثنائية =====
+// الإدارة بترفع شيت الطلبية (نفس الشيت اللي كان بيتبعت للفروع) ← تختار الأصناف والفروع وآخر ميعاد ← «ابعت للفروع»
+// كل فرع بيجيله إشعار ويكتب الكميات في التطبيق المجمع (وقدام كل صنف «ممكن تحتاج»)
+// هنا: مين بعت ومين لسه، وطلبية كل فرع إكسل (تاب بالأصناف المطلوبة + تاب «للنسخ في السيستم» بنفس ترتيب قايمة المخزن)
+// =====================================================================
+let eoOrders = [], eoStores = [], eoNew = null, eoCur = null, eoBusy = false;
+const EO_ST = { 'اتبعتت': 'c-ok', 'مسودة': 'c-warn', 'لسه': 'c-wait' };
+const EO_STT = { 'اتبعتت': '✅ اتبعتت', 'مسودة': '📝 بيكتب (لسه ما بعتش)', 'لسه': '⏳ لسه ما فتحهاش' };
+
+async function eoInit() {
+  if (!eoStores.length) { try { eoStores = (await api('eoDStores')).stores || []; } catch (e) {} }
+  eoLoad();
+}
+async function eoLoad(quiet) {
+  if (!quiet) $('eoList').innerHTML = '<div class="empty">بيحمّل…</div>';
+  try {
+    eoOrders = (await api('eoDList')).list || [];
+    eoDraw();
+  } catch (e) {
+    const m = msg(e);
+    $('eoList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(m) ? '📝 الطلبية الاستثنائية هتشتغل بعد تحديث السيرفر' : esc(m)) + '</div>';
+  }
+}
+function eoLeft(iso) {
+  const m = Math.round((new Date(iso) - Date.now()) / 60000);
+  if (m <= 0) return 'اتقفلت';
+  if (m < 60) return 'فاضل ' + m + ' دقيقة';
+  if (m < 2880) return 'فاضل ' + Math.floor(m / 60) + ' ساعة';
+  return 'فاضل ' + Math.floor(m / 1440) + ' يوم';
+}
+function eoDraw() {
+  const open = eoOrders.filter(o => o.open && o.status !== 'ملغية');
+  const bd = $('eoBd'), pend = open.reduce((a, o) => a + (o.stores.length - o.sent), 0);
+  bd.textContent = pend; bd.classList.toggle('hidden', !pend);
+  if (!eoOrders.length) { $('eoList').innerHTML = '<div class="empty">لسه ما اتبعتتش أي طلبية استثنائية.<br>دوس «➕ طلبية جديدة» وارفع الشيت.</div>'; return; }
+  $('eoList').innerHTML = eoOrders.map(o => {
+    const cancel = o.status === 'ملغية';
+    const pct = o.stores.length ? Math.round(o.sent * 100 / o.stores.length) : 0;
+    const tot = o.reps.reduce((a, r) => a + (r.status === 'اتبعتت' ? r.total : 0), 0);
+    return '<div class="dcard eo-card' + (o.open && !cancel ? ' on' : '') + '">' +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' +
+      '<b style="font-size:18px">طلبية رقم ' + esc(o.no) + '</b>' + (o.title ? '<span style="color:var(--muted)">' + esc(o.title) + '</span>' : '') +
+      (cancel ? '<span class="chip c-bad">ملغية</span>' : o.open ? '<span class="chip c-ok">مفتوحة · ' + eoLeft(o.deadline) + '</span>' : '<span class="chip c-wait">🔒 اتقفلت</span>') +
+      '<span style="flex:1"></span><span style="color:var(--muted);font-size:13px">آخر ميعاد: ' + dt(o.deadline) + ' · بعتها ' + esc(o.by) + ' ' + dt(o.at) + '</span></div>' +
+      '<div class="eo-prog"><div style="width:' + pct + '%"></div></div>' +
+      '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' +
+      '<b>' + o.sent + ' من ' + o.stores.length + ' فرع بعتوا</b><span style="color:var(--muted)">· ' + o.items + ' صنف · إجمالي اللي اتبعت ' + money(tot) + ' ج</span>' +
+      '<span style="flex:1"></span>' +
+      '<button class="btn" onclick="eoOpen(\'' + esc(o.id) + '\')">👁️ الفروع والكميات</button>' +
+      '<button class="btn green" onclick="eoXlsxAll(\'' + esc(o.id) + '\')">⬇️ إكسل كل الفروع</button>' +
+      (cancel ? '<button class="btn ghost" onclick="eoSetSt(\'' + esc(o.id) + '\', \'مفتوحة\')">رجّعها</button>'
+        : '<button class="btn soft" onclick="eoExtend(\'' + esc(o.id) + '\')">⏰ غيّر الميعاد</button>' +
+          '<button class="btn ghost" onclick="eoSetSt(\'' + esc(o.id) + '\', \'ملغية\')">الغيها</button>') +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">' + o.reps.map(r =>
+        '<span class="chip ' + (EO_ST[r.status] || 'c-wait') + '" title="' + esc(EO_STT[r.status] || r.status) + '">' + esc(r.store) + (r.status === 'اتبعتت' ? ' ✓' : '') + '</span>').join('') + '</div>' +
+      '</div>';
+  }).join('');
+}
+
+// ---------- طلبية جديدة: رفع الشيت ----------
+function eoNewOpen() { $('eoFile').value = ''; $('eoFile').click(); }
+async function eoFilePicked(inp) {
+  const f = inp.files && inp.files[0]; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    eoNew = eoParse(wb);
+    if (!eoNew.items.length) throw new Error('مش لاقي أصناف في الشيت (لازم يبقى فيه عمود «الصنف» وجنبه «كود الصنف»)');
+    eoNew.file = f.name;
+    eoNewDraw();
+  } catch (e) { alert('❌ ' + msg(e)); }
+}
+function eoParse(wb) {
+  const cell = v => String(v ?? '').trim();
+  for (const sn of wb.SheetNames) {
+    const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: true, defval: '' });
+    for (let r = 0; r < Math.min(rows.length, 40); r++) {
+      const row = rows[r].map(cell);
+      const starts = [];
+      row.forEach((v, i) => { if (v === 'الصنف' && row[i + 1] === 'كود الصنف') starts.push(i); });
+      if (!starts.length) continue;
+      const blk = (c0) => {
+        const h = {}; for (let i = c0; i < row.length && i < c0 + 12; i++) if (row[i] && !(row[i] in h)) h[row[i]] = i;
+        return h;
+      };
+      const h1 = blk(starts[0]);
+      const items = [], seen = {};
+      for (let i = r + 1; i < rows.length; i++) {
+        const x = rows[i], name = cell(x[h1['الصنف']]);
+        if (!name) { if (items.length) break; else continue; }
+        const code = cell(x[h1['كود الصنف']]).replace(/\.0+$/, '');
+        if (!code || seen[code]) continue; seen[code] = 1;
+        items.push({ code, name, wh: cell(x[h1['المخزن']]), unit: cell(x[h1['الوحدة']]), price: Number(x[h1['السعر']]) || 0, conv: 0, on: true });
+      }
+      // قايمة المخزن الكاملة (الجدول التاني) - فيها «تحويل لوحدة القطاعي» وترتيب النسخ في السيستم
+      const full = [];
+      if (starts[1] != null) {
+        const h2 = blk(starts[1]), cConv = h2['تحويل لوحدة القطاعي'];
+        for (let i = r + 1; i < rows.length; i++) {
+          const x = rows[i], name = cell(x[h2['الصنف']]);
+          if (!name) { if (full.length) break; else continue; }
+          full.push([cell(x[h2['كود الصنف']]).replace(/\.0+$/, ''), name, cConv != null ? Number(x[cConv]) || 0 : 0]);
+        }
+        const conv = {}; full.forEach(x => { if (x[2]) conv[x[0]] = x[2]; });
+        items.forEach(it => { it.conv = conv[it.code] || 0; });
+      }
+      // رقم الطلبية: «الطلبية الاستثنائية كاملة ( 21226 )»
+      let no = '';
+      for (let i = 0; i < r && !no; i++) rows[i].forEach(v => { const m = cell(v).match(/استثنائي[ةه][^(]*\(\s*(\d+)\s*\)/); if (m && !no) no = m[1]; });
+      return { no, items, full, sheet: sn };
+    }
+  }
+  return { no: '', items: [], full: [] };
+}
+function eoDefDeadline() {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(10, 0, 0, 0);
+  const z = n => String(n).padStart(2, '0');
+  return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T10:00';
+}
+function eoNewDraw() {
+  const n = eoNew;
+  const on = n.items.filter(x => x.on).length;
+  const noConv = n.items.filter(x => x.on && !x.conv).length;
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML =
+    '<div class="mhead"><h3>📝 طلبية استثنائية جديدة</h3><span class="chip c-wait">' + esc(n.file) + '</span></div>' +
+    '<div class="eo-form">' +
+    '<label>رقم الطلبية<input id="eoNo" value="' + esc(n.no) + '"></label>' +
+    '<label>عنوان (اختياري)<input id="eoTitle" placeholder="مثلاً: عروض الأسبوع" value="' + esc(n.title || '') + '"></label>' +
+    '<label>آخر ميعاد<input type="datetime-local" id="eoDl" value="' + (n.dl || eoDefDeadline()) + '"></label></div>' +
+    '<h4 style="margin:14px 0 6px">الفروع <button class="btn ghost" style="padding:3px 10px" onclick="eoAllStores(true)">الكل</button> <button class="btn ghost" style="padding:3px 10px" onclick="eoAllStores(false)">ولا فرع</button></h4>' +
+    '<div class="eo-stores">' + (eoStores.length ? eoStores.map((s, i) => '<label><input type="checkbox" class="eoS" value="' + esc(s) + '"' + (!n.stores || n.stores.indexOf(s) !== -1 ? ' checked' : '') + '> ' + esc(s) + '</label>').join('')
+      : '<span style="color:var(--red)">مش لاقي فروع أبو سمرة - حدّث الصفحة</span>') + '</div>' +
+    '<h4 style="margin:14px 0 6px">الأصناف: ' + on + ' من ' + n.items.length + ' متعلّم عليها' +
+    (n.full.length ? ' <span class="chip c-ok">قايمة المخزن: ' + n.full.length + ' صنف</span>' : ' <span class="chip c-warn">مفيش قايمة المخزن (تاب النسخ مش هيطلع)</span>') +
+    (noConv ? ' <span class="chip c-warn">' + noConv + ' صنف من غير «تحويل لوحدة القطاعي» (الاقتراح هيتحسب بالقطعة)</span>' : '') + '</h4>' +
+    '<input id="eoQ" placeholder="🔎 دوّر في الأصناف" oninput="eoFilt()" style="width:100%;padding:8px;border-radius:10px;border:1.5px solid var(--line);font-family:inherit;margin-bottom:6px">' +
+    '<div style="max-height:44vh;overflow:auto"><table class="tbl"><thead><tr><th><input type="checkbox" checked onchange="eoAllItems(this.checked)"></th><th>الصنف</th><th>الكود</th><th>المخزن</th><th>الوحدة</th><th>القطع</th><th>السعر</th></tr></thead><tbody id="eoItems">' +
+    n.items.map((x, i) => '<tr data-q="' + esc(x.name + ' ' + x.code) + '"><td><input type="checkbox" onchange="eoNew.items[' + i + '].on=this.checked;eoCount()"' + (x.on ? ' checked' : '') + '></td><td>' + esc(x.name) + '</td><td class="num">' + esc(x.code) + '</td><td>' + esc(x.wh) + '</td><td>' + esc(x.unit) + '</td><td class="num">' + (x.conv || '—') + '</td><td class="num">' + money(x.price) + '</td></tr>').join('') +
+    '</tbody></table></div>' +
+    '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn green" id="eoSendB" onclick="eoSend()">📤 ابعت للفروع</button>' +
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+function eoKeep() { if (!eoNew) return; eoNew.no = $('eoNo').value; eoNew.title = $('eoTitle').value; eoNew.dl = $('eoDl').value; eoNew.stores = [...document.querySelectorAll('.eoS:checked')].map(x => x.value); }
+function eoAllStores(v) { document.querySelectorAll('.eoS').forEach(x => { x.checked = v; }); }
+function eoAllItems(v) { eoKeep(); eoNew.items.forEach(x => { x.on = v; }); eoNewDraw(); }
+function eoCount() { const h = $('mbox').querySelector('h4:nth-of-type(2)'); if (h) h.firstChild.textContent = 'الأصناف: ' + eoNew.items.filter(x => x.on).length + ' من ' + eoNew.items.length + ' متعلّم عليها'; }
+function eoFilt() { const q = $('eoQ').value.trim(); document.querySelectorAll('#eoItems tr').forEach(tr => { tr.style.display = !q || tr.dataset.q.indexOf(q) !== -1 ? '' : 'none'; }); }
+async function eoSend() {
+  if (eoBusy) return;
+  eoKeep();
+  const n = eoNew, items = n.items.filter(x => x.on);
+  if (!n.no.trim()) return alert('اكتب رقم الطلبية');
+  if (!n.dl) return alert('اختار آخر ميعاد');
+  if (!n.stores.length) return alert('اختار فرع واحد على الأقل');
+  if (!items.length) return alert('علّم على صنف واحد على الأقل');
+  const dl = new Date(n.dl);
+  if (!confirm('هتتبعت طلبية رقم ' + n.no + ' (' + items.length + ' صنف) لـ ' + n.stores.length + ' فرع\nآخر ميعاد: ' + dt(dl.toISOString()) + '\n\nكل فرع هيجيله إشعار. ابعت؟')) return;
+  eoBusy = true; $('eoSendB').disabled = true; $('eoSendB').textContent = '⏳ بيتبعت…';
+  try {
+    const j = await api('eoDCreate', { no: n.no.trim(), title: n.title.trim(), deadline: dl.toISOString(), stores: n.stores,
+      items: items.map(x => ({ code: x.code, name: x.name, wh: x.wh, unit: x.unit, price: x.price, conv: x.conv })), full: n.full });
+    eoNew = null; closeModal();
+    toast('اتبعتت لـ ' + j.stores + ' فرع ✓');
+    eoLoad();
+  } catch (e) { alert('❌ ' + msg(e)); $('eoSendB').disabled = false; $('eoSendB').textContent = '📤 ابعت للفروع'; }
+  eoBusy = false;
+}
+
+// ---------- الميعاد / الإلغاء ----------
+async function eoExtend(id) {
+  const o = eoOrders.find(x => x.id === id); if (!o) return;
+  const d = new Date(o.deadline), z = n => String(n).padStart(2, '0');
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML = '<div class="mhead"><h3>⏰ آخر ميعاد لطلبية ' + esc(o.no) + '</h3></div>' +
+    '<input type="datetime-local" id="eoDl2" value="' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()) + '" style="padding:10px;border-radius:10px;border:1.5px solid var(--line);font-family:inherit;font-size:16px">' +
+    '<p style="color:var(--muted)">الفروع اللي لسه ما بعتتش هيجيلها إشعار بالميعاد الجديد. لو حطيت ميعاد فات، الطلبية بتتقفل دلوقتي.</p>' +
+    '<div style="display:flex;gap:10px"><button class="btn" onclick="eoExtendGo(\'' + esc(id) + '\')">حفظ</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+async function eoExtendGo(id) {
+  const v = $('eoDl2').value; if (!v) return;
+  try { await api('eoDSet', { id, deadline: new Date(v).toISOString() }); closeModal(); toast('الميعاد اتغير ✓'); eoLoad(true); }
+  catch (e) { alert('❌ ' + msg(e)); }
+}
+async function eoSetSt(id, st) {
+  const o = eoOrders.find(x => x.id === id); if (!o) return;
+  if (!confirm(st === 'ملغية' ? 'تلغي طلبية ' + o.no + '؟ هتختفي من الفروع.' : 'ترجّع طلبية ' + o.no + '؟')) return;
+  try { await api('eoDSet', { id, status: st }); toast('اتحفظ ✓'); eoLoad(true); } catch (e) { alert('❌ ' + msg(e)); }
+}
+
+// ---------- الفروع والكميات ----------
+async function eoOpen(id) {
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML = '<div class="empty">بيحمّل…</div>';
+  try { eoCur = await api('eoDGet', { id }); eoCurDraw(); } catch (e) { $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+function eoCurDraw() {
+  const c = eoCur, o = c.order;
+  const byStore = {}; c.reps.forEach(r => { byStore[r.store] = r; });
+  $('mbox').innerHTML = '<div class="mhead"><h3>طلبية رقم ' + esc(o.no) + ' · الفروع</h3>' +
+    (o.open ? '<span class="chip c-ok">' + eoLeft(o.deadline) + '</span>' : '<span class="chip c-wait">🔒 اتقفلت</span>') + '</div>' +
+    '<table class="tbl"><thead><tr><th>الفرع</th><th>الحالة</th><th>بعتها</th><th>أصناف</th><th>الإجمالي</th><th>الاقتراح</th><th></th></tr></thead><tbody>' +
+    o.stores.map((s, i) => {
+      const r = byStore[s] || { status: 'لسه', count: 0, total: 0, hintState: '' };
+      return '<tr><td><b>' + esc(s) + '</b></td><td><span class="chip ' + (EO_ST[r.status] || 'c-wait') + '">' + esc(EO_STT[r.status] || r.status) + '</span></td>' +
+        '<td style="font-size:13px">' + (r.sentAt ? esc(r.by) + '<br>' + dt(r.sentAt) : '—') + '</td>' +
+        '<td class="num">' + (r.count || 0) + '</td><td class="num">' + money(r.total) + '</td>' +
+        '<td style="font-size:12px;color:var(--muted)">' + esc(r.hintState || '—') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn soft" onclick="eoLines(' + i + ')">👁️</button> ' +
+        '<button class="btn green" onclick="eoXlsxOne(' + i + ')">⬇️</button> ' +
+        '<button class="btn ghost" title="احسب «ممكن تحتاج» تاني للفرع ده" onclick="eoHint(' + i + ', this)">💡</button></td></tr>';
+    }).join('') + '</tbody></table>' +
+    '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button class="btn green" onclick="eoXlsxAll(\'' + esc(o.id) + '\')">⬇️ إكسل كل الفروع (ملف واحد)</button>' +
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+function eoRep(i) { const s = eoCur.order.stores[i]; return eoCur.reps.find(r => r.store === s) || { store: s, status: 'لسه', lines: {}, hint: null }; }
+function eoLines(i) {
+  const r = eoRep(i), L = r.lines || {}, H = r.hint || {};
+  const rows = eoCur.items.filter(it => L[it.code] && (L[it.code][0] > 0 || L[it.code][1]));
+  $('mbox').innerHTML = '<div class="mhead"><h3>' + esc(r.store) + ' · طلبية ' + esc(eoCur.order.no) + '</h3><span class="chip ' + (EO_ST[r.status] || 'c-wait') + '">' + esc(EO_STT[r.status] || r.status) + '</span></div>' +
+    (rows.length ? '<table class="tbl"><thead><tr><th>الصنف</th><th>الكود</th><th>الوحدة</th><th>الكمية</th><th>ممكن تحتاج</th><th>السعر</th><th>الإجمالي</th><th>ملاحظات</th></tr></thead><tbody>' +
+      rows.map(it => { const q = L[it.code][0], h = H[it.code];
+        return '<tr><td>' + esc(it.name) + '</td><td class="num">' + esc(it.code) + '</td><td>' + esc(it.unit) + '</td><td class="num"><b>' + num(q) + '</b></td>' +
+          '<td class="num" style="color:var(--muted)">' + (h ? h[0] + ' (' + num(h[1]) + ' ق)' : '—') + '</td><td class="num">' + money(it.price) + '</td><td class="num">' + money(q * it.price) + '</td><td>' + esc(L[it.code][1] || '') + '</td></tr>'; }).join('') +
+      '</tbody></table>' : '<div class="empty">الفرع لسه ما كتبش حاجة</div>') +
+    '<div style="display:flex;gap:10px;margin-top:14px"><button class="btn soft" onclick="eoCurDraw()">↩ رجوع للفروع</button><button class="btn green" onclick="eoXlsxOne(' + i + ')">⬇️ إكسل</button><span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+async function eoHint(i, b) {
+  const s = eoCur.order.stores[i];
+  b.disabled = true; b.textContent = '⏳';
+  try {
+    const j = await api('eoDHint', { id: eoCur.order.id, store: s });
+    const d = j.diag || {};
+    alert('💡 ' + s + ': ' + j.state + '\n\n' +
+      (d.error ? 'المشكلة: ' + d.error : 'أصناف لقيناها في برنامج الفرع: ' + d.matched + ' من ' + d.items +
+        '\nعمود كمية الرف: ' + (d.shelfCol || '❌ مش لاقيه') + '\nالبيع آخر شهرين: ' + (d.salesOk ? '✓ اتجاب' : '❌ ' + (d.salesErr || 'ما اتجابش')) +
+        (!d.shelfCol && d.cols ? '\n\nأعمدة ملف الأصناف:\n' + d.cols.join(' • ') : '')));
+    eoCur = await api('eoDGet', { id: eoCur.order.id }); eoCurDraw();
+  } catch (e) { alert('❌ ' + msg(e)); b.disabled = false; b.textContent = '💡'; }
+}
+
+// ---------- الإكسل (بلوجو مدقق) ----------
+// تاب «الطلبية»: الأصناف اللي الفرع طلبها · تاب «للنسخ في السيستم»: كل قايمة المخزن بنفس ترتيب الشيت والكمية قدامها
+async function eoFill(wb, store, rep, full) {
+  const o = eoCur.order, L = rep.lines || {};
+  const ws = wb.addWorksheet(sheetName(store));
+  ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
+  const buf = await logoBuf();
+  if (buf) { try { const id = wb.addImage({ buffer: buf.slice(0), extension: 'png' }); ws.addImage(id, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } }); } catch (e) {} }
+  ws.getRow(1).height = 44;
+  const cols = ['م', 'الكود', 'الصنف', 'المخزن', 'الوحدة', 'الكمية', 'السعر', 'الإجمالي', 'ملاحظات'];
+  ws.mergeCells('A2:I2'); ws.getCell('A2').value = 'الطلبية الاستثنائية رقم ' + o.no + ' — ' + store;
+  ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF0E7C66' } }; ws.getCell('A2').alignment = { horizontal: 'center' };
+  ws.mergeCells('A3:I3'); ws.getCell('A3').value = (rep.status === 'اتبعتت' ? 'بعتها ' + (rep.by || '') + ' ' + dt(rep.sentAt) : 'الفرع لسه ما بعتش') + '  ·  آخر ميعاد: ' + dt(o.deadline);
+  ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
+  const hr = ws.getRow(4); cols.forEach((c, i) => { const cl = hr.getCell(i + 1); cl.value = c; cl.font = { name: 'Arial', bold: true, color: { argb: 'FFFFFFFF' } }; cl.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E7C66' } }; });
+  let n = 0, tot = 0;
+  eoCur.items.forEach(it => {
+    const v = L[it.code]; if (!v || !(v[0] > 0 || v[1])) return;
+    n++; tot += v[0] * it.price;
+    ws.addRow([n, it.code, it.name, it.wh, it.unit, v[0], it.price, Math.round(v[0] * it.price * 100) / 100, v[1] || '']);
+  });
+  const tr = ws.addRow(['', '', 'الإجمالي (' + n + ' صنف)', '', '', '', '', Math.round(tot * 100) / 100, '']); tr.font = { bold: true };
+  [6, 8, 34, 16, 10, 10, 11, 13, 26].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+  if (full && full.length) {
+    const w2 = wb.addWorksheet(sheetName('للنسخ ' + store));
+    w2.views = [{ rightToLeft: true, state: 'frozen', ySplit: 1 }];
+    w2.addRow(['الكود', 'الصنف', 'الكمية المعدلة', 'الملاحظات']).font = { bold: true };
+    full.forEach(x => { const v = L[x[0]]; w2.addRow([x[0], x[1], v && v[0] > 0 ? v[0] : 0, v && v[1] ? v[1] : '']); });
+    [12, 40, 14, 26].forEach((w, i) => { w2.getColumn(i + 1).width = w; });
+  }
+}
+async function eoXlsxOne(i) {
+  const r = eoRep(i);
+  if (!eoCur.full) { try { eoCur.full = (await api('eoDGet', { id: eoCur.order.id, full: true })).full || []; } catch (e) { eoCur.full = []; } }
+  const wb = new ExcelJS.Workbook();
+  await eoFill(wb, r.store, r, eoCur.full);
+  dl(new Blob([await wb.xlsx.writeBuffer()]), 'طلبية استثنائية ' + eoCur.order.no + ' - ' + sheetName(r.store) + '.xlsx');
+}
+async function eoXlsxAll(id) {
+  try {
+    if (!eoCur || eoCur.order.id !== id || !eoCur.full) eoCur = await api('eoDGet', { id, full: true });
+    const wb = new ExcelJS.Workbook();
+    for (const s of eoCur.order.stores) await eoFill(wb, s, eoCur.reps.find(r => r.store === s) || { store: s, status: 'لسه', lines: {} }, null);
+    // تاب واحد للنسخ: كل الفروع جنب بعض
+    if (eoCur.full && eoCur.full.length) {
+      const w2 = wb.addWorksheet('للنسخ - كل الفروع');
+      w2.views = [{ rightToLeft: true, state: 'frozen', ySplit: 1, xSplit: 2 }];
+      w2.addRow(['الكود', 'الصنف'].concat(eoCur.order.stores)).font = { bold: true };
+      const reps = eoCur.order.stores.map(s => (eoCur.reps.find(r => r.store === s) || {}).lines || {});
+      eoCur.full.forEach(x => w2.addRow([x[0], x[1]].concat(reps.map(L => L[x[0]] && L[x[0]][0] > 0 ? L[x[0]][0] : 0))));
+      w2.getColumn(2).width = 40;
+    }
+    dl(new Blob([await wb.xlsx.writeBuffer()]), 'طلبية استثنائية ' + eoCur.order.no + ' - كل الفروع.xlsx');
+  } catch (e) { alert('❌ ' + msg(e)); }
 }
 </script>
 </body>
