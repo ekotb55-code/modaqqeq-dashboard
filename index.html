@@ -2299,7 +2299,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '04/12 - 3';
+const DASH_BUILD = '04/12 - 4';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4758,10 +4758,32 @@ function taskInTab(k, v) {
   return v.kind === 'task' ? v.status === TASK_OPEN : ['مستني الدعم', 'مستني الفرع', 'متثبت', 'شغال'].indexOf(v.status) !== -1;
 }
 function taskRank(v) { return !v.kind ? 0 : v.kind === 'jr' ? (jrOpenSup(v) ? 0 : 3) : (v.status === TASK_OPEN && taskDue(v) && v.prio === 'u' ? 0.5 : v.status === TASK_OPEN && taskDue(v) && v.prio === 'h' ? 0.8 : 0) || (taskLate(v) ? 1 : taskDue(v) ? 2 : 4); }
+// تاسكة جرد بتظهر أول ما الفرع يدوس، بس بتبقى 🔒 مقفولة لحد ما اللي قبلها يخلص (خطوات الجرد اللي قبلها + علامة الجرد لو شغالة)
+const JR_ORDER = ['app', 'accounts', 'prep', 'neg', 'raise', 'zero', 'upload', 'report'];
+const MARK_BUSY = ['requested', 'ask', 'queued', 'running', 'scheduled'];
+function taskBlock(v) {
+  if (!v || v.status !== TASK_OPEN || v.type !== 'جرد' || !v.jr) return '';
+  const i = JR_ORDER.indexOf(v.step);
+  const before = tasks.filter(x => x.jr === v.jr && x.id !== v.id && x.status === TASK_OPEN && JR_ORDER.indexOf(x.step) >= 0 && JR_ORDER.indexOf(x.step) < i)
+    .sort((a, b) => JR_ORDER.indexOf(a.step) - JR_ORDER.indexOf(b.step))[0];
+  if (before) return before.title;
+  if (v.step === 'upload' || v.step === 'report') {
+    const m = (marks || []).find(x => x.store === v.store && MARK_BUSY.indexOf(x.state) >= 0);
+    if (m) return '🏷️ علامة الجرد (' + markState(m).t + ')';
+  }
+  return '';
+}
+function taskLockedTap(id) { const v = tasks.find(x => x.id === id); toast('🔒 خلّص الأول: ' + taskBlock(v)); }
+function taskDoneBtn(v) {
+  const lbl = v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت';
+  return taskBlock(v) ? '<button class="btn" style="background:#B0BAC5" onclick="event.stopPropagation();taskLockedTap(\'' + esc(v.id) + '\')">🔒 ' + lbl + '</button>'
+    : '<button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + lbl + '</button>';
+}
 function taskCard(v, board) {
   const done = v.status !== TASK_OPEN, late = taskLate(v), future = !done && !taskDue(v);
   const st = done ? '<span class="badge b-done">' + (v.status === 'اتلغت' ? 'اتلغت' : '✓ اتعملت') + '</span>' : late ? '<span class="badge" style="background:#EDE7F6;color:#4527A0">⏰ متأخرة</span>' : future ? '<span class="badge b-new">📅 ' + tm(v.due) + '</span>' : '<span class="badge" style="background:#EDE7F6;color:#4527A0">مفتوحة</span>';
-  const btn = done ? '' : '<div class="bacts"><button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت') + '</button>' +
+  const lk = done ? '' : taskBlock(v);
+  const btn = done ? '' : '<div class="bacts">' + taskDoneBtn(v) +
     (myRole === 'مدير' ? '<button class="btn soft" onclick="taskCancel(\'' + esc(v.id) + '\')">إلغاء</button>' : '') + '</div>';
   const body = (psPlatBadge(v) ? '<div style="margin-bottom:4px">' + psPlatBadge(v) + '</div>' : '') + (v.details ? '<div class="bdesc">' + esc(v.details) + '</div>' : '') +
     (v.to ? '<div class="bm" style="color:#4527A0;font-weight:700">لـ ' + esc(taskToLabel(v.to)) + ' بس</div>' : '') +
@@ -4769,11 +4791,12 @@ function taskCard(v, board) {
     (done ? '<div class="bm">✅ ' + esc(v.doneBy) + ' • ' + tm(v.doneAt) + (v.data && v.data.progTotal !== undefined ? ' • البرنامج ' + money(v.data.progTotal) + ' = الجرد ' + money(v.data.appTotal) : '') + (v.data && v.data.invoice ? ' • 🧾 فاتورة ' + esc(v.data.invoice) : '') + '</div>' : '');
   if (!board) {
     return '<div class="card' + (taskSel('task', v.id) ? ' sel' : '') + '" id="task-' + esc(v.id) + '" style="border-inline-start:5px solid #6C4BD8" onclick="openTask(\'task\',\'' + esc(v.id) + '\')">' +
-      '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + cmTag('task', v.id) + '</span>' + tpBadge(v) + st + '</div>' +
+      '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + cmTag('task', v.id) + '</span>' + tpBadge(v) + (lk ? '<span class="badge" style="background:#ECEFF1;color:#455A64" title="خلّص الأول: ' + esc(lk) + '">🔒 مقفولة</span>' : st) + '</div>' +
       '<div class="sub"><span class="lbl">تاسك:</span> 📋 ' + psPlatBadge(v) + esc(v.title) + '</div><div class="meta">الميعاد ' + dt(v.due) + '</div></div>';
   }
   return '<div class="bcard k-task' + (done ? ' done' : '') + (late ? ' late' : '') + (!done && v.prio === 'u' ? ' tp-u' : !done && v.prio === 'h' ? ' tp-h' : '') + '" onclick="bTap(this,event,()=>this.classList.toggle(\'open\'))">' +
-    '<div class="bt"><b><span class="kind">📋</span>' + esc(v.title) + (v.to ? ' <small style="color:#4527A0">' + esc(taskToLabel(v.to)) + '</small>' : '') + cmTag('task', v.id) + '</b>' + tpBadge(v) + st + '</div>' +
+    '<div class="bt"><b><span class="kind">📋</span>' + esc(v.title) + (v.to ? ' <small style="color:#4527A0">' + esc(taskToLabel(v.to)) + '</small>' : '') + cmTag('task', v.id) + '</b>' + tpBadge(v) + (lk ? '<span class="badge" style="background:#ECEFF1;color:#455A64">🔒 مقفولة</span>' : st) + '</div>' +
+    (lk ? '<div class="bm" style="color:#455A64;font-weight:700">🔒 خلّص الأول: ' + esc(lk) + '</div>' : '') +
     '<div class="bm">' + (done ? esc(v.doneBy) + ' • ' + tm(v.doneAt) : 'الميعاد ' + tm(v.due)) + '</div>' + btn +
     '<div class="bx">' + body + '<div style="margin-top:6px">' + shareBtn('task', v.id, '📋 تاسك: ' + v.title + ' - فرع ' + v.store) + cmBtn('task', v.id) + '</div></div></div>';
 }
@@ -5040,10 +5063,12 @@ function renderTaskPane() {
       (done && v.data && v.data.progTotal !== undefined ? i('البرنامج', money(v.data.progTotal)) + i('الجرد', money(v.data.appTotal)) : '') +
       (done && v.data && v.data.invoice ? i('فاتورة مدقق', v.data.invoice) : '') +
       (done && v.data && v.data.invoice && !v.data.linked ? i('رسوم الالتقاط', v.data.pickupFee !== undefined && v.data.pickupFee !== '' ? money(v.data.pickupFee) + ' للقطعة' + (v.data.pickupTotal !== undefined && v.data.pickupTotal !== '' ? ' (' + money(v.data.pickupTotal) + ')' : '') : 'حسب البرنامج' + (v.data.pickupTotal !== undefined && v.data.pickupTotal !== '' ? ' (' + money(v.data.pickupTotal) + ')' : '')) : '') + '</div>';
+    const lk = done ? '' : taskBlock(v);
+    if (lk) h += '<div class="pane tpbox" style="background:#ECEFF1;border-color:#CFD8DC;font-weight:700;color:#37474F">🔒 التاسك دي مقفولة لحد ما تخلص الأول: ' + esc(lk) + '</div>';
     h += v.details ? '<div class="pane tpbox"><b>التفاصيل:</b><br>' + esc(v.details) + '</div>' : '<div class="tpnone">التاسك دي من غير تفاصيل.</div>';
     if (v.ins) h += '<div class="pane tpbox" style="background:#F5F1FF;border-color:#D8CCFA;white-space:pre-wrap"><b>📝 التعليمات:</b><br>' + esc(v.ins) + '</div>';
     if ((v.media || []).length) h += '<div class="pane tpbox"><b>📎 المرفقات:</b>' + tmShow(v.media, true) + '</div>';
-    if (!done) h += '<div class="tpacts"><button class="btn" onclick="taskDone(\'' + id + '\')">' + (v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت') + '</button>' +
+    if (!done) h += '<div class="tpacts">' + taskDoneBtn(v) +
       '<button class="btn soft" onclick="tpEdit(\'' + id + '\')">⚡ الأهمية والنغمة</button>' +
       '<button class="btn soft" onclick="tiEdit(\'' + id + '\',\'\')">📝 التعليمات</button>' +
       '<button class="btn soft" onclick="tmEditDlg(\'' + id + '\')">📎 صور وتسجيل</button>' +
@@ -5054,6 +5079,7 @@ function renderTaskPane() {
 }
 async function taskDone(id) {
   const v = tasks.find(x => x.id === id); if (!v) return;
+  if (taskBlock(v)) return taskLockedTap(id);
   if (v.step === 'upload') {
     dlg('<h3>📤 ' + esc(v.store) + ': رفع الكميات ومطابقة الإجمالي</h3>' +
       '<div id="pushBox" style="background:#EEF5FF;border:1px solid #CFE0F7;border-radius:12px;padding:10px 12px;margin-bottom:10px;line-height:1.8">⏳ بنشوف حالة الرفع...</div>' +
