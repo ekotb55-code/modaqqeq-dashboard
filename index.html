@@ -444,6 +444,9 @@
   @media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } #stats { display: block; } }
 
 
+  /* رقم مدقق للفاتورة */
+  .seqn { display: inline-block; background: #E8F1FD; color: #1F5FBF; border: 1px solid #C9DDF8; border-radius: 8px; padding: 0 7px; font-size: 12px; font-weight: 800; direction: ltr; unicode-bidi: isolate; }
+  .seqn.big { font-size: 15px; padding: 2px 10px; }
   /* الرسايل (toast) في نص الشاشة وكبيرة */
   #toast { top: 50% !important; bottom: auto !important; left: 50% !important; right: auto !important; transform: translate(-50%, -50%) !important;
     width: auto !important; max-width: min(520px, 90vw) !important; font-size: 19px !important; padding: 22px 34px !important; border-radius: 20px !important; z-index: 97 !important; text-align: center !important; line-height: 1.7 !important;
@@ -1915,7 +1918,7 @@ function baseList() {
   return all.concat(tks, tasks, jrs, luItems()).filter(v => (!st || stNorm(v.store).indexOf(st) !== -1) && (!q || (v.kind === 'lu' ? 'تحميل تفريغ ' + v.driver + ' ' + v.truck + ' ' + v.store
     : v.kind === 'task' || v.kind === 'jr' ? (v.title || 'طلب جرد') + ' ' + v.store + ' ' + (v.details || v.notes || '')
     : v.kind === 'tk' ? v.title + ' ' + v.desc + ' ' + v.user + ' ' + v.store + ' ' + v.assigneeName
-    : v.supplier + ' ' + v.number + ' ' + v.systemNo + ' ' + v.user + ' ' + v.store).indexOf(q) !== -1));
+    : v.supplier + ' ' + v.number + ' ' + v.systemNo + ' ' + v.user + ' ' + v.store + ' ' + (v.seq || '')).indexOf(q) !== -1));
 }
 function pickTab(k) { tab = k; renderList(); }
 function renderStats() {
@@ -1960,7 +1963,7 @@ function renderList() {
   $('list').innerHTML = list.length ? list.map(v => wqTag(v, v.kind === 'lu' ? luCard(v, false) : v.kind === 'task' ? taskCard(v, false) : v.kind === 'jr' ? jrCard(v, false) : v.kind === 'tk' ? tkCard(v) :
     '<div class="card ' + (v.status === ST_DONE ? 'st-done' : v.status === ST_WORK ? 'st-work' : v.status === ST_REJ ? 'st-rej' : v.status === ST_QA ? 'st-qa' : '') + (v.urgeCount && pending(v) ? ' urged' : '') + (cur && cur.invoice.id === v.id ? ' sel' : '') + '" onclick="openInv(\'' + v.id + '\')">' +
     '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + (v.urgeCount && pending(v) ? ' <span class="urge">🔥 مستعجلة' + (v.urgeCount > 1 ? ' ×' + v.urgeCount : '') + '</span>' : '') + chatTag(v.store, v.id) + cmTag('inv', v.id) + '</span>' + timerHtml(v) + '</div>' +
-    '<div class="sub"><span class="lbl">مورد:</span> ' + esc(v.supplier || 'غير محدد') + '</div>' +
+    '<div class="sub"><span class="lbl">مورد:</span> ' + esc(v.supplier || 'غير محدد') + (v.seq ? ' <span class="seqn" title="رقم مدقق للفاتورة">🔢 ' + esc(v.seq) + '</span>' : '') + '</div>' +
     '<div class="meta">' + esc(v.user) + ' • ' + dt(v.createdAt) + '</div>' +
     '<div class="meta">' + vbadge(v) + ' ' + cntBadge(v) + ' <span class="money">' + money(v.total) + ' ج.م</span>' +
     (v.receivedBy ? ' • 👤 ' + esc(v.receivedBy) : '') + (v.systemNo ? ' • #' + esc(v.systemNo) : '') +
@@ -2273,11 +2276,11 @@ function renderDetail() {
   const v = cur.invoice, L = cur.lines;
   const canWork = (v.status === ST_NEW || v.status === ST_WORK || !v.status) && !isQA();
   let h = '<button class="btn ghost back" onclick="closeInv()">→ رجوع للقايمة</button>';
-  h += '<div class="dhead"><h2>' + esc(v.supplier) + '</h2>' + vbadge(v) + timerHtml(v) + '<span class="sp"></span>' + shareBtn('inv', v.id, '🧾 فاتورة ' + v.supplier + ' - فرع ' + v.store) + cmBtn('inv', v.id) +
+  h += '<div class="dhead"><h2>' + esc(v.supplier) + '</h2>' + (v.seq ? '<span class="seqn big" title="رقم مدقق للفاتورة">🔢 ' + esc(v.seq) + '</span>' : '') + vbadge(v) + timerHtml(v) + '<span class="sp"></span>' + shareBtn('inv', v.id, '🧾 فاتورة ' + (v.seq ? v.seq + ' - ' : '') + v.supplier + ' - فرع ' + v.store) + cmBtn('inv', v.id) +
     (v.groupUrl ? '<a class="wabtn" href="' + esc(v.groupUrl) + '" target="_blank" rel="noopener">💬 جروب الفرع</a>' : '') +
     (v.systemUrl ? '<a class="sysbtn" href="' + esc(v.systemUrl) + '" target="_blank" rel="noopener">🔗 افتح سيستم ' + esc(v.store) + '</a>' : '') + '</div>';
   h += '<div class="info">' +
-    i('المحل', v.store) + i('الموظف', v.user) + i('وقت الرفع', dt(v.createdAt)) +
+    (v.seq ? i('رقم مدقق', v.seq) : '') + i('المحل', v.store) + i('الموظف', v.user) + i('وقت الرفع', dt(v.createdAt)) +
     i('رقم فاتورة المورد', v.number || '-') + i('عدد الأصناف', v.count) + i('الإجمالي', money(v.total) + ' ج.م') +
     (v.typedTotal !== null && v.typedTotal !== undefined ? i('الإجمالي المكتوب في الورقة', money(v.typedTotal) + ' ج.م') : '') +
     (v.priceChanges ? i('تعديلات سعر البيع', v.priceChanges + ' صنف' + (v.pricesBy ? ' • عدّلها ' + v.pricesBy : '')) : '') +
@@ -2356,7 +2359,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '04/12 - 8';
+const DASH_BUILD = '05/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -8804,7 +8807,7 @@ function dpTitleOf(x) {
   if (!x) return '';
   const id = String(x.args[x.name === 'openTask' ? 1 : 0]);
   try {
-    if (x.name === 'openInv') { const v = all.find(y => y.id === id) || (cur && cur.invoice && cur.invoice.id === id ? cur.invoice : null); return v ? '🧾 ' + (v.supplier || 'فاتورة') + ' • ' + (v.store || '') : '🧾 فاتورة'; }
+    if (x.name === 'openInv') { const v = all.find(y => y.id === id) || (cur && cur.invoice && cur.invoice.id === id ? cur.invoice : null); return v ? '🧾 ' + (v.seq ? v.seq + ' • ' : '') + (v.supplier || 'فاتورة') + ' • ' + (v.store || '') : '🧾 فاتورة'; }
     if (x.name === 'openTk') { const v = tks.find(y => y.id === id); return v ? '🛠️ ' + (v.title || 'تذكرة') + ' • ' + (v.store || '') : '🛠️ تذكرة'; }
     const k = x.args[0];
     if (k === 'lu') { const v = (typeof luItems === 'function' ? luItems() : []).find(y => y.id === id); return '🚚 تحميل' + (v ? ' • ' + (v.truck || v.driver || '') + ' • ' + (v.store || '') : ''); }
