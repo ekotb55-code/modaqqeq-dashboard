@@ -5936,7 +5936,7 @@ async function baRun() {
 // النسخة اللي في «أرشيف أصناف قديمة» اسمها يبدأ بكلمة «ارشيف» علشان ما تتلخبطش مع النسخة الشغالة بنفس الاسم
 // معاينة الأول (من غير أي تغيير) ← شيل علامة الصح من اللي مش عايزه ← نفّذ
 // السيرفر بتاعها لوحده على حساب pos-assist (حد 100 ألف) - لو الرابط فاضي بتشتغل على «دليل الموظفين» زي الأول
-const AR_API = '';
+const AR_API = 'https://script.google.com/macros/s/AKfycby9mqYGRsreRiD9bx1bdCjETi9w4WHDknXhy8nL-nnCRtTxThsrbAJQEuowv168eIk/exec';
 const AR_NAMES = { scan: '🔍 المعاينة (قراية أصناف الفرع والأرشيف)', rename: '✏️ تغيير الأسماء في البرنامج', other: '❔ حاجات تانية (التأكد من الدخول...)' };
 let arBusy = false, arPlan = null, aru = null, aruBusy = false;
 async function arApi(action, data) {
