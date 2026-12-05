@@ -374,6 +374,7 @@
   .card.goflash, .bcard.goflash { animation: goflash 1.2s 3; }
   @keyframes goflash { 50% { box-shadow: 0 0 0 4px #1479D3; } }
   .bchat.wobtn { color: #9A5B00; margin-inline-start: 4px; }
+  .bchat.syslink { display: inline-block; text-decoration: none; color: #4527A0; margin-inline-start: 4px; }
   #navStores.woalarm { background: #FDECEC; color: #C62828; animation: woblink 1s infinite alternate; }
   .wotbl { width: 100%; border-collapse: collapse; font-size: 13px; }
   .wotbl th, .wotbl td { border-bottom: 1px solid var(--line); padding: 6px; text-align: right; vertical-align: top; }
@@ -2359,7 +2360,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '05/12 - 1';
+const DASH_BUILD = '05/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4649,6 +4650,8 @@ function invEvents(v) {
   ev.forEach(e => { e.ms = e.local ? new Date(e.t).getTime() : new Date(e.t).getTime(); });
   return ev.sort((a, b) => a.ms - b.ms);
 }
+// لينك سيستم الفرع (النسخة) من بيانات الفواتير اللي جاية من السيرفر
+function storeSysUrl(n) { const v = all.find(x => x.store === n && x.systemUrl); return v ? v.systemUrl : ''; }
 function renderBoard() {
   if (!$('board')) return;
   document.querySelectorAll('#bRange button').forEach(b => {
@@ -4716,6 +4719,7 @@ function renderBoard() {
       '<span class="g">✅ ' + doneToday + ' النهارده</span>' +
       (rej ? '<span>↩️ ' + rej + ' مرفوضة</span>' : '') + (rev ? '<span>👀 ' + rev + ' مستنية مراجعة</span>' : '') + '</div>' +
       '<button class="bchat" onclick="openChatModal(\'' + esc(n).replace(/'/g, "\\'") + '\')">💬 شات الفرع' + (chatUnread(n, '') ? ' <span class="cbadge new">' + chatUnread(n, '') + '</span>' : '') + '</button>' +
+      (storeSysUrl(n) ? '<a class="bchat syslink" href="' + esc(storeSysUrl(n)) + '" target="_blank" rel="noopener" title="افتح سيستم ' + esc(n) + '">🔗 لينك النسخة</a>' : '') +
       (n === WO_STORE && !isQA() ? '<button class="bchat wobtn" onclick="woDlg()">🏷️ العروض' + (wo && wo.missing ? ' 🚨' : '') + '</button>' : '') + '</div>' +
       '<div class="bbody">' + (cards.length ? cards.join('') : '<div class="bempty">مفيش حركة في الفترة دي</div>') + '</div></div>';
   }).join('');
