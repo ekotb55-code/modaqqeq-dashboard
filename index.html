@@ -669,6 +669,7 @@
   .jrpbox { margin-top: 18px; border: 2px solid #B9D3F0; background: #F4F9FF; border-radius: 16px; padding: 14px 16px; }
   .jrpbox h3 { margin: 0 0 10px; color: #0B3D6E; } .jrpbox h3 small { font-weight: 600; color: var(--muted); font-size: 12.5px; }
   #dlg .box:has(.jrpdlg) { width: min(1000px, 100%); }
+  #dlg .box:has(.ardlg) { width: min(820px, 100%); }
   .jrpdlg .mut { color: var(--muted); } .jrpdlg .num { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
   .jrptb { width: 100%; border-collapse: collapse; font-size: 13.5px; } .jrptb th { background: #0B3D6E; color: #fff; padding: 8px 6px; text-align: right; position: sticky; top: -18px; }
   .jrptb td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .jrptb input[type=checkbox] { width: 18px; height: 18px; }
@@ -5814,6 +5815,7 @@ function bsHtml(s) {
     '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" ' + (s.autoOn ? 'checked' : '') + ' onchange="bsAutoSet(this.checked)"> التحديث التلقائي شغال (9:30 • 1:30 • 5:30 • 9:30)</label>' +
     '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف التحديث</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
     '<button class="btn soft" onclick="baDlg()">🗄️ مطابقة الأصناف بالمخزن</button>' +
+    '<button class="btn soft" onclick="arDlg()">🏷️ تسمية أصناف الأرشيف</button>' +
     '<button class="btn soft" onclick="closeDlg()">قفل</button></div>';
 }
 async function bsDlg() {
@@ -5927,6 +5929,129 @@ async function baRun() {
   baBusy = false;
 }
 
+// ---------- تسمية أصناف الأرشيف (ArchiveRename.gs) ----------
+// النسخة اللي في «أرشيف أصناف قديمة» اسمها يبدأ بكلمة «ارشيف» علشان ما تتلخبطش مع النسخة الشغالة بنفس الاسم
+// معاينة الأول (من غير أي تغيير) ← شيل علامة الصح من اللي مش عايزه ← نفّذ
+let arBusy = false, arPlan = null;
+async function arDlg() {
+  clearInterval(bsTimer);
+  let r; try { r = await api('dArBranches', { token }, true); } catch (e) { return toast(msg(e)); }
+  arPlan = null;
+  const rad = (name, val, txt, on) => '<label style="display:flex;gap:6px;align-items:center;margin:4px 0;font-weight:normal"><input type="radio" name="' + name + '" value="' + esc(val) + '"' + (on ? ' checked' : '') + ' onchange="arReset()"> ' + txt + '</label>';
+  dlg('<div class="ardlg"><h3>🏷️ تسمية أصناف الأرشيف</h3>' +
+    '<p style="color:var(--muted);font-size:13px">الصنف اللي ليه نسخة في «أرشيف أصناف قديمة» ونسخة في تصنيف شغّال بنفس الاسم: النسخة اللي في الأرشيف اسمها يبدأ بكلمة «ارشيف».<br>مثال: «ليفة حمام بلدي» تفضل زي ما هي ← اللي في الأرشيف تبقى «ارشيف ليفة حمام بلدي».<br>الاسم بس اللي بيتغيّر - التصنيف والكمية والأسعار والباركود ما بتتلمسش. أي صنف اسمه فيه «ارشيف» أصلاً بيتعدّى.</p>' +
+    '<label>الفرع</label><select id="arBr" onchange="arShow()"><option value="">— اختار الفرع —</option>' +
+    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
+    '<div style="display:flex;gap:24px;flex-wrap:wrap;margin-top:10px">' +
+    '<div><b style="font-size:13px">أنهي أصناف؟</b>' + rad('arMode', 'dup', 'المتكرر بس (ليه نسخة في تصنيف شغّال)', true) + rad('arMode', 'all', 'كل أصناف الأرشيف', false) + '</div>' +
+    '<div><b style="font-size:13px">الكلمة في أول الاسم</b>' + rad('arPre', 'ارشيف', '«ارشيف»', true) + rad('arPre', 'أرشيف أصناف قديمة', '«أرشيف أصناف قديمة»', false) + '</div></div>' +
+    '<div id="arBox" style="margin-top:10px"></div>' +
+    '<div class="acts"><button class="btn soft" onclick="bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="closeDlg()">قفل</button></div></div>');
+}
+function arVal(name) { const x = document.querySelector('input[name="' + name + '"]:checked'); return x ? x.value : ''; }
+function arReset() { if (arPlan) { arPlan = null; arShow(); } }
+async function arShow() {
+  const b = $('arBr').value, box = $('arBox');
+  arPlan = null;
+  if (!b) { box.innerHTML = ''; return; }
+  box.innerHTML = '⏳ ...';
+  try { box.innerHTML = arHtml(await api('dArStatus', { token, branch: b }, true)); } catch (e) { box.innerHTML = '⚠️ ' + esc(msg(e)); }
+}
+const AR_T = 'width:100%;border-collapse:collapse;font-size:12px';
+const AR_SCROLL = 'max-height:300px;overflow:auto;border:1px solid #eee;border-radius:8px';
+function arHtml(r, running) {
+  const C = r.counts || {}, S = r.scan;
+  const wait = C['مستني'] || 0, ok = C['اتغير ✓'] || 0, fail = C['فشل'] || 0;
+  let h = '';
+  // المعاينة اللي لسه راجعة من الفحص
+  if (arPlan) {
+    const P = arPlan.plan, K = arPlan.conflicts;
+    h += '<div style="background:var(--soft,#F4F6FA);padding:10px;border-radius:10px;font-size:13px;line-height:1.9">' +
+      '📦 أصناف شغالة: <b>' + S.active + '</b> • في الأرشيف: <b>' + S.arch + '</b><br>' +
+      '✏️ هيتغيّر اسمها: <b style="color:#C62828">' + P.length + '</b>' +
+      (S.already ? ' • اسمها فيه «ارشيف» أصلاً (هتتعدّى): ' + S.already : '') +
+      (S.mode === 'dup' && S.notDup ? ' • مش متكررة (مش هتتلمس): ' + S.notDup : '') + '</div>';
+    if (K.length) h += '<details open style="margin-top:8px;background:#FFF4D6;border-radius:10px;padding:8px"><summary><b>⚠️ أصناف متكررة في تصنيفات شغالة (' + K.length + ')</b></summary>' +
+      '<p style="font-size:12px;margin:6px 0">الصنف ده متكرر في أكتر من مكان مش أرشيف - لازم تغيّروا واحد منهم بإيدكم. السيستم ما غيّرش فيهم حاجة.</p>' +
+      '<div style="' + AR_SCROLL + ';background:#fff"><table style="' + AR_T + '"><tr><th>الصنف</th><th>التصنيف</th><th>الباركود</th><th>الكمية</th></tr>' +
+      K.map(k => k.items.map((x, i) => '<tr style="border-top:1px solid ' + (i ? '#f3f3f3' : '#ddd') + '"><td>' + (i ? '' : '<b>' + esc(k.name) + '</b>') + (x.name !== k.name ? '<br><span style="color:var(--muted)">' + esc(x.name) + '</span>' : '') + '</td><td>' + esc(x.cat) + '</td><td>' + esc(x.bc) + '</td><td>' + esc(x.qty == null ? '' : x.qty) + '</td></tr>').join('')).join('') +
+      '</table></div></details>';
+    if (P.length) {
+      h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px"><b style="font-size:13px">المعاينة - شيل علامة الصح من أي صنف مش عايز اسمه يتغيّر</b>' +
+        '<label style="font-size:12px;font-weight:normal;display:flex;gap:4px;align-items:center"><input type="checkbox" checked onchange="arAll(this.checked)"> الكل</label></div>' +
+        '<div style="' + AR_SCROLL + '"><table style="' + AR_T + '"><tr><th></th><th>الاسم دلوقتي</th><th>الاسم الجديد</th><th>الباركود</th><th>النسخة الشغالة في</th></tr>' +
+        P.map((x, i) => '<tr style="border-top:1px solid #eee"><td><input type="checkbox" class="arChk" data-i="' + i + '" checked onchange="arCount()"></td><td>' + esc(x.name) + '</td><td style="color:#1460A8">' + esc(x.newName) + '</td><td>' + esc(x.bc) + '</td><td>' + esc(x.twin || '—') + '</td></tr>').join('') +
+        '</table></div>' +
+        '<div class="acts" style="justify-content:flex-start"><button class="btn" id="arGo" style="background:#C62828" onclick="arRun()">✏️ نفّذ (' + P.length + ')</button>' +
+        '<button class="btn soft" onclick="arScan()">🔍 معاينة تاني</button></div>';
+    } else h += '<p>✅ مفيش أصناف محتاجة تتغيّر.</p><div class="acts" style="justify-content:flex-start"><button class="btn soft" onclick="arScan()">🔍 معاينة تاني</button></div>';
+    return h;
+  }
+  // الحالة (آخر شغل على الفرع ده)
+  if (S) h += '<p style="font-size:12px;color:var(--muted)">آخر معاينة: ' + esc(new Date(S.at).toLocaleString('ar-EG')) + (S.by ? ' (' + esc(S.by) + ')' : '') +
+    (S.run ? ' • آخر تنفيذ: ' + esc(new Date(S.run.at).toLocaleString('ar-EG')) + ' (' + esc(S.run.by || '') + ')' : '') + '</p>';
+  if (ok || fail || wait) h += '<p style="font-size:13px">اتغيّر <b style="color:#2E7D32">' + ok + '</b>' + (fail ? ' • فشل <b style="color:#C62828">' + fail + '</b>' : '') + (wait ? ' • لسه مستني <b>' + wait + '</b>' : '') + '</p>';
+  const F = r.fails || [];
+  if (F.length) h += '<details open><summary>الأصناف اللي فشلت (' + F.length + ')</summary><div style="' + AR_SCROLL + '"><table style="' + AR_T + '"><tr><th>الاسم</th><th>الباركود</th><th>السبب</th></tr>' +
+    F.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td>' + esc(x.bc) + '</td><td>' + esc(x.note) + '</td></tr>').join('') + '</table></div></details>';
+  const D = r.done || [];
+  if (D.length && !running) h += '<details><summary>آخر الأصناف اللي اتغيّر اسمها (' + D.length + ')</summary><div style="' + AR_SCROLL + '"><table style="' + AR_T + '"><tr><th>كان</th><th>بقى</th><th>الباركود</th></tr>' +
+    D.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td style="color:#1460A8">' + esc(x.newName) + '</td><td>' + esc(x.bc) + '</td></tr>').join('') + '</table></div></details>';
+  if (running) h += '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ ' + esc(running) + '</p>';
+  else h += '<div class="acts" style="justify-content:flex-start"><button class="btn" onclick="arScan()">🔍 اعرض المعاينة</button>' +
+    (wait ? '<button class="btn soft" onclick="arRun(true)">▶️ كمّل التنفيذ (' + wait + ')</button>' : '') +
+    (fail && !wait ? '<button class="btn soft" onclick="arRetry()">🔁 جرّب الفاشل تاني (' + fail + ')</button>' : '') + '</div>';
+  return h;
+}
+function arAll(on) { document.querySelectorAll('.arChk').forEach(c => { c.checked = on; }); arCount(); }
+function arCount() {
+  const n = [...document.querySelectorAll('.arChk')].filter(c => c.checked).length, b = $('arGo');
+  if (b) { b.textContent = '✏️ نفّذ (' + n + ')'; b.disabled = !n; }
+}
+async function arScan() {
+  const b = $('arBr').value; if (!b || arBusy) return;
+  arBusy = true; arPlan = null;
+  $('arBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ بجيب أصناف ' + esc(b) + ' وأصناف الأرشيف... (دقيقة تقريباً)</p>';
+  try {
+    const r = await api('dArScan', { token, branch: b, mode: arVal('arMode'), prefix: arVal('arPre') }, true);
+    arPlan = { plan: r.plan || [], conflicts: r.conflicts || [] };
+    $('arBox').innerHTML = arHtml(r);
+    toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم');
+  } catch (e) { toast(msg(e)); arShow(); }
+  arBusy = false;
+}
+async function arRetry() {
+  const b = $('arBr').value; if (!b || arBusy) return;
+  try { $('arBox').innerHTML = arHtml(await api('dArRetry', { token, branch: b }, true)); toast('الأصناف اللي فشلت رجعت مستنية - دوس «كمّل التنفيذ»'); } catch (e) { toast(msg(e)); }
+}
+// resume = كمّل اللي كان مستني من قبل (من غير معاينة جديدة)
+async function arRun(resume) {
+  const b = $('arBr').value; if (!b || arBusy) return;
+  let skip = [], n = 0;
+  if (!resume) {
+    if (!arPlan) return;
+    const chk = [...document.querySelectorAll('.arChk')];
+    chk.forEach(c => { if (c.checked) n++; else skip.push(arPlan.plan[+c.dataset.i].id); });
+    if (!n) return toast('مفيش ولا صنف عليه علامة صح');
+    const pre = arVal('arPre');
+    if (!confirm('هيتغيّر اسم ' + n + ' صنف في سيستم ' + b + ' ويبدأ بكلمة «' + pre + '».\nالتصنيف والكمية والأسعار مش هتتلمس، والاسم القديم محفوظ في الشيت.\nنبدأ؟')) return;
+  } else if (!confirm('هنكمّل تغيير أسماء الأصناف اللي لسه مستنية في ' + b + '. نبدأ؟')) return;
+  arBusy = true; arPlan = null;
+  let r, round = 0;
+  try {
+    do {
+      round++;
+      if (r) $('arBox').innerHTML = arHtml(r, 'شغال... الدفعة ' + round + ' - سيب الشاشة مفتوحة');
+      else $('arBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال... الدفعة 1 - سيب الشاشة مفتوحة (ممكن ياخد كذا دقيقة)</p>';
+      r = await api('dArRun', { token, branch: b, skip: round === 1 ? skip : [], first: round === 1 && !resume }, true);
+    } while (r.more && $('arBox'));
+    if ($('arBox')) $('arBox').innerHTML = arHtml(r);
+    const run = r.scan && r.scan.run;
+    toast(run ? 'خلصت ✅ اتغيّر ' + run.ok + (run.fail ? ' • فشل ' + run.fail : '') : 'خلصت');
+  } catch (e) { toast(msg(e)); if ($('arBox')) arShow(); }
+  arBusy = false;
+}
+
 // ---------- تحديث شيت أصناف المخزن (من سيستم المخزن 4 مرات في اليوم) ----------
 let isState = null, isLoaded = 0;
 function isStart() {
@@ -6014,7 +6139,7 @@ const UM_NAMES = {
   RandomCount: '🎲 الجرد العشوائي', Receiving: '📥 استلام فواتير (سحب الفاتورة من البرنامج)', Spot: '📍 الجرد السريع', UsageMeter: '🌐 العداد', 'تاني': '❔ حاجات تانية',
   LineIssues: '⚠️ مشاكل سطور الفواتير', Stagnation: '🐢 الأصناف الراكدة', Collect: '💰 التحصيل اليومي', TaskPrio: '📌 أولوية التاسكات',
   InvLineFix: '🛠️ تصحيح سطور الفواتير', Returns: '↩️ مرتجعات أبو سمرة', QaPeer: '🔍 مراجعة الزملاء للفواتير', TaskIns: '📝 تعليمات التاسكات',
-  BranchArchive: '🗄️ أرشفة أصناف الفروع', JardFix: '🧰 تصحيح الجرد', InvQaNotify: '🔔 إشعارات مراجعة الفواتير', WorkQueue: '🗂️ توزيع الشغل',
+  BranchArchive: '🗄️ أرشفة أصناف الفروع', ArchiveRename: '🏷️ تسمية أصناف الأرشيف', JardFix: '🧰 تصحيح الجرد', InvQaNotify: '🔔 إشعارات مراجعة الفواتير', WorkQueue: '🗂️ توزيع الشغل',
   AboReport: '📊 تقرير أبو سمرة', JardReport: '🔍 تقرير الجرد الذكي', Comments: '💬 التعليقات', LineOrder: '↕️ ترتيب سطور الفاتورة', Migrate: '🚚 النقل لحساب جديد',
   ItemMoves: '🔁 حركة الأصناف', ItemMovesTick: '🔁 حركة الأصناف', JardGate: '🚪 إذن الجرد', JardMark: '🏷️ علامة الجرد', JardPush: '⬆️ رفع الجرد على السيستم',
   XlsWriter: '📄 ملفات الإكسل', SaveFast: '⚡ حفظ الجرد', Code: '📋 الجرد', 'الرمز': '📋 الجرد', Directory: '👥 دليل الموظفين'
@@ -6104,6 +6229,7 @@ const RM_NAMES = {
   changes: 'تحديثات الجرد الجديدة', chatImage: 'صورة في شات الفرع', chatList: 'رسائل شات الفرع', chatSend: 'رسالة من الفرع', chatUnread: 'رسائل الفرع الجديدة',
   colBranch: 'التحصيل: فرع', colInit: 'التحصيل: فتح الصفحة', colMonth: 'التحصيل: الشهر', colSaved: 'التحصيل: المحفوظ', colSetPct: 'التحصيل: ضبط النسبة',
   dAboReport: 'تقرير أبو سمرة', dJrpApply: 'تقرير الجرد: تعديل من رد الفرع', dJrpData: 'تقرير الجرد: قراية شيت الفرع', dJrpStores: 'تقرير الجرد: الفروع', dAttendance: 'الحضور والانصراف',
+  dArBranches: 'تسمية الأرشيف: الفروع', dArRetry: 'تسمية الأرشيف: إعادة المحاولة', dArRun: 'تسمية الأرشيف: تنفيذ', dArScan: 'تسمية الأرشيف: معاينة', dArStatus: 'تسمية الأرشيف: الحالة',
   dBaBranches: 'أرشفة الأصناف: الفروع', dBaRetry: 'أرشفة الأصناف: إعادة المحاولة', dBaRun: 'أرشفة الأصناف: تنفيذ', dBaScan: 'أرشفة الأصناف: فحص', dBaStatus: 'أرشفة الأصناف: الحالة',
   dBeat: 'الداش بورد مفتوح (نبض)', dBsOne: 'مزامنة فرع واحد', dChat: 'شات الداش بورد', dChatImage: 'صورة في شات الداش بورد', dChatSend: 'رسالة من الداش بورد',
   dCmAdd: 'إضافة تعليق', dCmDel: 'مسح تعليق', dCmEdit: 'تعديل تعليق', dCmFile: 'مرفق تعليق', dCmList: 'التعليقات',
