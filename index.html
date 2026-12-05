@@ -5932,10 +5932,63 @@ async function baRun() {
 // ---------- تسمية أصناف الأرشيف (ArchiveRename.gs) ----------
 // النسخة اللي في «أرشيف أصناف قديمة» اسمها يبدأ بكلمة «ارشيف» علشان ما تتلخبطش مع النسخة الشغالة بنفس الاسم
 // معاينة الأول (من غير أي تغيير) ← شيل علامة الصح من اللي مش عايزه ← نفّذ
-let arBusy = false, arPlan = null;
+// السيرفر بتاعها لوحده على حساب pos-assist (حد 100 ألف) - لو الرابط فاضي بتشتغل على «دليل الموظفين» زي الأول
+const AR_API = '';
+const AR_NAMES = { scan: '🔍 المعاينة (قراية أصناف الفرع والأرشيف)', rename: '✏️ تغيير الأسماء في البرنامج', other: '❔ حاجات تانية (التأكد من الدخول...)' };
+let arBusy = false, arPlan = null, aru = null, aruBusy = false;
+async function arApi(action, data) {
+  data = Object.assign({ by: me }, data || {});
+  if (!AR_API) return api('d' + action.charAt(0).toUpperCase() + action.slice(1), data, true);
+  let res;
+  try { res = await fetch(AR_API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) }); }
+  catch (e) { throw new Error('سيرفر تسمية الأرشيف ما ردّش - حاول تاني كمان شوية'); }
+  let j = null;
+  try { j = await res.json(); } catch (e) { throw new Error('سيرفر تسمية الأرشيف ما ردّش صح - حاول تاني كمان شوية'); }
+  if (!j.ok) {
+    if ((j.error || '').indexOf('انتهت الجلسة') !== -1) { toast(j.error); setTimeout(logout, 1500); }
+    throw new Error(j.error || 'حصلت مشكلة في سيرفر تسمية الأرشيف');
+  }
+  return j;
+}
+// ---------- 🏷️ عداد سيرفر تسمية الأرشيف (جوه عداد حساب pos-assist) ----------
+async function aruLoad() {
+  if (!AR_API) return;
+  try { const r = await fetch(AR_API + '?action=arUsage'); const j = await r.json(); if (j.ok) { aru = j; paPaint(); } } catch (e) { /* السيرفر ما ردّش: العداد يفضل زي ما هو */ }
+}
+function aruHtml() {
+  if (!AR_API) return '<div class="umnote">السيرفر لسه ما اتنشرش.</div>';
+  if (!aru) return '<div class="empty"><span class="spin"></span></div>';
+  const boss = !!(um && um.boss);
+  let h = '<div class="isbig">' + umN(aru.used) + ' <small style="font-size:14px;color:var(--muted)">طلب النهارده</small></div>' +
+    '<div class="umnote">النهارده (بيتصفّر 12 بالليل) • كل طلب = مرة السيرفر كلّم برنامج البيع أو «دليل الموظفين»</div>';
+  const sw = aru.sw || [], off = aru.off || {}, all = Object.assign({}, aru.by || {});
+  sw.forEach(k => { if (!(k in all)) all[k] = 0; });
+  const tot = Object.keys(all).reduce((t, k) => t + all[k], 0);
+  h += Object.keys(all).map(k => ({ k, n: all[k] })).sort((a, b) => b.n - a.n).map(x => {
+    const can = sw.indexOf(x.k) !== -1, o = off[x.k];
+    return '<div class="umrow sw' + (o ? ' off' : '') + '"><span>' + esc(AR_NAMES[x.k] || x.k) + '</span><b>' + umN(x.n) + '</b>' +
+      '<span class="umbar" style="--um:' + (tot ? Math.round(x.n / tot * 100) : 0) + '%"><i></i></span>' +
+      (!can ? '<span></span>'
+        : '<button class="umsw' + (o ? ' off' : '') + '"' + (boss ? ' onclick="aruSw(\'' + x.k + '\',' + (o ? 'false' : 'true') + ')"' : ' disabled') +
+          ' title="' + (boss ? (o ? 'دوس علشان تشغّلها' : 'دوس علشان توقفها') : 'الإيقاف والتشغيل للمدير بس') + '">' + (o ? '⛔ واقف' : '✅ شغّال') + '</button>') +
+      (o ? '<div class="umoff">موقوفة من ' + woWhen(o.at) + (o.by ? ' • وقّفها ' + esc(o.by) : '') + '</div>' : '') + '</div>';
+  }).join('');
+  const mx = Math.max(1, ...(aru.hours || []));
+  h += '<h4 style="margin:14px 0 0">كل ساعة (من 24 ساعة لدلوقتي)</h4><div class="umspark">' +
+    (aru.hours || []).map(n => '<i style="height:' + Math.max(2, Math.round(n / mx * 100)) + '%" title="' + umN(n) + '"></i>').join('') + '</div>';
+  return h;
+}
+async function aruSw(key, off) {
+  if (aruBusy) return;
+  const name = AR_NAMES[key] || key;
+  if (!confirm(off ? 'توقف «' + name + '» في تسمية أصناف الأرشيف؟\nهتفضل واقفة لحد ما تشغّلها تاني.' : 'تشغّل «' + name + '» تاني؟')) return;
+  aruBusy = true;
+  try { aru = await arApi('arUsageSet', { token, key, off }); paPaint(); toast(off ? 'اتوقفت: ' + name : 'اشتغلت: ' + name); } catch (e) { toast(msg(e)); }
+  aruBusy = false;
+}
 async function arDlg() {
   clearInterval(bsTimer);
-  let r; try { r = await api('dArBranches', { token }, true); } catch (e) { return toast(msg(e)); }
+  let r; try { r = await arApi('arBranches', { token }, true); } catch (e) { return toast(msg(e)); }
   arPlan = null;
   const rad = (name, val, txt, on) => '<label style="display:flex;gap:6px;align-items:center;margin:4px 0;font-weight:normal"><input type="radio" name="' + name + '" value="' + esc(val) + '"' + (on ? ' checked' : '') + ' onchange="arReset()"> ' + txt + '</label>';
   dlg('<div class="ardlg"><h3>🏷️ تسمية أصناف الأرشيف</h3>' +
@@ -5955,7 +6008,7 @@ async function arShow() {
   arPlan = null;
   if (!b) { box.innerHTML = ''; return; }
   box.innerHTML = '⏳ ...';
-  try { box.innerHTML = arHtml(await api('dArStatus', { token, branch: b }, true)); } catch (e) { box.innerHTML = '⚠️ ' + esc(msg(e)); }
+  try { box.innerHTML = arHtml(await arApi('arStatus', { token, branch: b }, true)); } catch (e) { box.innerHTML = '⚠️ ' + esc(msg(e)); }
 }
 const AR_T = 'width:100%;border-collapse:collapse;font-size:12px';
 const AR_SCROLL = 'max-height:300px;overflow:auto;border:1px solid #eee;border-radius:8px';
@@ -6013,7 +6066,7 @@ async function arScan() {
   arBusy = true; arPlan = null;
   $('arBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ بجيب أصناف ' + esc(b) + ' وأصناف الأرشيف... (دقيقة تقريباً)</p>';
   try {
-    const r = await api('dArScan', { token, branch: b, mode: arVal('arMode'), prefix: arVal('arPre') }, true);
+    const r = await arApi('arScan', { token, branch: b, mode: arVal('arMode'), prefix: arVal('arPre') }, true);
     arPlan = { plan: r.plan || [], conflicts: r.conflicts || [] };
     $('arBox').innerHTML = arHtml(r);
     toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم');
@@ -6022,7 +6075,7 @@ async function arScan() {
 }
 async function arRetry() {
   const b = $('arBr').value; if (!b || arBusy) return;
-  try { $('arBox').innerHTML = arHtml(await api('dArRetry', { token, branch: b }, true)); toast('الأصناف اللي فشلت رجعت مستنية - دوس «كمّل التنفيذ»'); } catch (e) { toast(msg(e)); }
+  try { $('arBox').innerHTML = arHtml(await arApi('arRetry', { token, branch: b }, true)); toast('الأصناف اللي فشلت رجعت مستنية - دوس «كمّل التنفيذ»'); } catch (e) { toast(msg(e)); }
 }
 // resume = كمّل اللي كان مستني من قبل (من غير معاينة جديدة)
 async function arRun(resume) {
@@ -6043,7 +6096,7 @@ async function arRun(resume) {
       round++;
       if (r) $('arBox').innerHTML = arHtml(r, 'شغال... الدفعة ' + round + ' - سيب الشاشة مفتوحة');
       else $('arBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال... الدفعة 1 - سيب الشاشة مفتوحة (ممكن ياخد كذا دقيقة)</p>';
-      r = await api('dArRun', { token, branch: b, skip: round === 1 ? skip : [], first: round === 1 && !resume }, true);
+      r = await arApi('arRun', { token, branch: b, skip: round === 1 ? skip : [], first: round === 1 && !resume }, true);
     } while (r.more && $('arBox'));
     if ($('arBox')) $('arBox').innerHTML = arHtml(r);
     const run = r.scan && r.scan.run;
@@ -6148,7 +6201,7 @@ const UM_NAMES = {
 function umLabel(k) { return UM_NAMES[k] || (/[A-Za-z]/.test(k) ? '❔ خدمة مش متسمية' : k); }
 function umStart() { umLoad(); setInterval(() => { if (!document.hidden) umLoad(); }, 5 * 60000); }
 async function umLoad() {
-  try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
+  try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
 }
 // «يوم جوجل» (من آخر تحديث للحد) لو السكريبت بيبعته - وإلا آخر 24 ساعة
 // أول يوم بعد ما العداد اتضاف ناقصه اللي اتصرف قبله: ناخد الأكبر علشان مانطمّنش على الفاضي
@@ -6442,7 +6495,8 @@ async function shuSw(key, off) {
 const PA_SERVERS = [
   { k: 'sh', name: '🔄 الورديات', color: '#3949AB', get: () => shu, html: () => shuHtml() },
   { k: 'ii', name: '🖼️ صور الأصناف', color: '#8E24AA', get: () => iiu, html: () => iiuHtml() },
-  { k: 'ts', name: '🧾 تسوية خزنة الدعم', color: '#00897B', get: () => tsu, html: () => tsuHtml() }
+  { k: 'ts', name: '🧾 تسوية خزنة الدعم', color: '#00897B', get: () => tsu, html: () => tsuHtml() },
+  { k: 'ar', name: '🏷️ تسمية أصناف الأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() }
 ];
 function paSum() {
   let used = 0, known = 0;
@@ -6471,7 +6525,7 @@ function paHtml(openState) {
   h += '<div class="umnote" style="margin-top:10px">ده مش من رصيد «دليل الموظفين» (عداد 🌐 - حساب تاني). مفاتيح الإيقاف للمدير بس.</div>';
   return h;
 }
-function paDlg() { dlg('<div id="paBox" class="iibox pabox">' + paHtml() + '</div>'); iiuLoad(); tsuLoad(); shuLoad(); }
+function paDlg() { dlg('<div id="paBox" class="iibox pabox">' + paHtml() + '</div>'); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); }
 
 // ---------- 🧾 عداد سيرفر تسوية خزنة الدعم (سكريبت لوحده على حساب pos-assist@modaqqeq.com) ----------
 // بيعدّ كل طلب بيروح لبرنامج البيع. نفس حساب سيرفر الصور، فالاتنين بياكلوا من نفس حد جوجل اليومي (100 ألف).
