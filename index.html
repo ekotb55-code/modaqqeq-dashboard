@@ -1815,7 +1815,7 @@ async function loadList(quiet) {
     revKnown = new Set(r.invoices.filter(v => v.reviewedBy).map(v => v.id));
     const oldStatus = prevStatus;
     prevStatus = {}; r.invoices.forEach(v => { prevStatus[v.id] = v.status; });
-    all = r.invoices; stores = r.stores;
+    all = r.invoices; stores = r.stores; if (r.sysUrls) sysUrls = r.sysUrls;
     tks = (r.tickets || []).map(t => Object.assign(t, { kind: 'tk' })); if (r.storePrio) storePrio = r.storePrio;
     wqListOk = true;
     tasks = r.tasks || []; jrs = r.jrs || []; marks = r.marks || []; jardDevs = r.jardDevs || []; if (r.storeColor) storeColor = r.storeColor; if (r.members) members = r.members;
@@ -2360,7 +2360,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '05/12 - 2';
+const DASH_BUILD = '05/12 - 3';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4651,7 +4651,8 @@ function invEvents(v) {
   return ev.sort((a, b) => a.ms - b.ms);
 }
 // لينك سيستم الفرع (النسخة) من بيانات الفواتير اللي جاية من السيرفر
-function storeSysUrl(n) { const v = all.find(x => x.store === n && x.systemUrl); return v ? v.systemUrl : ''; }
+let sysUrls = {};
+function storeSysUrl(n) { if (sysUrls[n]) return sysUrls[n]; const v = all.find(x => x.store === n && x.systemUrl); return v ? v.systemUrl : ''; }
 function renderBoard() {
   if (!$('board')) return;
   document.querySelectorAll('#bRange button').forEach(b => {
