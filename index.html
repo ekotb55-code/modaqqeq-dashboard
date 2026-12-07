@@ -1240,7 +1240,7 @@ const imgCache = {};
 // ---------- أدوات ----------
 // مؤشر شغل في الخلفية: شريط بيتحرك فوق + كبسولة تحت فيها العملية اللي شغالة (إدخال الفواتير ومراجعة الجودة)
 const BUSY_LBL = {
-  dInvoice: 'بنفتح الفاتورة', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
+  dInvoice: 'بنفتح الفاتورة', dPosBill: 'بنجيب الفاتورة من البرنامج', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
   dLineEdit: 'بنحفظ تعديل الصنف', dLineOrder: 'بنحفظ ترتيب الأصناف', dDone: 'بنحفظ إدخال الفاتورة', dReject: 'بنرفض الفاتورة',
   dReceive: 'بنستلم الفاتورة', dQaApprove: 'بنحفظ مراجعة الجودة', dQaReturn: 'بنرجّع الفاتورة للدعم بملاحظات الجودة'
 };
@@ -2367,7 +2367,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '07/12 - 1';
+const DASH_BUILD = '07/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -2581,6 +2581,20 @@ async function posLoad(id, refresh) {
     box.innerHTML = '<h3>🔗 رفع الفاتورة على البرنامج</h3><div class="err">' + esc(msg(e)) + '</div><button class="btn soft" onclick="posLoad(\'' + esc(id) + '\')">جرّب تاني</button>';
   }
 }
+// الفاتورة زي ما هي في البرنامج: السيرفر بيجيبها بحساب الفرع (اللينك المباشر بيفتح بس لو المتصفح داخل على نفس الفرع)
+async function posBill(id) {
+  if (!id) return;
+  dlg('<h3>🧾 الفاتورة في البرنامج</h3><div class="empty"><span class="spin"></span> بنجيب الفاتورة من البرنامج...</div>');
+  try {
+    const r = await api('dPosBill', { token, id }, true);
+    const tb = t => '<div class="tablebox" style="max-height:none;margin:8px 0"><table>' + t.map((row, i) => '<tr>' + row.map(c => (i === 0 ? '<th>' : '<td>') + esc(c) + (i === 0 ? '</th>' : '</td>')).join('') + '</tr>').join('') + '</table></div>';
+    dlg('<h3>🧾 الفاتورة رقم ' + esc(r.no) + ' في البرنامج</h3>' +
+      '<div style="color:var(--muted);margin-bottom:6px">' + esc(r.store) + ' • المورد ' + esc(r.supplier || '') + (r.total !== undefined ? ' • الإجمالي ' + money(r.total) : '') + '</div>' +
+      r.tables.map(tb).join('') +
+      '<div class="actions"><button class="btn" onclick="closeDlg()">تمام</button><a class="btn ghost" href="' + esc(r.url) + '" target="_blank" rel="noopener">↗️ لينك مباشر</a></div>' +
+      '<small style="color:var(--muted)">اللينك المباشر بيفتح بس لو المتصفح عندك داخل على سيستم ' + esc(r.store) + ' (فروع كتير على نفس الدومين وكل فرع بحسابه).</small>');
+  } catch (e) { dlg('<h3>🧾 الفاتورة في البرنامج</h3><div class="err">' + esc(msg(e)) + '</div><div class="actions"><button class="btn" onclick="closeDlg()">تمام</button></div>'); }
+}
 function posOpts(list, sel) { return (list || []).map(o => '<option value="' + esc(o.id) + '"' + (String(o.id) === String(sel) ? ' selected' : '') + '>' + esc(o.name) + '</option>').join(''); }
 function posRender() {
   const box = $('posBox'), r = pos;
@@ -2590,7 +2604,8 @@ function posRender() {
     const b = r.state.bill;
     h += '<div class="revbox ok">✅ الفاتورة اترفعت على البرنامج: <b>رقم ' + esc(b.no) + '</b> • المورد ' + esc(b.supplier) +
       ' • الإجمالي ' + money(b.total) + (b.balance ? ' • رصيد المورد ' + esc(b.balance) : '') + '<br><small>رفعها ' + esc(b.by) + ' - ' + dt(b.at) + '</small></div>' +
-      '<div class="actions"><a class="sysbtn" href="' + esc(b.url) + '" target="_blank" rel="noopener">🧾 افتح الفاتورة في البرنامج</a></div>' +
+      '<div class="actions"><button class="sysbtn" onclick="posBill(\'' + esc(r.id || (cur && cur.invoice.id) || '') + '\')">🧾 افتح الفاتورة في البرنامج</button>' +
+      '<a class="btn ghost" style="font-size:12px" href="' + esc(b.url) + '" target="_blank" rel="noopener" title="بيشتغل بس لو المتصفح داخل على سيستم الفرع ده">↗️ لينك مباشر</a></div>' +
       '<small style="color:var(--muted)">صوّر الفاتورة من البرنامج وارفع السكرين تحت ودوس "تم الإدخال" - الرقم والرصيد اتكتبوا لوحدهم</small>';
     box.innerHTML = h;
     if ($('sysNo') && !$('sysNo').value) $('sysNo').value = b.no;
