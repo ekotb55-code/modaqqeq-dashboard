@@ -341,6 +341,12 @@
   .wk-ex select { padding: 7px 10px; font-size: 14px; width: auto; }
   .wk-by { font-size: 12px; color: var(--muted); margin-top: 6px; }
   /* 🧾 طلب الفروع */
+  body[data-tab="ps"]   { --acc: #0F766E; --acc-2: #14B8A6; --acc-soft: #E6FAF7; --acc-ring: rgba(15,118,110,.18); }
+  .ps-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 6px 0 10px; }
+  .ps-br { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 10px 0; }
+  .ps-br .b { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
+  .ps-br .b.ok { border-color: #A7E3B5; background: #F2FBF4; } .ps-br .b.err { border-color: #F5B5B5; background: #FFF4F4; } .ps-br .b.now { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .ps-bar { height: 12px; border-radius: 99px; background: #E6EDF5; overflow: hidden; margin: 8px 0; } .ps-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc-2)); transition: width .4s; }
   body[data-tab="ord"]  { --acc: #C2410C; --acc-2: #F59E0B; --acc-soft: #FFF4E5; --acc-ring: rgba(194,65,12,.18); }
   #tabOrd.on  { background: linear-gradient(135deg, #F59E0B, #C2410C); box-shadow: 0 6px 16px rgba(194,65,12,.35); }
   .seg button.on.m-ord { background: linear-gradient(135deg, #F59E0B, #C2410C); color: #fff; }
@@ -386,6 +392,7 @@
       <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
       <button class="tab" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
       <button class="tab" id="tabOrd" onclick="showTab('ord')">🧾 طلب الفروع</button>
+      <button class="tab" id="tabPs" onclick="showTab('ps')">💲 تحديث الأسعار</button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
     </div>
     <div class="filters">
@@ -479,6 +486,19 @@
       <div id="odLock" class="ord-lock hidden"></div>
       <div id="odProgress" class="hidden" style="margin:12px 0"></div>
       <div id="odList"><div class="empty">بيحمّل المحلات…</div></div>
+    </div>
+    <div id="psSec" class="hidden">
+      <div class="ps-top">
+        <label class="btn" style="cursor:pointer">💲 رفع ملف سعر البيع<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="psFile(this, 'sale')"></label>
+        <label class="btn green" style="cursor:pointer">🛒 رفع ملف سعر الشرا<input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="psFile(this, 'buy')"></label>
+        <span style="flex:1"></span>
+        <button class="btn soft hidden" id="psStopB" onclick="psStop()">⏹ وقّف التحديث</button>
+        <button class="btn soft" onclick="psPrint()">🖨️ اطبع التقرير</button>
+      </div>
+      <div class="ord-note">الملف فيه عمودين: <b>اسم الصنف</b> و<b>السعر</b>. السيرفر بيقارنه بأصناف <b>نسخة المخزن</b> بالاسم، واللي سعره اتغيّر بس بيترفع
+        على نسخة المخزن وبعدين على كل فروع أبو سمرة اللي على السيرفرين — أوتوماتيك. الكمية والباركود والتصنيف ما بيتلمسوش.
+        الاسم المتكرر في المخزن ما بيتغيّرش (بيظهر تحت علشان تراجعه).</div>
+      <div id="psBox"><div class="empty">بيحمّل…</div></div>
     </div>
     <div id="schSec" class="hidden">
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
@@ -1095,16 +1115,18 @@ function showTab(t) {
   $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
   $('tabSch').classList.toggle('on', t === 'sch'); $('schSec').classList.toggle('hidden', t !== 'sch');
   $('tabOrd').classList.toggle('on', t === 'ord'); $('ordSec').classList.toggle('hidden', t !== 'ord');
+  $('tabPs').classList.toggle('on', t === 'ps'); $('psSec').classList.toggle('hidden', t !== 'ps');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch' || t === 'ord');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch' || t === 'ord' || t === 'ps');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
   if (t === 'col') colInit();
   if (t === 'sch') schLoad();
   if (t === 'ord') odInit();
+  if (t === 'ps') psLoad();
   fitSoon();
   if (t === 'log') logInit();
 }
@@ -2167,6 +2189,88 @@ function logXlsx() {
   XLSX.utils.book_append_sheet(wb, sheet(logShown.map(r => ({ 'الوقت': dt(r.at), 'المستخدم': r.user, 'الدور': r.role, 'منين': r.src,
     'العملية': r.act, 'الفرع': r.store, 'رقم': r.ref, 'التفاصيل': r.info, 'النتيجة': r.res }))), 'السجل');
   XLSX.writeFile(wb, 'سجل إدارة أبو سمرة ' + $('lgFrom').value + ' - ' + $('lgTo').value + '.xlsx');
+}
+
+// ===================== 💲 تحديث الأسعار (البيع / الشرا) =====================
+let psJob = null, psTimer = null;
+function psCell(v) { return v == null ? '' : String(v).trim(); }
+// قراءة الإكسل: عمود الاسم (فيه «اسم» أو «الصنف») وعمود السعر (فيه «سعر») - ولو مفيش عناوين: أول عمودين
+function psParse(ws) {
+  const a = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  let hi = -1, ni = 0, pi = 1;
+  for (let r = 0; r < Math.min(a.length, 10); r++) {
+    const row = a[r].map(psCell);
+    const n = row.findIndex(x => /اسم|الصنف|item/i.test(x)), p = row.findIndex(x => /سعر|price/i.test(x));
+    if (n >= 0 && p >= 0) { hi = r; ni = n; pi = p; break; }
+  }
+  return a.slice(hi + 1).map(r => [psCell(r[ni]), r[pi]]).filter(r => r[0]);
+}
+async function psFile(inp, kind) {
+  const f = inp.files && inp.files[0]; inp.value = '';
+  if (!f) return;
+  if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتحمّل - استنى ثانية وجرّب تاني');
+  const label = kind === 'sale' ? 'سعر البيع' : 'سعر الشرا';
+  let rows;
+  try { const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' }); rows = psParse(wb.Sheets[wb.SheetNames[0]]); }
+  catch (e) { return toast('مقدرتش أقرا الملف - اتأكد إنه إكسل'); }
+  if (!rows.length) return toast('الملف فاضي - لازم عمود فيه اسم الصنف وعمود فيه السعر');
+  $('psBox').innerHTML = '<div class="empty">⏳ بيقارن ' + rows.length + ' صنف بأصناف نسخة المخزن (' + label + ')…</div>';
+  try {
+    const j = await api('retDPsUpload', { kind, rows, file: f.name });
+    psJob = j.job; psDraw();
+    toast(psJob.changed ? '✅ ' + psJob.changed + ' صنف سعره اتغيّر - التحديث بدأ على المخزن والفروع' : 'مفيش ولا صنف سعره اتغيّر');
+    psPoll();
+  } catch (e) { $('psBox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+async function psLoad() {
+  try { const j = await api('retDPsStatus', {}); psJob = j.job; psDraw(); psPoll(); }
+  catch (e) { $('psBox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
+function psPoll() {
+  clearTimeout(psTimer);
+  if (psJob && psJob.running && tab === 'ps') psTimer = setTimeout(psLoad, 8000);
+}
+async function psStop() {
+  if (!confirm('توقف تحديث الأسعار؟ الفروع اللي اتحدّثت هتفضل بالسعر الجديد، والباقي هيفضل بالقديم.')) return;
+  try { const j = await api('retDPsStop', {}); psJob = j.job; psDraw(); toast('التحديث اتوقف ⏹'); } catch (e) { toast(msg(e)); }
+}
+function psBody(J, forPrint) {
+  const q = J.queue || [], br = J.branches || {};
+  const doneN = q.filter(b => br[b] && br[b].at).length, okN = q.filter(b => br[b] && br[b].at && !br[b].err).length, errN = q.filter(b => br[b] && br[b].err).length;
+  const pct = q.length ? Math.round(doneN / q.length * 100) : 100;
+  const state = J.running ? (J.alive ? '⏳ شغال…' : '⚠️ واقف من فترة - هيكمّل في الدقيقة الجاية') : J.stopped ? '⏹ اتوقف (' + esc(J.stopped) + ')' : '✅ خلص';
+  let h = '<div style="margin:6px 0 4px"><b>' + esc(J.label) + '</b>' + (J.only ? ' • تجربة على ' + esc(J.only) + ' بس' : '') + ' • ' + esc(J.file || '') + ' • ' + esc(J.by || '') + ' • ' + dt(J.at) + ' • <b>' + state + '</b></div>';
+  h += '<div class="stats">' + [['أصناف الملف', J.total], ['سعرها اتغيّر', J.changed], ['زي ما هي', J.same], ['مش موجودة في المخزن', J.miss], ['متكررة في المخزن', J.dup], ['سعرها مش رقم', J.bad]]
+    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + (x[1] || 0) + '</div></div>').join('') + '</div>';
+  if (q.length) {
+    h += '<div><b>الفروع: ' + doneN + ' من ' + q.length + '</b> • ✓ ' + okN + (errN ? ' • ✗ ' + errN : '') + '</div>';
+    if (!forPrint) h += '<div class="ps-bar"><i style="width:' + pct + '%"></i></div>';
+    h += (forPrint ? '<table><thead><tr><th>الفرع</th><th>الحالة</th><th>أصناف</th><th>الوقت</th></tr></thead><tbody>' : '<div class="ps-br">') +
+      q.map((b, i) => {
+        const x = br[b] || {}, now = J.running && i === J.i;
+        const st = x.err ? '✗ ' + x.err : x.at ? '✓ اتحدّث' + (x.verified !== undefined ? ' (اتأكدنا: ' + x.verified + ' من ' + J.changed + ')' : '') : now ? '⏳ شغال دلوقتي' : '… مستني';
+        return forPrint ? '<tr><td>' + esc(b) + '</td><td>' + esc(st) + '</td><td>' + (x.ok || 0) + '</td><td>' + (x.at ? dt(x.at) : '') + '</td></tr>'
+          : '<div class="b ' + (x.err ? 'err' : x.at ? 'ok' : now ? 'now' : '') + '"><b>' + esc(b) + '</b><br>' + esc(st) + (x.ok ? ' • ' + x.ok + ' صنف' : '') + '</div>';
+      }).join('') + (forPrint ? '</tbody></table>' : '</div>');
+  }
+  const lst = (t, arr, n) => arr && arr.length ? (forPrint ? '<h4>' + t + ' (' + n + ')</h4><div>' + arr.map(esc).join(' • ') + '</div>'
+    : '<details style="margin:8px 0"><summary><b>' + t + ' (' + n + ')</b></summary><div style="padding:8px;line-height:1.9">' + arr.map(esc).join(' • ') + (n > arr.length ? ' …' : '') + '</div></details>') : '';
+  if (J.sample && J.sample.length) {
+    const rows = J.sample.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="num">' + num(r[1]) + '</td><td class="num"><b>' + num(r[2]) + '</b></td><td class="num" style="color:' + (r[2] > r[1] ? '#C62828' : '#1F9E3E') + '">' + (r[2] > r[1] ? '▲ ' : '▼ ') + num(Math.abs(r[2] - r[1])) + '</td></tr>').join('');
+    const tbl = '<table class="' + (forPrint ? '' : 'tbl') + '"><thead><tr><th>الصنف</th><th>القديم</th><th>الجديد</th><th>الفرق</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    h += forPrint ? '<h4>الأصناف اللي اتغيّرت (' + J.changed + ')</h4>' + tbl : '<details open style="margin:8px 0"><summary><b>الأصناف اللي اتغيّرت (' + J.changed + ')' + (J.changed > J.sample.length ? ' - أول ' + J.sample.length : '') + '</b></summary>' + tbl + '</details>';
+  }
+  h += lst('مش موجودة في المخزن بالاسم ده', J.missList, J.miss) + lst('متكررة في المخزن - ما اتغيّرتش', J.dupList, J.dup) + lst('سعرها مش رقم', J.badList, J.bad);
+  return h;
+}
+function psDraw() {
+  $('psStopB').classList.toggle('hidden', !(psJob && psJob.running));
+  if (!psJob) { $('psBox').innerHTML = '<div class="empty">ارفع ملف إكسل فيه اسم الصنف والسعر علشان تبدأ.</div>'; return; }
+  $('psBox').innerHTML = psBody(psJob, false);
+}
+function psPrint() {
+  if (!psJob) return toast('مفيش تحديث أسعار يتطبع');
+  doPrint(psBody(psJob, true), 'تحديث ' + psJob.label + ' - أبو سمرة');
 }
 </script>
 </body>
