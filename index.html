@@ -642,6 +642,13 @@
   tr:hover td { background: #FAFCFF; }
   td.num { direction: ltr; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .new-item { color: var(--orange); font-weight: 700; font-size: 12px; }
+  th.lnsort { cursor: pointer; user-select: none; white-space: nowrap; }
+  th.lnsort:hover { background: #D9EAFB; }
+  th.lnsort .sarr { color: #9AA6B2; font-size: 11px; }
+  th.lnsort.on .sarr { color: #1F6FD1; font-size: 12px; }
+  /* جوه النافذة: الصورة ثابتة قدامك وانت بتنزل في الأصناف، وطولها على قد النافذة */
+  #dpModal .viewer { top: 0; }
+  #dpModal .vstage { height: calc(var(--dpH, 80vh) - 170px); min-height: 280px; }
   .tablebox { max-height: calc(100vh - 430px); min-height: 200px; overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
   .total-row td { background: var(--sky); font-weight: 800; }
   tr.pchg td { background: #F4EEFF; }
@@ -2360,7 +2367,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '05/12 - 3';
+const DASH_BUILD = '07/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -2435,10 +2442,32 @@ async function loReset() {
 }
 
 // جدول الأصناف: التنبيهات (أسعار مش منطقية) + زرار "راجعت" (لكل المحلات - وإلزامي في المربوطة)
+// ترتيب جدول الأصناف بالدوس على راس العمود: تصاعدي ← تنازلي ← ترتيب الورقة
+let lnSort = { id: '', key: '', dir: 0 };
+const LN_SORT_VAL = { name: l => String(l.name || ''), qty: l => Number(l.pieces) || 0, price: l => Number(l.piecePrice) || 0, total: l => Number(l.total) || 0 };
+function lnSorted(L) {
+  if (!lnSort.key || !LN_SORT_VAL[lnSort.key]) return L;
+  const f = LN_SORT_VAL[lnSort.key], d = lnSort.dir;
+  return L.slice().sort((a, b) => { const x = f(a), y = f(b); return (typeof x === 'string' ? x.localeCompare(y, 'ar') : x - y) * d; });
+}
+function lnTh(key, label) {
+  const on = lnSort.key === key;
+  return '<th class="lnsort' + (on ? ' on' : '') + '" onclick="lnSortBy(\'' + key + '\')" title="دوس علشان ترتّب: تصاعدي ← تنازلي ← ترتيب الورقة">' + label +
+    ' <span class="sarr">' + (on ? (lnSort.dir > 0 ? '▲' : '▼') : '⇅') + '</span></th>';
+}
+function lnSortBy(key) {
+  if (!cur) return;
+  if (lnSort.key !== key) lnSort = { id: cur.invoice.id, key: key, dir: 1 };
+  else if (lnSort.dir > 0) lnSort.dir = -1;
+  else lnSort = { id: cur.invoice.id, key: '', dir: 0 };
+  renderLines();
+}
 function renderLines() {
   const box = $('linesBox');
   if (!box || !cur) return;
-  const v = cur.invoice, L = cur.lines, fl = srFlags(L), lk = linked(), rv = revOk[v.id] || {};
+  const v = cur.invoice, fl = srFlags(cur.lines), lk = linked(), rv = revOk[v.id] || {};
+  if (lnSort.id !== v.id) lnSort = { id: v.id, key: '', dir: 0 };
+  const L = lnSorted(cur.lines), srt = !!lnSort.key;
   const canWork = (v.status === ST_NEW || v.status === ST_WORK || !v.status) && !isQA();
   const pDiff = l => l.oldPrice ? l.piecePrice - l.oldPrice : 0;
   const lo = cur.lineOrder;
@@ -2448,11 +2477,11 @@ function renderLines() {
   const oldTb = box.querySelector('.tablebox'), keepTop = oldTb ? oldTb.scrollTop : lnScroll.top, keepLeft = oldTb ? oldTb.scrollLeft : 0;
   const LI = liOpenMap(), liCan = liCanEdit(v);
   box.innerHTML = '<div class="lnsearch"><button class="lnx" onclick="lnQSet(\'\')" title="امسح البحث">✕</button><input id="lnQ" placeholder="🔍 دوّر في أصناف الفاتورة (الاسم أو الباركود)" value="' + esc(lnQ.id === v.id ? lnQ.q : '') + '" oninput="lnQSet(this.value, true)"><span id="lnQn"></span></div>' +
-    '<div class="tablebox' + (lk && canWork ? ' linked' : '') + '" onscroll="lnScroll.top=this.scrollTop"><table><thead><tr><th class="mvc" title="رتّب الأصناف زي ترتيبها في الورقة">↕</th><th>م</th><th>اسم الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th><th>سعر البيع</th><th class="rvc">مراجعة</th></tr></thead><tbody>' +
+    '<div class="tablebox' + (lk && canWork ? ' linked' : '') + '" onscroll="lnScroll.top=this.scrollTop"><table><thead><tr><th class="mvc" title="رتّب الأصناف زي ترتيبها في الورقة">↕</th><th>م</th>' + lnTh('name', 'اسم الصنف') + lnTh('qty', 'الكمية') + lnTh('price', 'السعر') + lnTh('total', 'الإجمالي') + '<th>سعر البيع</th><th class="rvc">مراجعة</th></tr></thead><tbody>' +
     L.map((l, k) => '<tr data-n="' + l.n + '" data-q="' + esc((l.name + ' ' + (l.barcode || '')).toLowerCase()) + '" class="' + (LI[l.n] ? 'liflag ' : '') + (fl[l.n] ? 'flag' : l.newSale !== null ? 'pchg' : '') + (rv[l.n] ? ' rvd' : '') + '" ondragover="loOver(event,this)" ondragleave="loLeave(this)" ondrop="loDrop(event,this)">' +
       '<td class="mvc"><span class="mvh" draggable="true" ondragstart="loStart(event,' + l.n + ')" ondragend="loEnd()" title="اسحب علشان تحرّك الصنف">⠿</span>' +
-      '<button class="mvb" onclick="loMove(' + l.n + ',-1)"' + (k === 0 ? ' disabled' : '') + ' title="لفوق">▲</button>' +
-      '<button class="mvb" onclick="loMove(' + l.n + ',1)"' + (k === L.length - 1 ? ' disabled' : '') + ' title="لتحت">▼</button></td>' +
+      '<button class="mvb" onclick="loMove(' + l.n + ',-1)"' + (k === 0 || srt ? ' disabled' : '') + ' title="' + (srt ? 'شيل الترتيب بالعمود الأول' : 'لفوق') + '">▲</button>' +
+      '<button class="mvb" onclick="loMove(' + l.n + ',1)"' + (k === L.length - 1 || srt ? ' disabled' : '') + ' title="' + (srt ? 'شيل الترتيب بالعمود الأول' : 'لتحت') + '">▼</button></td>' +
       '<td>' + (k + 1) + '</td><td>' + esc(l.name) + (l.isNew ? ' <span class="new-item">🆕 جديد ' + esc(l.barcode) + '</span>' : '') +
       (l.unit === 'كرتونة' ? '<div style="color:var(--muted);font-size:12px">' + num(l.qty) + ' كرتونة × ' + esc(l.cartonSize) + '</div>' : '') +
       (fl[l.n] ? '<div class="flagwhy">⚠️ ' + fl[l.n].map(w => esc(w.s)).join(' • ') + '</div>' : '') + liLineHtml(l.n) + lfLineHtml(l.n) +
@@ -8937,6 +8966,15 @@ function dpMax() {
   $('dpBar').addEventListener('dblclick', e => { if (!e.target.closest('button')) dpMax(); });
   addEventListener('resize', dpApplyRect);
   dpApplyRect();
+})();
+</script>
+<script>
+// طول النافذة علشان الصورة تبقى على قدها (ثابتة وانت بتنزل في الأصناف)
+(function () {
+  const p = document.getElementById('detailPane'); if (!p) return;
+  const put = () => { if (p.clientHeight) p.style.setProperty('--dpH', p.clientHeight + 'px'); };
+  try { new ResizeObserver(put).observe(p); } catch (e) { addEventListener('resize', put); }
+  put();
 })();
 </script>
 </body>
