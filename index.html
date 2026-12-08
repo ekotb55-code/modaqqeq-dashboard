@@ -2404,7 +2404,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '08/12 - 1';
+const DASH_BUILD = '08/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -2826,7 +2826,7 @@ async function invReopen() {
     cur = await api('dInvReopen', { token, id: v.id, note }, true);
     toast('الفاتورة رجعت للدعم ✅ - بقت معاك'); renderDetail(); loadList(true);
   } catch (e) {
-    err.textContent = /غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e);
+    err.textContent = /غير معروف|مفتاح غلط/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e);
     b.disabled = false; b.textContent = '↩️ إعادة فتح للمراجعة - هستلمها أنا';
   }
 }
@@ -2852,7 +2852,7 @@ async function invDisc(p) {
   try {
     cur = await api('dInvDiscount', { token, id: v.id, pct: p }, true);
     toast(p ? 'اتسجّل خصم ' + p + '% ✅' : 'اتشال الخصم'); renderDetail(); loadList(true);
-  } catch (e) { toast(/غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e)); }
+  } catch (e) { toast(/غير معروف|مفتاح غلط/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e)); }
 }
 async function reject() {
   const reason = $('rejReason').value.trim(), err = $('rejErr'), b = $('rejBtn');
