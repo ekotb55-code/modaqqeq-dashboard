@@ -3986,6 +3986,7 @@ function tourSteps() {
     { el: '#navStores', t: 'المحلات 🏪', b: 'لوحة زي تريلو: عمود لكل محل وكل فاتورة كارت بالأحداث بتاعتها بالترتيب. ومنها تفتح شات الفرع العام.' },
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
     { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
+    { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص».\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
     { el: '#taskNewBtn', t: 'التاسكات 📋', b: 'من «＋ تاسك» تبعت شغل لمحل أو لكذا محل، مرة واحدة أو متكررة.\nتقدر تحط صور 📷 (أو تلزق صورة) وتسجيل صوتي 🎙️ يشرح المطلوب - بيظهروا في التاسك، والصورة تتفتح كبيرة بدوسة.\nولتاسك موجودة: افتحها ودوس «📎 صور وتسجيل».' },
@@ -4022,6 +4023,7 @@ function tourSpeak(st) {
 }
 function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoice ? '1' : '0'); if (tourVoice) tourSpeak(tourL[tourI]); else tourHush(); tourShow(tourI); }
 const TOUR_SAY = {
+  'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ.',
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
   'النافذة الجديدة 🪟': 'النّافْذَة الجِديدَة. دُوس عَلى أَيّ فاتورَة، أَوْ تاسْك، أَوْ تَذْكَرَة، أَوْ تَحْميل: هَتِتْفِتِح في نافْذَة كِبيرَة في نُصّ الشّاشَة، وتِشْتَغَل فيها عَلى طول. فُوق عَلى الشِّمال: عَلامِة الشَّرْطَة بِتْصَغَّرْها لِشَريط تَحْت، تِدوس عَلِيه تِرْجَع زَيّ ما سِبْتَها. وعَلامِة الإِكْس بِتِقْفِلْها. ويِنْفَع تْصَغَّر كَذا حاجَة مَعَ بَعْض.',
@@ -6071,6 +6073,7 @@ function bsHtml(s) {
     '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" ' + (s.autoOn ? 'checked' : '') + ' onchange="bsAutoSet(this.checked)"> التحديث التلقائي شغال (9:30 • 1:30 • 5:30 • 9:30)</label>' +
     '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف التحديث</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
     '<button class="btn soft" onclick="baDlg()">🗄️ مطابقة الأصناف بالمخزن</button>' +
+    '<button class="btn soft" onclick="mfsDlg()">🏭 مزامنة التصنيع</button>' +
     '<button class="btn soft" onclick="arDlg()">🏷️ تسمية أصناف الأرشيف</button>' +
     '<button class="btn soft" onclick="closeDlg()">قفل</button></div>';
 }
@@ -6183,6 +6186,97 @@ async function baRun() {
     toast(run ? 'الأرشفة خلصت ✅ اتأكد ' + run.ok + (run.fail ? ' • فشل ' + run.fail : '') : 'خلصت');
   } catch (e) { toast(msg(e)); if ($('baBox')) baShow(); }
   baBusy = false;
+}
+
+// ---------- مزامنة التصنيع من المخزن للفروع (ManufSync.gs) ----------
+// أي صنف متعرّف تصنيعه في «نسخة المخزن» ومش متعرّف في الفرع ← بيتعرّف بنفس المكوّنات والكميات والناتج
+// المختلف والناقص بيظهروا في التقرير بس (مفيش تعديل عليهم)
+let mfsBusy = false, mfsLastR = null;
+async function mfsDlg() {
+  clearInterval(bsTimer);
+  let r; try { r = await api('dMfsBranches', { token }, true); } catch (e) { return toast(msg(e)); }
+  const last = r.last || {};
+  dlg('<h3>🏭 مزامنة التصنيع من المخزن</h3>' +
+    '<p style="color:var(--muted);font-size:13px;line-height:1.8">بيقارن «تعريف التصنيع» في الفرع بالمخزن. أي صنف متعرّف في المخزن ومش متعرّف في الفرع بيتعرّف بنفس المكوّنات والكميات وناتج التصنيع بالظبط (المطابقة بالباركود).<br>' +
+    'الصنف اللي تعريفه مختلف، أو مش موجود في أصناف الفرع، بيظهر في التقرير بس ومش بيتلمس.</p>' +
+    '<label>الفرع</label><select id="mfsBr" onchange="mfsPick()"><option value="">— اختار الفرع —</option>' +
+    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
+    '<div id="mfsBox" style="margin-top:10px">' + mfsLastHtml(last) + '</div>' +
+    '<div class="acts"><button class="btn soft" onclick="bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="closeDlg()">قفل</button></div>');
+}
+function mfsLastHtml(last) {
+  const k = Object.keys(last || {});
+  if (!k.length) return '';
+  return '<p style="color:var(--muted);font-size:12px;line-height:1.8">' + k.map(b => {
+    const x = last[b], sc = x.scan;
+    return esc(b) + ': ' + (sc ? 'اتفحص ' + new Date(sc.at).toLocaleDateString('ar-EG') + ' (ناقص ' + sc.add + ' • مختلف ' + sc.diff + ' • مش موجود ' + sc.miss + ')' : '') +
+      (x.run ? ' • اتعرّف ' + x.run.ok + (x.run.fail ? ' وفشل ' + x.run.fail : '') : '');
+  }).join('<br>') + '</p>';
+}
+function mfsPick() {
+  const b = $('mfsBr').value; mfsLastR = null;
+  $('mfsBox').innerHTML = b ? '<div class="acts" style="justify-content:flex-start"><button class="btn" onclick="mfsScan()">🔍 افحص ' + esc(b) + '</button></div>' : '';
+}
+function mfsComps(L) { return (L || []).map(c => esc(c.name) + ' × <b>' + num(c.qty) + '</b>').join('<br>'); }
+function mfsHtml(r, running) {
+  let h = '<div style="background:var(--soft,#F4F6FA);padding:10px;border-radius:10px;font-size:13px;line-height:1.9">' +
+    '🕒 آخر فحص: ' + esc(new Date(r.at).toLocaleString('ar-EG')) + (r.by ? ' (' + esc(r.by) + ')' : '') + '<br>' +
+    '🏭 تعريفات المخزن: <b>' + r.total + '</b><br>' +
+    '✅ متعرّفة في الفرع زي المخزن: <b style="color:#2E7D32">' + r.same + '</b><br>' +
+    '➕ ناقصة في الفرع (هتتعرّف): <b style="color:#1460A8">' + r.add + '</b><br>' +
+    '⚠️ متعرّفة بشكل مختلف (تقرير بس): <b style="color:#B26A00">' + r.diff + '</b><br>' +
+    '❌ الصنف أو مكوّنه مش في أصناف الفرع (تقرير بس): <b style="color:#C62828">' + r.miss + '</b></div>';
+  if (r.done && r.done.length) {
+    const ok = r.done.filter(d => d.ok).length, bad = r.done.length - ok;
+    h += '<div style="margin-top:8px;padding:10px;border-radius:10px;background:' + (bad ? '#FDECEA' : '#E8F5E9') + ';font-size:13px;line-height:1.8">' +
+      '<b>نتيجة آخر تنفيذ: اتعرّف ' + ok + (bad ? ' • فشل ' + bad : '') + '</b><br>' +
+      r.done.map(d => (d.ok ? '✅ ' : '❌ ') + esc(d.name) + (d.note ? ' <span style="color:var(--muted)">(' + esc(d.note) + ')</span>' : '')).join('<br>') + '</div>';
+  }
+  const L = r.lists || {};
+  const tbl = (rows, head) => '<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>' + head.map(x => '<th style="text-align:right">' + x + '</th>').join('') + '</tr>' + rows + '</table></div>';
+  if ((L.add || []).length) h += '<details style="margin-top:6px" open><summary>➕ الأصناف اللي هتتعرّف في الفرع (' + L.add.length + ')</summary>' +
+    tbl(L.add.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '<br><span style="color:var(--muted)">' + esc(x.bc) + '</span></td><td>' + num(x.res) + '</td><td>' + mfsComps(x.comps) + '</td>' +
+      (running || mfsBusy ? '' : '<td><button class="btn soft" style="padding:3px 8px;font-size:12px" data-p="' + esc(x.wpid) + '" onclick="mfsRun(\'one\',this.dataset.p)">عرّفه</button></td>') + '</tr>').join(''),
+      ['الصنف المصنّع', 'الناتج', 'المكوّنات والكمية', '']) + '</details>';
+  if ((L.diff || []).length) h += '<details style="margin-top:6px"><summary>⚠️ متعرّفة بشكل مختلف عن المخزن (' + L.diff.length + ')</summary>' +
+    tbl(L.diff.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td><b>المخزن</b> (ناتج ' + num(x.res) + ')<br>' + mfsComps(x.comps) + '</td><td><b>الفرع</b> (ناتج ' + num(x.branch.res) + ')<br>' + mfsComps(x.branch.comps) + '</td></tr>').join(''),
+      ['الصنف', 'في المخزن', 'في الفرع']) + '</details>';
+  if ((L.miss || []).length) h += '<details style="margin-top:6px"><summary>❌ مش موجودة في أصناف الفرع (' + L.miss.length + ')</summary>' +
+    '<p style="font-size:12px;color:var(--muted)">شغّل «تحديث الأصناف» للفرع الأول، وبعدين افحص تاني.</p>' +
+    tbl(L.miss.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td>' + (x.why || []).map(esc).join('<br>') + '</td></tr>').join(''), ['الصنف', 'السبب']) + '</details>';
+  if (running) h += '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ ' + esc(running) + '</p>';
+  else h += '<div class="acts" style="justify-content:flex-start">' +
+    '<button class="btn soft" onclick="mfsScan()">🔍 افحص تاني</button>' +
+    (r.add ? '<button class="btn soft" onclick="mfsRun(\'one\')">🧪 جرّب صنف واحد بس</button>' +
+      '<button class="btn" onclick="mfsRun(\'all\')">🏭 عرّف الكل (' + r.add + ')</button>' : '') + '</div>';
+  return h;
+}
+async function mfsScan() {
+  const b = $('mfsBr').value; if (!b || mfsBusy) return;
+  mfsBusy = true; $('mfsBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ بقرا تعريفات التصنيع والأصناف في المخزن و' + esc(b) + '... (دقيقة تقريباً)</p>';
+  try { mfsLastR = await api('dMfsScan', { token, branch: b }, true); mfsBusy = false; $('mfsBox').innerHTML = mfsHtml(mfsLastR); toast('الفحص خلص ✅ - ما اتغيرش حاجة في السيستم'); }
+  catch (e) { mfsBusy = false; toast(msg(e)); mfsPick(); }
+}
+async function mfsRun(mode, pid) {
+  const b = $('mfsBr').value; if (!b || mfsBusy) return;
+  const one = mode === 'one';
+  const item = pid && mfsLastR ? ((mfsLastR.lists || {}).add || []).find(x => String(x.wpid) === String(pid)) : null;
+  if (!confirm(one ? 'هيتعرّف ' + (item ? '«' + item.name + '»' : 'أول صنف ناقص') + ' في تصنيع ' + b + ' زي المخزن بالظبط.\nبعدها افتح صفحة «تعريف التصنيع» في الفرع واتأكد منه.\nنبدأ؟'
+    : 'هيتعرّف كل الأصناف الناقصة (' + ((mfsLastR && mfsLastR.add) || '') + ') في تصنيع ' + b + ' زي المخزن بالظبط.\nالمختلف والناقص من الأصناف مش هيتلمسوا.\nنبدأ؟')) return;
+  mfsBusy = true;
+  let r, round = 0, all = [];
+  try {
+    do {
+      round++;
+      $('mfsBox').innerHTML = mfsLastR ? mfsHtml(mfsLastR, 'شغال... ' + (one ? '' : 'الدفعة ' + round + ' - ') + 'سيب الشاشة مفتوحة') : '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال...</p>';
+      r = await api('dMfsRun', { token, branch: b, mode: one ? 'one' : 'all', pid: pid || '' }, true);
+      all = all.concat(r.done || []); r.done = all; mfsLastR = r;
+    } while (r.more && $('mfsBox'));
+    mfsBusy = false;
+    if ($('mfsBox')) $('mfsBox').innerHTML = mfsHtml(r);
+    const ok = all.filter(d => d.ok).length, bad = all.length - ok;
+    toast(all.length ? '✅ اتعرّف ' + ok + (bad ? ' • ❌ فشل ' + bad : '') : 'مفيش أصناف ناقصة');
+  } catch (e) { mfsBusy = false; toast(msg(e)); if ($('mfsBox')) $('mfsBox').innerHTML = mfsLastR ? mfsHtml(mfsLastR) : ''; }
 }
 
 // ---------- تسمية أصناف الأرشيف (ArchiveRename.gs) ----------
@@ -6442,7 +6536,7 @@ async function isNow() {
 // جوجل بتسمح بعدد طلبات في اليوم لحساب السكريبت كله (20 ألف للجيميل العادي) - السكريبت بيعدّ بنفسه (UsageMeter.gs)
 let um = null;
 const UM_NAMES = {
-  BranchSync: '🔄 مزامنة فروع أبو سمرة', PosPurchase: '🧾 رفع المشتريات على البرنامج', WeeklyOffers: '🏷️ العروض الأسبوعية',
+  BranchSync: '🔄 مزامنة فروع أبو سمرة', ManufSync: '🏭 مزامنة التصنيع', PosPurchase: '🧾 رفع المشتريات على البرنامج', WeeklyOffers: '🏷️ العروض الأسبوعية',
   JardCentral: '📋 سحب الأصناف وعلامة الجرد', ItemImages: '🖼️ صور الأصناف', PosImages: '🖼️ صور الأصناف', ItemsSync: '📦 تحديث شيت الأصناف',
   Invoices: '🔔 الفواتير والإشعارات', ShopReview: '👀 مراجعة الأسعار', PosLink: '🔗 ربط البرنامج', PosConfig: '🔗 ربط البرنامج',
   RandomCount: '🎲 الجرد العشوائي', Receiving: '📥 استلام فواتير (سحب الفاتورة من البرنامج)', Spot: '📍 الجرد السريع', UsageMeter: '🌐 العداد', 'تاني': '❔ حاجات تانية',
@@ -6539,6 +6633,7 @@ const RM_NAMES = {
   colBranch: 'التحصيل: فرع', colInit: 'التحصيل: فتح الصفحة', colMonth: 'التحصيل: الشهر', colSaved: 'التحصيل: المحفوظ', colSetPct: 'التحصيل: ضبط النسبة',
   dAboReport: 'تقرير أبو سمرة', dJrpApply: 'تقرير الجرد: تعديل من رد الفرع', dJrpData: 'تقرير الجرد: قراية شيت الفرع', dJrpStores: 'تقرير الجرد: الفروع', dAttendance: 'الحضور والانصراف',
   dArBranches: 'تسمية الأرشيف: الفروع', dArRetry: 'تسمية الأرشيف: إعادة المحاولة', dArRun: 'تسمية الأرشيف: تنفيذ', dArScan: 'تسمية الأرشيف: معاينة', dArStatus: 'تسمية الأرشيف: الحالة',
+  dMfsBranches: 'مزامنة التصنيع: الفروع', dMfsScan: 'مزامنة التصنيع: فحص', dMfsRun: 'مزامنة التصنيع: تنفيذ',
   dBaBranches: 'أرشفة الأصناف: الفروع', dBaRetry: 'أرشفة الأصناف: إعادة المحاولة', dBaRun: 'أرشفة الأصناف: تنفيذ', dBaScan: 'أرشفة الأصناف: فحص', dBaStatus: 'أرشفة الأصناف: الحالة',
   dBeat: 'الداش بورد مفتوح (نبض)', dBsOne: 'مزامنة فرع واحد', dChat: 'شات الداش بورد', dChatImage: 'صورة في شات الداش بورد', dChatSend: 'رسالة من الداش بورد',
   dCmAdd: 'إضافة تعليق', dCmDel: 'مسح تعليق', dCmEdit: 'تعديل تعليق', dCmFile: 'مرفق تعليق', dCmList: 'التعليقات',
