@@ -1410,7 +1410,7 @@ function vbadge(v) { return srOpen(v) ? '<span class="badge b-sr">👀 مستن�
 // سعر الصنف في البرنامج (من «رفع الفاتورة على البرنامج») - null لو لسه ما اتجابش أو الصنف مش موجود
 // مقارنة الأسماء من غير مسافات وهمزات
 function nmNorm(x) { return String(x || '').replace(/[ىی]/g, 'ي').replace(/ة/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\s*×x]+/gi, '').trim().toLowerCase(); }
-function posSaleOf(p) { return p && p.found && p.posSale !== null && p.posSale !== undefined && p.posSale !== '' && Number(p.posSale) > 0 ? Number(p.posSale) : null; }
+function posSaleOf(p) { return p && p.found && !p.nameDiff && p.posSale !== null && p.posSale !== undefined && p.posSale !== '' && Number(p.posSale) > 0 ? Number(p.posSale) : null; }
 function posLineOf(n) { return pos && cur && pos.id === cur.invoice.id && pos.lines ? pos.lines.find(x => x.n === n) || null : null; }
 // الأصناف اللي أسعارها مش منطقية: {n: [{s: مختصر للجدول, l: بالتفصيل}]}
 function srFlags(L) {
@@ -2600,6 +2600,7 @@ function posSaleHtml(l) {
   if (!p) return '';
   const shown = l.newSale !== null ? Number(l.newSale) : l.oldSale !== null ? Number(l.oldSale) : null;
   let h = '';
+  if (p.nameDiff) return '<div class="possale bad" title="الباركود ده في البرنامج متسجل على صنف اسمه مختلف - اتأكد قبل الرفع">⚠️ في البرنامج صنف تاني: ' + esc(p.posName || '') + (p.posSale ? ' (' + money(p.posSale) + ')' : '') + '</div>';
   if (ps !== null && (shown === null || Math.abs(ps - shown) >= 0.01)) h += '<div class="possale' + (ps < netBuy(l.piecePrice) ? ' bad' : '') + '">في البرنامج ' + money(ps) + '</div>';
   if (p.found && p.byName) h += nmNorm(p.posName) === nmNorm(l.name)
     ? '<div class="possale code" title="الصنف اتلقى بنفس الاسم بالظبط - بس الباركود اللي في الفاتورة مش متسجل عليه في البرنامج">الباركود مش متسجل في البرنامج</div>'
@@ -2755,6 +2756,22 @@ function posRender() {
         '<button class="btn green" style="margin-top:8px" ' + (posBusy ? 'disabled' : '') + ' onclick="posItem(' + k + ')">✅ موافقة وتكويد في البرنامج</button></div>';
     });
   }
+  const diff = L.filter(l => l.nameDiff);
+  if (diff.length) {
+    h += '<h4 style="margin:14px 0 6px;color:#B3261E">⚠️ أصناف اتلقت في البرنامج باسم مختلف - اتأكد إنها نفس الصنف قبل الرفع</h4>';
+    diff.forEach(l => {
+      h += '<div class="pricebox" style="display:block;border-color:#E8A3A0;background:#FFF5F4">' +
+        '<div>في الفاتورة: <b>' + esc(l.name) + '</b></div>' +
+        '<div>في البرنامج: <b style="color:#B3261E">' + esc(l.posName) + '</b>' + (l.posSale ? ' • سعر بيعه ' + money(l.posSale) : '') + '</div>' +
+        '<div class="actions" style="margin-top:6px">' +
+        '<button class="btn green" ' + (posBusy ? 'disabled' : '') + ' onclick="posSame(' + l.n + ',true)">✅ هو نفس الصنف</button>' +
+        '<button class="btn soft" style="color:#B3261E" ' + (posBusy ? 'disabled' : '') + ' onclick="posSame(' + l.n + ',false)">❌ مش هو</button></div></div>';
+    });
+  }
+  const notIt = L.filter(l => !l.found && l.notIt);
+  if (notIt.length) h += '<div class="revbox" style="background:#FFF8E1">' + notIt.map(l => '❌ ' + esc(l.name) + ': اتقال «مش هو» على «' + esc(l.notIt) + '» - لو موجود في البرنامج بباركود تاني صلّح الباركود عند الفرع، وإلا وافق عليه كصنف جديد').join('<br>') + '</div>';
+  const sameOk = L.filter(l => l.found && l.same && !l.byName);
+  if (sameOk.length) h += '<div class="revbox ok">' + sameOk.map(l => '✅ اتأكد إنه نفس الصنف: ' + esc(l.name) + ' ← ' + esc(l.posName)).join('<br>') + '</div>';
   const byName = L.filter(l => l.found && l.byName && !l.coded);
   if (byName.length) h += '<div class="revbox" style="background:#FFF8E1">' + byName.map(l => '🔎 اتلاقى بالاسم (الباركود ما لقاهوش): ' + esc(l.name) + ' ← في البرنامج: <b>' + esc(l.posName) + '</b>').join('<br>') + '</div>';
   const coded = L.filter(l => l.coded);
@@ -2773,11 +2790,11 @@ function posRender() {
     });
   }
   const blk = srBlockMsg();
-  const ready = !news.length && !r.priceCount && r.state.supplierId && !blk;
+  const ready = !news.length && !diff.length && !r.priceCount && r.state.supplierId && !blk;
   h += '<div class="err" id="posErr"></div>' +
     '<button class="btn" style="width:100%;padding:13px;font-size:17px;margin-top:10px;background:linear-gradient(135deg,#1479D3,#0B3D6E)" ' + (ready && !posBusy ? '' : 'disabled') + ' onclick="posPush()">' +
     (posBusy ? '<span class="spin"></span> استنى...' : '🚀 تأكيد ورفع الفاتورة على البرنامج (آجل)') + '</button>' +
-    (ready ? '' : '<small style="color:var(--muted)">' + (blk ? blk : !r.state.supplierId ? 'اختار المورد الأول' : news.length ? 'وافق على الأصناف الجديدة الأول' : 'رد على أسعار البيع الأول') + '</small>') +
+    (ready ? '' : '<small style="color:var(--muted)">' + (blk ? blk : diff.length ? 'أكّد الأصناف اللي اتلقت باسم مختلف الأول' : !r.state.supplierId ? 'اختار المورد الأول' : news.length ? 'وافق على الأصناف الجديدة الأول' : 'رد على أسعار البيع الأول') + '</small>') +
     '<div style="margin-top:6px"><button class="btn ghost" style="font-size:12px" ' + (posBusy ? 'disabled' : '') + ' onclick="posLoad(pos.id,true)">🔄 دوّر على الأصناف في البرنامج تاني</button></div>';
   box.innerHTML = h;
 }
@@ -2801,6 +2818,12 @@ async function posItem(n) {
   if (!(item.sale > 0)) return toast('اكتب سعر البيع');
   if (!confirm('هيتكوّد في البرنامج صنف جديد:\n' + item.name + '\nسعر البيع ' + item.sale + '\nموافق؟')) return;
   try { await posRun('dPosItem', { n, item }); toast('الصنف اتكوّد في البرنامج ✅'); } catch (e) {}
+}
+async function posSame(n, same) {
+  const l = (pos.lines || []).find(x => x.n === n);
+  if (!l) return;
+  if (!confirm(same ? 'متأكد إن «' + l.posName + '» في البرنامج هو نفسه «' + l.name + '»؟\nالمشتريات هتنزل عليه.' : '«' + l.posName + '» مش هو الصنف ده؟\nهيتشال، والصنف هيظهر كصنف جديد.')) return;
+  try { await posRun('dPosSame', { n, same }); renderLines(); toast(same ? 'تمام ✅' : 'اتشال ✅'); } catch (e) {}
 }
 async function posPrice(n, action) {
   const value = Number(($('pp' + n) || {}).value);
