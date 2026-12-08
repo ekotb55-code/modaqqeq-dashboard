@@ -2592,9 +2592,28 @@ async function posBill(id) {
     dlg('<h3>🧾 الفاتورة رقم ' + esc(r.no) + ' في البرنامج</h3>' +
       '<div style="color:var(--muted);margin-bottom:6px">' + esc(r.store) + ' • المورد ' + esc(r.supplier || '') + (r.total !== undefined ? ' • الإجمالي ' + money(r.total) : '') + '</div>' +
       r.tables.map(tb).join('') +
-      '<div class="actions"><button class="btn" onclick="closeDlg()">تمام</button><a class="btn ghost" href="' + esc(r.url) + '" target="_blank" rel="noopener">↗️ لينك مباشر</a></div>' +
-      '<small style="color:var(--muted)">اللينك المباشر بيفتح بس لو المتصفح عندك داخل على سيستم ' + esc(r.store) + ' (فروع كتير على نفس الدومين وكل فرع بحسابه).</small>');
+      '<div class="actions"><button class="btn" onclick="closeDlg()">تمام</button><a class="btn ghost" href="' + esc(r.url) + '" data-store="' + esc(r.store) + '" target="_blank" onclick="return posDirect(this)">↗️ لينك مباشر</a></div>' +
+      '<small style="color:var(--muted)">«لينك مباشر» بيسجّل خروجك من أي فرع أبو سمرة فاتحه في المتصفح، وبعدين تدخل بحساب ' + esc(r.store) + ' والفاتورة تفتح على طول.</small>');
   } catch (e) { dlg('<h3>🧾 الفاتورة في البرنامج</h3><div class="err">' + esc(msg(e)) + '</div><div class="actions"><button class="btn" onclick="closeDlg()">تمام</button></div>'); }
+}
+// «لينك مباشر»: فروع أبو سمرة كلها على نفس الموقع والمتصفح بيفتكر فرع واحد بس، فلو داخل على فرع تاني الفاتورة بتطلع Page Not Found.
+// الحل: نسجّل خروج من البرنامج الأول (تاب جديد) وبعدين نفتح لينك الفاتورة ← صفحة الدخول ← بعد الدخول بحساب الفرع بيرجّع على الفاتورة.
+// لو نفس الفرع اتفتح بالطريقة دي خلال نص ساعة: بنفتح الفاتورة على طول من غير خروج.
+function posDirect(a) {
+  const url = a.getAttribute('href') || '', store = a.dataset.store || '';
+  const base = (url.match(/^(https?:\/\/.+?\/)tools\//) || [])[1];
+  if (!base) return true; // لينك مش بالشكل المعروف: يفتح عادي
+  const key = 'posDirect_' + base;
+  let last = null;
+  try { last = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
+  if (last && last.store === store && Date.now() - last.at < 30 * 60 * 1000) return true; // نفس الفرع لسه مفتوح: يفتح على طول
+  if (!confirm('خد بالك: اللينك ده هيسجّل خروجك من أي فرع أبو سمرة فاتحه في المتصفح ده (كل الفروع على نفس الموقع).\n\nبعدها هتفتح صفحة الدخول: ادخل بحساب فرع ' + store + ' والفاتورة هتفتح على طول.\n\nتكمّل؟')) return false;
+  const w = window.open(base + 'tools/destroy-essions', '_blank');
+  if (!w) { toast('المتصفح منع فتح تاب جديد - اسمح بالنوافذ المنبثقة للداش بورد وجرّب تاني'); return false; }
+  setTimeout(() => { try { w.location.href = base + 'login.php'; } catch (e) {} }, 1500);
+  setTimeout(() => { try { w.location.href = url; } catch (e) {} }, 3200);
+  try { localStorage.setItem(key, JSON.stringify({ store: store, at: Date.now() })); } catch (e) {}
+  return false;
 }
 function posOpts(list, sel) { return (list || []).map(o => '<option value="' + esc(o.id) + '"' + (String(o.id) === String(sel) ? ' selected' : '') + '>' + esc(o.name) + '</option>').join(''); }
 function posRender() {
@@ -2606,7 +2625,7 @@ function posRender() {
     h += '<div class="revbox ok">✅ الفاتورة اترفعت على البرنامج: <b>رقم ' + esc(b.no) + '</b> • المورد ' + esc(b.supplier) +
       ' • الإجمالي ' + money(b.total) + (b.balance ? ' • رصيد المورد ' + esc(b.balance) : '') + '<br><small>رفعها ' + esc(b.by) + ' - ' + dt(b.at) + '</small></div>' +
       '<div class="actions"><button class="sysbtn" onclick="posBill(\'' + esc(r.id || (cur && cur.invoice.id) || '') + '\')">🧾 افتح الفاتورة في البرنامج</button>' +
-      '<a class="btn ghost" style="font-size:12px" href="' + esc(b.url) + '" target="_blank" rel="noopener" title="بيشتغل بس لو المتصفح داخل على سيستم الفرع ده">↗️ لينك مباشر</a></div>' +
+      '<a class="btn ghost" style="font-size:12px" href="' + esc(b.url) + '" data-store="' + esc(cur.invoice.store) + '" target="_blank" onclick="return posDirect(this)" title="بيسجّل خروج من أي فرع تاني ويفتح الفاتورة بعد ما تدخل بحساب الفرع">↗️ لينك مباشر</a></div>' +
       '<small style="color:var(--muted)">صوّر الفاتورة من البرنامج وارفع السكرين تحت ودوس "تم الإدخال" - الرقم والرصيد اتكتبوا لوحدهم</small>';
     box.innerHTML = h;
     if ($('sysNo') && !$('sysNo').value) $('sysNo').value = b.no;
