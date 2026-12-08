@@ -5457,7 +5457,7 @@ let pushTimer = null;
 async function pushLoad(store, cmp) {
   clearTimeout(pushTimer);
   if (!$('pushBox')) return;
-  try { const r = await api('dPushStatus', { token, store }, true); if ($('pushBox')) pushRender(r, store, cmp); }
+  try { const r = await jpApi('dPushStatus', { token, store }); if ($('pushBox')) pushRender(r, store, cmp); }
   catch (e) {
     // النت فصل لحظة أو السيرفر مشغول بالرفع: نحاول تاني لوحدنا
     if ($('pushBox')) $('pushBox').innerHTML = '<span style="color:#8A6100">⏳ ' + esc(msg(e)) + ' - هنحاول تاني لوحدنا...</span>';
@@ -5511,7 +5511,7 @@ function pushRender(r, store, cmp) {
   if ($('puGo')) $('puGo').onclick = () => pushGo(store, cmp, false);
   if ($('puRe')) $('puRe').onclick = async () => {
     $('puRe').disabled = true; $('puRe').textContent = '⏳ ...';
-    try { const x = await api('dPushRecheck', { token, store }, true); pushRender(x, store, cmp); toast('🔎 المراجعة هتبدأ خلال دقيقة'); }
+    try { const x = await jpApi('dPushRecheck', { token, store }); pushRender(x, store, cmp); toast('🔎 المراجعة هتبدأ خلال دقيقة'); }
     catch (e) { toast(msg(e)); if ($('puRe')) { $('puRe').disabled = false; $('puRe').textContent = '🔎 راجع تاني (من غير رفع)'; } }
   };
   if ($('puCsv')) $('puCsv').onclick = () => pushCsv(store, r.push);
@@ -5553,7 +5553,7 @@ async function pushGo(store, cmp, force) {
   const pw = $('puPw') ? $('puPw').value : '';
   if (!pw.trim()) return toast('اكتب كلمة السر بتاعتك');
   $('puGo').disabled = true; $('puGo').textContent = '⏳ ...';
-  try { const r = await api('dPushGo', { token, store, password: pw, force }, true); pushRender(r, store, cmp); toast('✅ اتأكد - الرفع هيبدأ خلال دقيقة'); }
+  try { const r = await jpApi('dPushGo', { token, store, password: pw, force, devs: jardDevs }); pushRender(r, store, cmp); toast('✅ اتأكد - الرفع هيبدأ خلال دقيقة'); }
   catch (e) {
     const m = msg(e);
     if (!force && /موبايل لسه|علامة الجرد/.test(m) && confirm(m + '\n\nترفع برضه دلوقتي؟')) return pushGo(store, cmp, true);
@@ -6041,7 +6041,7 @@ function markGoDlg(store) {
     const pw = $('mkPw').value;
     if (!pw.trim()) return toast('اكتب كلمة السر بتاعتك');
     $('dlgOk').disabled = true; $('dlgOk').textContent = '⏳ ...';
-    try { const r = await api('dMarkGo', { token, store, password: pw }, true); closeDlg(); marks = r.marks || []; markRefresh(); toast('✅ اتأكدت - العلامة هتبدأ في البرنامج خلال دقيقة'); }
+    try { const r = await jpApi('dMarkGo', { token, store, password: pw }); closeDlg(); marks = r.marks || []; markRefresh(); toast('✅ اتأكدت - العلامة هتبدأ في البرنامج خلال دقيقة'); }
     catch (e) { $('dlgOk').disabled = false; $('dlgOk').textContent = '✅ تأكيد العلامة'; toast(msg(e)); }
   };
   $('dlgOk').onclick = go;
@@ -6050,7 +6050,7 @@ function markGoDlg(store) {
 }
 async function markCancel(store) {
   if (!confirm('تلغي طلب علامة الجرد لـ ' + store + '؟ (مش هيتطلب تاني غير مع جرد جديد)')) return;
-  try { const r = await api('dMarkCancel', { token, store }, true); marks = r.marks || []; markRefresh(); toast('اتلغى'); } catch (e) { toast(msg(e)); }
+  try { const r = await jpApi('dMarkCancel', { token, store }); marks = r.marks || []; markRefresh(); toast('اتلغى'); } catch (e) { toast(msg(e)); }
 }
 function markRefresh() { renderMarks(); if (!$('pageStores').classList.contains('hidden')) renderBoard(); }
 // تنبيه: طلب علامة جديد، أو علامة خلصت/فشلت
@@ -6598,7 +6598,7 @@ const UM_NAMES = {
 function umLabel(k) { return UM_NAMES[k] || (/[A-Za-z]/.test(k) ? '❔ خدمة مش متسمية' : k); }
 function umStart() { umLoad(); setInterval(() => { if (!document.hidden) umLoad(); }, 5 * 60000); }
 async function umLoad() {
-  try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
+  try { um = await api('dUsage', { token }); umPaint(); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); jpuLoad(); } catch (e) { /* السكريبت لسه ما اتحدّثش: العداد يفضل مستخبي */ }
 }
 // «يوم جوجل» (من آخر تحديث للحد) لو السكريبت بيبعته - وإلا آخر 24 ساعة
 // أول يوم بعد ما العداد اتضاف ناقصه اللي اتصرف قبله: ناخد الأكبر علشان مانطمّنش على الفاضي
@@ -6894,7 +6894,8 @@ const PA_SERVERS = [
   { k: 'sh', name: '🔄 الورديات', color: '#3949AB', get: () => shu, html: () => shuHtml() },
   { k: 'ii', name: '🖼️ صور الأصناف', color: '#8E24AA', get: () => iiu, html: () => iiuHtml() },
   { k: 'ts', name: '🧾 تسوية خزنة الدعم', color: '#00897B', get: () => tsu, html: () => tsuHtml() },
-  { k: 'ar', name: '🏷️ تسمية أصناف الأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() }
+  { k: 'ar', name: '🏷️ تسمية أصناف الأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() },
+  { k: 'jp', name: '📥 سيرفر الجرد (سحب + علامة + رفع)', color: '#EF6C00', get: () => jpu, html: () => jpuHtml() }
 ];
 function paSum() {
   let used = 0, known = 0;
@@ -6923,7 +6924,67 @@ function paHtml(openState) {
   h += '<div class="umnote" style="margin-top:10px">ده مش من رصيد «دليل الموظفين» (عداد 🌐 - حساب تاني). مفاتيح الإيقاف للمدير بس.</div>';
   return h;
 }
-function paDlg() { dlg('<div id="paBox" class="iibox pabox">' + paHtml() + '</div>'); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); }
+function paDlg() { dlg('<div id="paBox" class="iibox pabox">' + paHtml() + '</div>'); iiuLoad(); tsuLoad(); shuLoad(); aruLoad(); jpuLoad(); }
+
+// ---------- 📥 سيرفر الجرد على pos-assist: سحب الكميات + علامة الجرد + رفع الكميات (من 8/12/2026) ----------
+// اتنقلوا من «دليل الموظفين» (حد الـ 20 ألف) لسيرفر لوحده على حساب pos-assist (حد 100 ألف).
+// الداش بورد بيكلمه في: طلبات علامة الجرد (أكّد/إلغاء) ورفع الكميات (الحالة/الرفع/المراجعة) + العداد
+const JP_API = 'https://script.google.com/macros/s/AKfycbxiYCsRbeAIv4thVAdpfri8UsbFvKUvZqDxBvE3RLfzc_JrXlWAhnaIYJn84mWDbzAb/exec';
+const JP_NAMES = { pull: '📥 سحب أصناف وكميات السيستم', mark: '🏷️ علامة الجرد (9999 ← 0)', push: '⬆️ رفع الكميات على السيستم', other: '❔ حاجات تانية (التأكد من الدخول...)' };
+const JP_SWN = { pull: '📥 السحب', tick: '🏷️⬆️ العلامة والرفع' };
+let jpu = null, jpuBusy = false;
+async function jpApi(action, data) {
+  const bid = BUSY_LBL[action] ? busyOn(BUSY_LBL[action]) : 0;
+  try {
+    data = Object.assign({ by: me, email: ls('dashEmail') || '' }, data || {});
+    let res, j = null;
+    try { res = await fetch(JP_API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) }); }
+    catch (e) { throw new Error('سيرفر الجرد ما ردّش - حاول تاني كمان شوية'); }
+    try { j = await res.json(); } catch (e) { throw new Error('سيرفر الجرد ما ردّش صح - حاول تاني كمان شوية'); }
+    if (!j.ok) {
+      if ((j.error || '').indexOf('انتهت الجلسة') !== -1) { toast(j.error); setTimeout(logout, 1500); }
+      throw new Error(j.error || 'حصلت مشكلة في سيرفر الجرد');
+    }
+    // الموبايلات اللي لسه عليها أصناف (من قايمة الداش بورد نفسها)
+    if (data.store && j.push !== undefined && !j.devs) j.devs = (jardDevs || []).filter(x => x.store === data.store);
+    return j;
+  } finally { if (bid) busyOff(bid); }
+}
+async function jpuLoad() {
+  try { const r = await fetch(JP_API + '?action=jpUsage'); const j = await r.json(); if (j.ok) { jpu = j; paPaint(); } } catch (e) { /* السيرفر ما ردّش: العداد يفضل زي ما هو */ }
+}
+function jpuHtml() {
+  if (!jpu) return '<div class="empty"><span class="spin"></span></div>';
+  const boss = !!(um && um.boss);
+  let h = '<div class="isbig">' + umN(jpu.used) + ' <small style="font-size:14px;color:var(--muted)">طلب النهارده</small></div>' +
+    '<div class="umnote">النهارده (بيتصفّر 12 بالليل) • كل طلب = مرة السيرفر كلّم برنامج البيع أو «دليل الموظفين»</div>';
+  const by = jpu.by || {}, tot = Object.keys(by).reduce((t, k) => t + by[k], 0);
+  ['pull', 'mark', 'push', 'other'].forEach(k => { if (!(k in by)) by[k] = 0; });
+  h += Object.keys(by).map(k => ({ k, n: by[k] })).sort((a, b) => b.n - a.n).map(x =>
+    '<div class="umrow"><span>' + esc(JP_NAMES[x.k] || x.k) + '</span><b>' + umN(x.n) + '</b>' +
+    '<span class="umbar" style="--um:' + (tot ? Math.round(x.n / tot * 100) : 0) + '%"><i></i></span><span></span></div>').join('');
+  const off = jpu.off || {};
+  h += '<h4 style="margin:12px 0 4px">إيقاف وتشغيل</h4>' + (jpu.sw || []).map(k => {
+    const o = off[k];
+    return '<div class="umrow sw' + (o ? ' off' : '') + '"><span>' + esc(JP_SWN[k] || k) + '</span><b></b><span></span>' +
+      '<button class="umsw' + (o ? ' off' : '') + '"' + (boss ? ' onclick="jpuSw(\'' + k + '\',' + (o ? 'false' : 'true') + ')"' : ' disabled') +
+      ' title="' + (boss ? (o ? 'دوس علشان تشغّلها' : 'دوس علشان توقفها') : 'الإيقاف والتشغيل للمدير بس') + '">' + (o ? '⛔ واقف' : '✅ شغّال') + '</button>' +
+      (o ? '<div class="umoff">موقوفة من ' + woWhen(o.at) + (o.by ? ' • وقّفها ' + esc(o.by) : '') + '</div>' : '') + '</div>';
+  }).join('');
+  const mx = Math.max(1, ...(jpu.hours || []));
+  h += '<h4 style="margin:14px 0 0">كل ساعة (من 24 ساعة لدلوقتي)</h4><div class="umspark">' +
+    (jpu.hours || []).map(n => '<i style="height:' + Math.max(2, Math.round(n / mx * 100)) + '%" title="' + umN(n) + '"></i>').join('') + '</div>';
+  h += '<div class="umnote" style="margin-top:6px">العداد شغال من 8/12 الساعة 8:15 م.</div>';
+  return h;
+}
+async function jpuSw(key, off) {
+  if (jpuBusy) return;
+  const name = JP_SWN[key] || key;
+  if (!confirm(off ? 'توقف «' + name + '»؟\nهتفضل واقفة لحد ما تشغّلها تاني.' : 'تشغّل «' + name + '» تاني؟')) return;
+  jpuBusy = true;
+  try { jpu = await jpApi('jpUsageSet', { token, key, off }); paPaint(); toast(off ? 'اتوقفت: ' + name : 'اشتغلت: ' + name); } catch (e) { toast(msg(e)); }
+  jpuBusy = false;
+}
 
 // ---------- 🧾 عداد سيرفر تسوية خزنة الدعم (سكريبت لوحده على حساب pos-assist@modaqqeq.com) ----------
 // بيعدّ كل طلب بيروح لبرنامج البيع. نفس حساب سيرفر الصور، فالاتنين بياكلوا من نفس حد جوجل اليومي (100 ألف).
