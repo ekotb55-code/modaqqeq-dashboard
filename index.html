@@ -1248,7 +1248,7 @@ const imgCache = {};
 // ---------- أدوات ----------
 // مؤشر شغل في الخلفية: شريط بيتحرك فوق + كبسولة تحت فيها العملية اللي شغالة (إدخال الفواتير ومراجعة الجودة)
 const BUSY_LBL = {
-  dInvoice: 'بنفتح الفاتورة', dPosBill: 'بنجيب الفاتورة من البرنامج', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
+  dInvoice: 'بنفتح الفاتورة', dPosBill: 'بنجيب الفاتورة من البرنامج', dPosLive: 'بنجهّز لينك الفاتورة', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
   dLineEdit: 'بنحفظ تعديل الصنف', dLineOrder: 'بنحفظ ترتيب الأصناف', dDone: 'بنحفظ إدخال الفاتورة', dReject: 'بنرفض الفاتورة',
   dReceive: 'بنستلم الفاتورة', dQaApprove: 'بنحفظ مراجعة الجودة', dQaReturn: 'بنرجّع الفاتورة للدعم بملاحظات الجودة'
 };
@@ -2628,27 +2628,39 @@ async function posBill(id) {
     dlg('<h3>🧾 الفاتورة رقم ' + esc(r.no) + ' في البرنامج</h3>' +
       '<div style="color:var(--muted);margin-bottom:6px">' + esc(r.store) + ' • المورد ' + esc(r.supplier || '') + (r.total !== undefined ? ' • الإجمالي ' + money(r.total) : '') + '</div>' +
       r.tables.map(tb).join('') +
-      '<div class="actions"><button class="btn" onclick="closeDlg()">تمام</button><a class="btn ghost" href="' + esc(r.url) + '" data-store="' + esc(r.store) + '" target="_blank" onclick="return posDirect(this)">↗️ لينك مباشر</a></div>' +
-      '<small style="color:var(--muted)">«لينك مباشر» بيسجّل خروجك من أي فرع أبو سمرة فاتحه في المتصفح، وبعدين تدخل بحساب ' + esc(r.store) + ' والفاتورة تفتح على طول.</small>');
+      '<div class="actions"><button class="btn" onclick="closeDlg()">تمام</button><a class="btn ghost" href="' + esc(r.url) + '" data-store="' + esc(r.store) + '" target="_blank" onclick="posDirect(this);return false">↗️ لينك مباشر</a></div>' +
+      '<small style="color:var(--muted)">«لينك مباشر» بيفتح الفاتورة لايف في برنامج ' + esc(r.store) + ' نفسه (لازم المتصفح يبقى داخل على الفرع ده بيوزر الربط).</small>');
   } catch (e) { dlg('<h3>🧾 الفاتورة في البرنامج</h3><div class="err">' + esc(msg(e)) + '</div><div class="actions"><button class="btn" onclick="closeDlg()">تمام</button></div>'); }
 }
-// «لينك مباشر»: فروع أبو سمرة كلها على نفس الموقع والمتصفح بيفتكر فرع واحد بس، فلو داخل على فرع تاني الفاتورة بتطلع Page Not Found.
-// الحل: نسجّل خروج من البرنامج الأول (تاب جديد) وبعدين نفتح لينك الفاتورة ← صفحة الدخول ← بعد الدخول بحساب الفرع بيرجّع على الفاتورة.
-// لو نفس الفرع اتفتح بالطريقة دي خلال نص ساعة: بنفتح الفاتورة على طول من غير خروج.
-function posDirect(a) {
-  const url = a.getAttribute('href') || '', store = a.dataset.store || '';
-  const base = (url.match(/^(https?:\/\/.+?\/)tools\//) || [])[1];
-  if (!base) return true; // لينك مش بالشكل المعروف: يفتح عادي
-  const key = 'posDirect_' + base;
-  let last = null;
-  try { last = JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) {}
-  if (last && last.store === store && Date.now() - last.at < 30 * 60 * 1000) return true; // نفس الفرع لسه مفتوح: يفتح على طول
-  if (!confirm('خد بالك: اللينك ده هيسجّل خروجك من أي فرع أبو سمرة فاتحه في المتصفح ده (كل الفروع على نفس الموقع).\n\nبعدها هتفتح صفحة الدخول: ادخل بحساب فرع ' + store + ' والفاتورة هتفتح على طول.\n\nتكمّل؟')) return false;
-  const w = window.open(base + 'tools/destroy-essions', '_blank');
-  if (!w) { toast('المتصفح منع فتح تاب جديد - اسمح بالنوافذ المنبثقة للداش بورد وجرّب تاني'); return false; }
-  setTimeout(() => { try { w.location.href = base + 'login.php'; } catch (e) {} }, 1500);
-  setTimeout(() => { try { w.location.href = url; } catch (e) {} }, 3200);
-  try { localStorage.setItem(key, JSON.stringify({ store: store, at: Date.now() })); } catch (e) {}
+// «لينك مباشر»: الفاتورة لايف في البرنامج نفسه.
+// صفحات الفواتير في البرنامج (tools) بتفتح بس لو المتصفح داخل على نفس حساب الفرع (يوزر الربط في «ربط برامج البيع»).
+// السكريبت بيدّينا مفتاح الدخول على صفحات الفواتير بحساب الربط: بنفتحه الأول في تاب، وبعدين نوجّه نفس التاب على الفاتورة.
+// لو المتصفح على فرع تاني: زرار «ادخل على الفرع» بيفتح صفحة الدخول (بيسجّل خروج من الفرع التاني).
+async function posDirect(a) {
+  const id = (pos && pos.id) || (cur && cur.invoice.id) || '';
+  dlg('<h3>↗️ الفاتورة لايف في البرنامج</h3><div class="empty"><span class="spin"></span> بنجهّز اللينك...</div>');
+  let r;
+  try { r = await api('dPosLive', { token, id }, true); } catch (e) {
+    const m = /غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - محتاج «نشر» نسخة جديدة من سكريبت دليل الموظفين' : msg(e);
+    dlg('<h3>↗️ الفاتورة لايف في البرنامج</h3><div class="err">' + esc(m) + '</div><div class="actions"><button class="btn" onclick="closeDlg()">تمام</button></div>');
+    return false;
+  }
+  dlg('<h3>↗️ فاتورة رقم ' + esc(r.no) + ' لايف في برنامج ' + esc(r.store) + '</h3>' +
+    '<div style="line-height:1.9">• لو المتصفح داخل على <b>' + esc(r.store) + '</b> بيوزر الربط: دوس <b>«🧾 افتح الفاتورة لايف»</b> على طول.<br>' +
+    '• لو داخل على فرع تاني (أو طلعتلك Page Not Found أو صفحة الدخول): دوس <b>«🔑 ادخل على ' + esc(r.store) + '»</b>، ادخل بيوزر الربط بتاع الفرع، وارجع هنا دوس «🧾 افتح الفاتورة لايف».</div>' +
+    '<div class="actions" style="margin-top:10px"><button class="btn" id="plGo">🧾 افتح الفاتورة لايف</button>' +
+    '<button class="btn soft" id="plLogin">🔑 ادخل على ' + esc(r.store) + '</button>' +
+    '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>');
+  $('plLogin').onclick = () => {
+    if (!confirm('خد بالك: ده هيسجّل خروجك من أي فرع أبو سمرة فاتحه في المتصفح ده (كل الفروع على نفس الموقع).\n\nادخل بيوزر الربط بتاع فرع ' + r.store + ' وارجع للداش بورد دوس «🧾 افتح الفاتورة لايف».\n\nتكمّل؟')) return;
+    if (!window.open(r.login, 'posLive')) toast('المتصفح منع فتح تاب جديد - اسمح بالنوافذ المنبثقة للداش بورد وجرّب تاني');
+  };
+  $('plGo').onclick = () => {
+    const w = window.open(r.enter, 'posLive');
+    if (!w) return toast('المتصفح منع فتح تاب جديد - اسمح بالنوافذ المنبثقة للداش بورد وجرّب تاني');
+    toast('بنفتح الفاتورة في البرنامج...');
+    setTimeout(() => { try { w.location.href = r.bill; } catch (e) {} }, 2500);
+  };
   return false;
 }
 function posOpts(list, sel) { return (list || []).map(o => '<option value="' + esc(o.id) + '"' + (String(o.id) === String(sel) ? ' selected' : '') + '>' + esc(o.name) + '</option>').join(''); }
@@ -2661,7 +2673,7 @@ function posRender() {
     h += '<div class="revbox ok">✅ الفاتورة اترفعت على البرنامج: <b>رقم ' + esc(b.no) + '</b> • المورد ' + esc(b.supplier) +
       ' • الإجمالي ' + money(b.total) + (b.balance ? ' • رصيد المورد ' + esc(b.balance) : '') + '<br><small>رفعها ' + esc(b.by) + ' - ' + dt(b.at) + '</small></div>' +
       '<div class="actions"><button class="sysbtn" onclick="posBill(\'' + esc(r.id || (cur && cur.invoice.id) || '') + '\')">🧾 افتح الفاتورة في البرنامج</button>' +
-      '<a class="btn ghost" style="font-size:12px" href="' + esc(b.url) + '" data-store="' + esc(cur.invoice.store) + '" target="_blank" onclick="return posDirect(this)" title="بيسجّل خروج من أي فرع تاني ويفتح الفاتورة بعد ما تدخل بحساب الفرع">↗️ لينك مباشر</a></div>' +
+      '<a class="btn ghost" style="font-size:12px" href="' + esc(b.url) + '" data-store="' + esc(cur.invoice.store) + '" target="_blank" onclick="posDirect(this);return false" title="بيفتح الفاتورة لايف في البرنامج بحساب الفرع">↗️ لينك مباشر</a></div>' +
       '<small style="color:var(--muted)">صوّر الفاتورة من البرنامج وارفع السكرين تحت ودوس "تم الإدخال" - الرقم والرصيد اتكتبوا لوحدهم</small>';
     box.innerHTML = h;
     if ($('sysNo') && !$('sysNo').value) $('sysNo').value = b.no;
