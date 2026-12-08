@@ -94,6 +94,14 @@
   .pp .ppl { height: 7px; border-radius: 9px; background: #F6D9C8; overflow: hidden; }
   .pp .ppf { height: 100%; width: 0; border-radius: 9px; background: linear-gradient(90deg, #D9480F, #F08C00); transition: width .4s linear; }
   .pp.ok { background: #EAF7EE; border-color: #A6DDB6; } .pp.ok .ppf { background: #2F9E44; } .pp.ok .ppt { color: #2F9E44; } .pp.ok img { animation: none; }
+  .clprog { display: flex; align-items: center; gap: 10px; margin: 12px 0; }
+  .clprog .pp { flex: 1; padding: 10px 14px; }
+  .clprog .pp .ppt { font-size: 14px; white-space: normal; }
+  .clprog .pp .pps { font-size: 12.5px; color: var(--muted); margin-top: 6px; line-height: 1.7; }
+  .clnight { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.8; }
+  .clnight.ok { background: #EAF7EE; border: 1.5px solid #A6DDB6; color: #2B8A3E; font-weight: 700; }
+  .clnight.bad { background: #FFF4E6; border: 1.5px solid #FFC078; color: #9C4A00; }
+  .clnight details { font-size: 12.5px; margin-top: 2px; } .clnight summary { cursor: pointer; font-weight: 700; }
   .pp.err { background: #FFECEC; border-color: #F3B5B5; } .pp.err .ppf { background: #E03131; } .pp.err .ppt { color: #E03131; } .pp.err img { animation: none; opacity: .5; }
   @keyframes ppBlink { 0%,100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px rgba(240,140,0,.9)); } 50% { opacity: .25; transform: scale(.9); filter: none; } }
   /* تبويب المرتجعات / فروقات الاستلام */
@@ -463,7 +471,9 @@
           </div>
         </div>
       </div>
-      <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك كل ليلة 1:30 بيقفل امبارح لكل الفروع). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد كل ساعة لحد 10 الصبح لحد ما امبارح يتقفل لكل الفروع). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div id="clNight"></div>
+      <div id="clProg" class="hidden"></div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
     </div>
@@ -1861,7 +1871,7 @@ async function odXlsxAll() {
 // =====================================================================
 // ===== 💰 التحصيل اليومي =====
 // نتيجة: تختار يوم أو من يوم لحد يوم وتدوس «عرض» (مفيش سحب لوحده).
-// كل يوم بيتحفظ لوحده على السيرفر ويتقفل (السحب الليلي 1:30 بيقفل امبارح لكل الفروع).
+// كل يوم بيتحفظ لوحده على السيرفر ويتقفل (السحب الأوتوماتيك من 3 الفجر - وبيعيد كل ساعة لحد 10 - بيقفل امبارح لكل الفروع).
 // صافي المبيعات (تقرير مجمل الربح) × نسبة الفرع = المفروض يتحصّل،
 // واتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع.
 // =====================================================================
@@ -1885,6 +1895,7 @@ async function colInit() {
     colReady = true;
     $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
     clLoadMonth(clMonth);
+    colNightCheck();
   } catch (e) {
     $('clList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '💰 التحصيل اليومي لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
   }
@@ -1945,37 +1956,103 @@ async function colLoad() {
   if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
   if (!clFrom) return toast('اختار يوم من النتيجة الأول');
   const r = { from: clFrom, to: clTo || clFrom };
-  colBusy = true; $('clGo').disabled = true; colRng = r; colRes = {};
+  colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r; colRes = {};
   const t0 = Date.now();
   $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
+  let need = [];
   try {
     const j = await api('colSaved', r);
     colDaysSel = j.days || [];
-    const need = [];
     colStores.forEach(s => {
       const rows = (j.rows || {})[s];
       if (rows && rows.length && rows.every(x => x.final)) colRes[s] = { rows };
-      else { colRes[s] = { loading: true }; need.push(s); }
+      else { colRes[s] = { loading: true, wait: true }; need.push(s); }
     });
     colDraw();
     // الأيام اللي مش محفوظة بتتسحب مرة وتتحفظ - فرعين في نفس الوقت (ضغط السيرفر)
+    // مربع السحب بيوضّح بيسحب إيه دلوقتي وكام فاضل، و«إلغاء» بيوقف الباقي (اللي اتحفظ بيفضل محفوظ)
+    const P = { r, need, cur: [], ok: 0, bad: 0 };
+    clProgShow(P);
     let next = 0;
     const worker = async () => {
-      while (next < need.length) {
+      while (next < need.length && !colCancel) {
         const s = need[next++];
-        try { const b = await api('colBranch', { store: s, from: r.from, to: r.to }); colRes[s] = { rows: b.rows || [], sup: b.sup || '' }; }
-        catch (e) { colRes[s] = { err: msg(e) }; }
+        P.cur.push(s); colRes[s] = { loading: true }; clProgShow(P); if (colRng === r) colDraw();
+        try { const b = await api('colBranch', { store: s, from: r.from, to: r.to }); colRes[s] = { rows: b.rows || [], sup: b.sup || '' }; P.ok++; }
+        catch (e) { colRes[s] = { err: msg(e) }; P.bad++; }
+        P.cur = P.cur.filter(x => x !== s);
+        clProgShow(P);
         if (colRng === r) colDraw();
       }
     };
     await Promise.all([worker(), worker()]);
+    const left = need.filter(s => colRes[s] && colRes[s].wait);
+    left.forEach(s => { colRes[s] = { cancel: true }; });
+    clProgHide();
+    colDraw();
     const nOk = colStores.filter(s => colRes[s] && colRes[s].rows).length;
     if (nOk) savTrack('col', nOk * Math.max(1, colDaysSel.length || 1), 'تحصيل يومي ' + r.from + ' → ' + r.to + ' · ' + nOk + ' فرع', r.from + '|' + r.to, t0);
-    const bad = colStores.filter(s => colRes[s] && colRes[s].err);
-    toast(!need.length ? 'كله من المحفوظ ✓' : bad.length ? 'خلص — فيه ' + bad.length + ' فرع ما اتسحبش' : 'خلص ✓ — اتسحب ' + need.length + ' فرع واتحفظ');
-    if (need.length) { const ms = [...new Set(colDaysSel.map(d => d.slice(0, 7)))]; ms.forEach(clLoadMonth); }
-  } catch (e) { $('clList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
-  colBusy = false; $('clGo').disabled = false;
+    toast(!need.length ? 'كله من المحفوظ ✓'
+      : colCancel ? 'اتلغى ⏹ — اتحفظ ' + P.ok + ' فرع، وباقي ' + left.length + ' فرع ما اتسحبش'
+      : P.bad ? 'خلص — فيه ' + P.bad + ' فرع ما اتسحبش' : 'خلص ✓ — اتسحب ' + need.length + ' فرع واتحفظ');
+    if (P.ok) { const ms = [...new Set(colDaysSel.map(d => d.slice(0, 7)))]; ms.forEach(clLoadMonth); }
+  } catch (e) { clProgHide(); $('clList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+  colBusy = false; colCancel = false; $('clGo').disabled = false;
+  if (need.length) colNightCheck();
+}
+
+// ---------- مربع السحب (بيسحب إيه دلوقتي + كام فاضل + إلغاء) ----------
+let colCancel = false;
+function clProgShow(P) {
+  const N = P.need.length, done = P.ok + P.bad, pct = N ? Math.round(done / N * 100) : 100;
+  const per = P.r.from === P.r.to ? 'يوم ' + P.r.from : 'من ' + P.r.from + ' لحد ' + P.r.to + ' (' + (colDaysSel.length || 1) + ' يوم)';
+  const now = colCancel ? 'بيقف… بيستنى الفرع اللي في إيده يخلص'
+    : P.cur.length ? 'بيسحب دلوقتي: ' + P.cur.join(' و ') : done >= N ? 'بيخلّص…' : 'بيبدأ…';
+  $('clProg').innerHTML = '<div class="clprog"><div class="pp' + (colCancel ? ' err' : '') + '"><img src="../icon.png" alt="مدقق"><div class="ppb">' +
+    '<div class="ppt">' + esc(now) + '</div><div class="ppl"><div class="ppf" style="width:' + pct + '%"></div></div>' +
+    '<div class="pps">' + esc(per) + ' · فرع ' + Math.min(done + P.cur.length, N) + ' من ' + N +
+    ' · <b style="color:var(--green)">اتحفظ ' + P.ok + '</b>' + (P.bad ? ' · <b style="color:var(--red)">فشل ' + P.bad + '</b>' : '') +
+    ' · <b>ناقص ' + (N - done) + '</b></div></div></div>' +
+    '<button class="btn soft" id="clStop" onclick="colStop()"' + (colCancel ? ' disabled' : '') + '>⏹ إلغاء</button></div>';
+  $('clProg').classList.remove('hidden');
+}
+function clProgHide() { $('clProg').classList.add('hidden'); $('clProg').innerHTML = ''; }
+function colStop() {
+  if (!colBusy || colCancel) return;
+  colCancel = true;
+  const b = $('clStop'); if (b) { b.disabled = true; b.textContent = 'بيقف…'; }
+  toast('هيقف بعد الفرع اللي في إيده — اللي اتحفظ هيفضل محفوظ');
+}
+
+// ---------- حالة السحب الأوتوماتيك (بتظهر أول ما تفتح التاب) ----------
+// السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد كل ساعة لحد 10 الصبح لحد ما امبارح يكمل لكل الفروع
+function clYesterday() { const d = new Date(clToday + 'T12:00:00'); d.setDate(d.getDate() - 1); return day(d); }
+async function colNightCheck() {
+  if (!colReady || !colStores.length) return;
+  const y = clYesterday();
+  try {
+    const j = await api('colSaved', { from: y, to: y });
+    const miss = colStores.filter(s => { const rows = (j.rows || {})[s]; return !(rows && rows.length && rows.every(x => x.final)); });
+    const N = colStores.length, ok = N - miss.length, h = new Date().getHours();
+    const dl = 'امبارح (' + clDayHead(y) + ')';
+    let html;
+    if (!miss.length) html = '<div class="clnight ok">✅ ' + dl + ' اتسحب واتقفل لكل الفروع (' + N + ' فرع)</div>';
+    else {
+      const when = h < 3 ? 'السحب الأوتوماتيك بيبدأ 3 الفجر.' : h <= 10 ? 'السحب الأوتوماتيك لسه بيحاول كل ساعة لحد 10 الصبح.' : 'السحب الأوتوماتيك ما قدرش يكمّلهم.';
+      html = '<div class="clnight bad"><div>⚠️ ' + dl + ' اتسحب لـ <b>' + ok + '</b> من ' + N + ' فرع — <b>ناقص ' + miss.length + '</b>. ' + when +
+        '<details><summary>الفروع الناقصة</summary>' + miss.map(esc).join('، ') + '</details></div>' +
+        '<button class="btn" onclick="colFillMissing()"' + (colBusy ? ' disabled' : '') + '>⬇️ كمّل الناقص</button></div>';
+    }
+    $('clNight').innerHTML = html;
+  } catch (e) { $('clNight').innerHTML = ''; }
+}
+function colFillMissing() {
+  if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
+  const y = clYesterday();
+  clFrom = y; clTo = '';
+  if (clMonth !== y.slice(0, 7)) { clMonth = y.slice(0, 7); if (!clMonthData[clMonth]) clLoadMonth(clMonth); }
+  colDrawCal();
+  colLoad();
 }
 
 function colPct(s) { return Number(colPcts[s]) || colDef; }
@@ -2036,7 +2113,11 @@ function colDraw() {
     const d = colRes[s] || {}, t = colSum(s);
     const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:76px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
     if (!t) {
-      h += '<tr><td><b>' + esc(s) + '</b></td><td colspan="' + (nCols - 1) + '">' + (d.err ? '<span style="color:var(--red)">✗ ' + esc(d.err) + '</span>' : '<span style="color:var(--muted)">بيسحب ويحفظ…</span>') + '</td></tr>';
+      const st = d.err ? '<span style="color:var(--red)">✗ ' + esc(d.err) + '</span>'
+        : d.cancel ? '<span style="color:var(--muted)">⏹ اتلغى — لسه ما اتسحبش</span>'
+        : d.wait ? '<span style="color:var(--muted)">⏳ مستني دوره…</span>'
+        : '<span style="color:var(--main-2);font-weight:700">⬇️ بيسحب ويحفظ دلوقتي…</span>';
+      h += '<tr><td><b>' + esc(s) + '</b></td><td colspan="' + (nCols - 1) + '">' + st + '</td></tr>';
       return;
     }
     T.sales += t.sales; T.ret += t.ret; T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++;
