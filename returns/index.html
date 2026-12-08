@@ -505,7 +505,7 @@
         <button class="btn" id="odAllPull" onclick="odPullAll()">🧾 اسحب طلب كل المحلات</button>
         <button class="btn green" id="odAllOne" onclick="odXlsxAll()">📄 حمّل الكل — ملف واحد</button>
       </div>
-      <div class="ord-note">بيسحب من سيستم كل محل نفس شاشة «إنشاء فاتورة»: نوع الفاتورة «الكل» + «بيان إحصائي الحد الأدنى للكمية عن شهر» — <b>من غير ما يحفظ أي حاجة في السيستم</b>.
+      <div class="ord-note">بيسحب من سيستم كل محل نفس شاشة «إنشاء فاتورة»: نوع الفاتورة «الكل» + «بيان إحصائي الحد الأدنى للكمية» عن شهر أو شهرين أو 3 حسب عمود «مدة الطلب» في تاب «ربط برامج البيع» — <b>من غير ما يحفظ أي حاجة في السيستم</b>. المحل اللي قصاده «لا» في عمود «طلب الفروع» مش بيظهر هنا.
         المطلوب = الحد الأدنى − الكمية الحالية + بيان الشهر (زي السيستم). التقريب بيتطبّق على عدد الكراتين (وحدة الطلب): «لأقرب واحد صحيح» = من نص الكرتونة وطالع كرتونة وأقل من النص ما يتطلبش · «لأعلى» = أي كسر كرتونة · «لأدنى» = الكسر يتشال · ولو ما علّمتش على حاجة = من غير تقريب.
         «ملف واحد» = تاب لكل محل + تاب «الإجمالي» لكل الأصناف.</div>
       <div id="odLock" class="ord-lock hidden"></div>
@@ -1637,7 +1637,9 @@ function stagPrintCur() {
 // زرار واحد بيسحب لكل محل نفس شاشة «إنشاء فاتورة» (الكل + بيان إحصائي عن شهر) من غير حفظ.
 // السيرفر بيحفظ آخر سحب لكل محل، والتقريب بيتعمل هنا (مش بيأثر على المحفوظ).
 // كل صف من السيرفر: [id, الاسم, المطلوب, وحدة الطلب, الحالي, الحد الأدنى, بيان شهر, سعر الشراء, سعر البيع]
-let odStores = [], odLoaded = false, odBusy = false;
+let odStores = [], odLoaded = false, odBusy = false, odMonths = {};
+// مدة البيان لكل محل (عمود «مدة الطلب» في تاب ربط برامج البيع)
+const OD_MO = m => ({ 2: 'شهرين', 3: '3 شهور' })[Number(m)] || 'شهر';
 const odStatus = {};   // المحل -> {at, by, n, need}
 const odData = {};     // المحل -> {rows, at, by}
 let odRoundMode = (() => { try { return localStorage.getItem('odRound') || 'near'; } catch (e) { return 'near'; } })();
@@ -1682,6 +1684,7 @@ async function odInit() {
 async function odRefreshStatus() {
   const j = await api('ordStores');
   odStores = j.stores || [];
+  odMonths = j.months || {};
   Object.keys(odStatus).forEach(k => delete odStatus[k]);
   Object.assign(odStatus, j.status || {});
   const lk = $('odLock');
@@ -1692,7 +1695,7 @@ async function odRefreshStatus() {
 function odRenderList() {
   if (!odStores.length) { $('odList').innerHTML = '<div class="empty">مفيش محلات مربوطة</div>'; return; }
   $('odList').innerHTML = '<table class="tbl"><thead><tr><th>المحل</th><th>آخر سحب</th><th>أصناف هتتطلب</th><th>إجمالي الشراء</th><th></th><th></th><th></th></tr></thead><tbody>' +
-    odStores.map((s, i) => '<tr><td><b>' + esc(s) + '</b></td>' +
+    odStores.map((s, i) => '<tr><td><b>' + esc(s) + '</b>' + (Number(odMonths[s]) > 1 ? ' <span class="chip c-wait" title="مدة البيان الإحصائي">' + OD_MO(odMonths[s]) + '</span>' : '') + '</td>' +
       '<td id="odt' + i + '" style="font-size:13px"></td>' +
       '<td class="num" id="odc' + i + '"></td><td class="num" id="ods' + i + '"></td>' +
       '<td><button class="btn soft" onclick="odViewStore(' + i + ')">👁️ عرض</button></td>' +
@@ -1715,7 +1718,7 @@ async function odGetStore(store, fresh) {
   if (!fresh && odData[store]) return odData[store];
   const t0 = Date.now();
   const j = await api(fresh ? 'ordPull' : 'ordGet', { store });
-  odData[store] = { rows: j.rows || [], at: j.at || '', by: j.by || '' };
+  odData[store] = { rows: j.rows || [], at: j.at || '', by: j.by || '', months: Number(j.months) || 1 };
   if (j.at) odStatus[store] = { at: j.at, by: j.by || '', n: (j.rows || []).length };
   if (fresh) savTrack('ord', 1, 'طلب الفروع · ' + store, store + '|' + (j.at || t0), t0);
   const i = odStores.indexOf(store); if (i >= 0) odPaint(i);
@@ -1776,6 +1779,7 @@ function odRenderModal() {
   const L = odLines(d.rows);
   $('modal').classList.remove('hidden');
   let h = '<div class="mhead"><h3>🧾 طلب الفروع · ' + esc(odView) + '</h3>' +
+    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' +
     '<span class="chip c-wait">التقريب: ' + esc(OD_RT[odRoundMode]) + '</span>' +
     (d.at ? '<span class="chip c-ok">اتسحب: ' + esc(stagFmtAt(d.at)) + '</span>' : '') +
     '<span style="flex:1"></span>' +
@@ -1784,7 +1788,7 @@ function odRenderModal() {
     '<div class="stats">' + [['أصناف المحل', d.rows.length], ['أصناف هتتطلب', L.length], ['إجمالي الشراء', money(odSum(L)) + ' ج']]
       .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
   if (!L.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف محتاجة تتطلب</div>'; return; }
-  h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>بيان شهر</th><th>المطلوب (السيستم)</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
+  h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>البيان</th><th>المطلوب (السيستم)</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
     L.map((x, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
       '<td class="num">' + num(x.req) + '</td><td class="num">' + num(x.unit) + '</td><td class="num"><b>' + num(x.ctn) + '</b></td><td class="num"><b>' + num(x.qty) + '</b></td><td class="num">' + money(x.qty * x.pay) + '</td></tr>').join('') +
     '</tbody></table>';
@@ -1792,7 +1796,7 @@ function odRenderModal() {
 }
 
 // ---------- الإكسل (بلوجو مدقق) ----------
-const OD_COLS = ['م', 'اسم الصنف', 'الكمية الحالية', 'الحد الأدنى', 'بيان شهر', 'المطلوب (السيستم)', 'وحدة الطلب', 'عدد الكراتين', 'الكمية المطلوبة', 'سعر الشراء', 'الإجمالي'];
+const OD_COLS = ['م', 'اسم الصنف', 'الكمية الحالية', 'الحد الأدنى', 'البيان', 'المطلوب (السيستم)', 'وحدة الطلب', 'عدد الكراتين', 'الكمية المطلوبة', 'سعر الشراء', 'الإجمالي'];
 async function odHead(wb, ws, cols, title, sub, widths) {
   ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
   const buf = await logoBuf();
@@ -1818,7 +1822,7 @@ function odRowStyle(row, bold) {
 async function odFillStore(wb, store, d) {
   const ws = wb.addWorksheet(sheetName(store));
   const L = odLines(d.rows);
-  await odHead(wb, ws, OD_COLS, 'طلب الفروع — ' + store, 'بيان إحصائي عن شهر · نوع الفاتورة: الكل · التقريب: ' + OD_RT[odRoundMode] + (d.at ? ' · اتسحب: ' + stagFmtAt(d.at) : '') + ' · ' + L.length + ' صنف',
+  await odHead(wb, ws, OD_COLS, 'طلب الفروع — ' + store, 'بيان إحصائي عن ' + OD_MO(d.months) + ' · نوع الفاتورة: الكل · التقريب: ' + OD_RT[odRoundMode] + (d.at ? ' · اتسحب: ' + stagFmtAt(d.at) : '') + ' · ' + L.length + ' صنف',
     i => i === 1 ? 46 : i === 0 ? 6 : 13);
   L.forEach((x, i) => odRowStyle(ws.addRow([i + 1, x.name, x.cur, x.min, x.month, x.req, x.unit, x.ctn, x.qty, x.pay, Number((x.qty * x.pay).toFixed(2))])));
   const tot = ws.addRow(['', 'الإجمالي', '', '', '', '', '', L.reduce((a, x) => a + x.ctn, 0), '', '', Number(odSum(L).toFixed(2))]);
