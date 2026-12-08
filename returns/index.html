@@ -2003,7 +2003,9 @@ async function colLoad() {
 
 // ---------- مربع السحب (بيسحب إيه دلوقتي + كام فاضل + إلغاء) ----------
 let colCancel = false;
+let clLastP = null;
 function clProgShow(P) {
+  clLastP = P;
   const N = P.need.length, done = P.ok + P.bad, pct = N ? Math.round(done / N * 100) : 100;
   const per = P.r.from === P.r.to ? 'يوم ' + P.r.from : 'من ' + P.r.from + ' لحد ' + P.r.to + ' (' + (colDaysSel.length || 1) + ' يوم)';
   const now = colCancel ? 'بيقف… بيستنى الفرع اللي في إيده يخلص'
@@ -2020,7 +2022,7 @@ function clProgHide() { $('clProg').classList.add('hidden'); $('clProg').innerHT
 function colStop() {
   if (!colBusy || colCancel) return;
   colCancel = true;
-  const b = $('clStop'); if (b) { b.disabled = true; b.textContent = 'بيقف…'; }
+  if (clLastP) clProgShow(clLastP);
   toast('هيقف بعد الفرع اللي في إيده — اللي اتحفظ هيفضل محفوظ');
 }
 
