@@ -1469,6 +1469,7 @@ function lfDlg(n) {
     $('dlgOk').disabled = $('lfDel').disabled = true;
     try {
       const r = await api('dLineEdit', del ? { token, id: cur.invoice.id, n, del: true } : { token, id: cur.invoice.id, n, qty: q, cs: c, price: Number(p), sale: sv }, true);
+      if (pos && pos.id === cur.invoice.id) pos.stale = true; // الأصناف اتغيّرت: بيانات الرفع لازم تتجاب تاني
       cur = r; closeDlg(); renderDetail(); loadList(true); toast(del ? '🗑 الصنف اتمسح والإجمالي اتحسب تاني' : '✏️ اتعدّل - والإجمالي اتحسب تاني');
     } catch (e) { $('dlgOk').disabled = $('lfDel').disabled = false; $('lfErr').textContent = msg(e); }
   };
@@ -2563,7 +2564,7 @@ async function posLoad(id, refresh) {
   if (!box) return;
   if (!refresh && posOff[id]) return;
   // الشاشة بتترسم تاني كل شوية: نرسم من اللي عندنا من غير ما ندخل البرنامج تاني
-  if (!refresh && pos && pos.id === id) { box.classList.remove('hidden'); posRender(); return; }
+  if (!refresh && pos && pos.id === id && !pos.stale) { box.classList.remove('hidden'); posRender(); return; }
   if (!pos || pos.id !== id) {
     box.classList.remove('hidden');
     box.innerHTML = '<h3>🔗 رفع الفاتورة على البرنامج</h3><div class="empty"><span class="spin"></span> بندوّر على الأصناف في البرنامج... (أول مرة ممكن تاخد دقيقة)</div>';
@@ -2572,7 +2573,7 @@ async function posLoad(id, refresh) {
     const r = await api('dPosPrep', { token, id, refresh: !!refresh }, true);
     if (!cur || cur.invoice.id !== id) return;
     if (!r.enabled) { posOff[id] = 1; box.classList.add('hidden'); return; }
-    pos = Object.assign(pos && pos.id === id ? pos : {}, r, { id });
+    pos = Object.assign(pos && pos.id === id ? pos : {}, r, { id, stale: false });
     posRender(); renderLines();
   } catch (e) {
     // السكريبت لسه ما اتحدّثش (العملية مش معروفة): نخبي الجزء ده
@@ -2690,7 +2691,14 @@ async function posPrice(n, action) {
 async function posPush() {
   if (srBlockMsg()) return toast(srBlockMsg());
   const sup = (pos.suppliers || []).find(o => o.id === pos.state.supplierId);
-  const tot = pos.lines.reduce((s, l) => s + (Number(l.total) || 0), 0);
+  // الإجمالي من أصناف الفاتورة زي ما هي دلوقتي (بعد أي تعديل) - مش من آخر مرة اتجهّز فيها الرفع
+  const src = (cur && cur.invoice.id === pos.id && cur.lines) ? cur.lines : pos.lines;
+  const tot = Math.round(src.reduce((s, l) => s + (Number(l.total) || 0), 0) * 100) / 100;
+  const old = Math.round(pos.lines.reduce((s, l) => s + (Number(l.total) || 0), 0) * 100) / 100;
+  if (pos.stale || src.length !== pos.lines.length || Math.abs(old - tot) > 0.01) {
+    toast('الأصناف اتعدّلت - بنجهّز الرفع تاني بالأرقام الجديدة، استنى ثانية وجرّب');
+    pos.stale = true; posLoad(pos.id); return;
+  }
   if (!confirm('هتترفع فاتورة شراء آجل على البرنامج:\nالمورد: ' + (sup ? sup.name : '') + '\n' + pos.lines.length + ' صنف • الإجمالي ' + money(tot) + '\n\nموافق؟')) return;
   try { await posRun('dPosPush', { supplierId: pos.state.supplierId }); toast('الفاتورة اترفعت على البرنامج ✅'); openInv(pos.id, true); } catch (e) {}
 }
