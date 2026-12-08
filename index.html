@@ -662,6 +662,14 @@
   .pricebox input.pin.short { width: 120px; }
   .rejbox { background: #FDECEC; border: 2px solid #F5B5B7; color: #8E1519; border-radius: 14px; padding: 12px 14px; margin: 10px 0; line-height: 1.8; }
   .rejbox b { color: #C62828; }
+  .rejbox .reopen { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #F5B5B7; color: var(--ink, #222); }
+  .rejbox .reopen textarea { width: 100%; min-height: 48px; margin: 4px 0 8px; font: inherit; padding: 8px; border-radius: 10px; border: 1.5px solid var(--line); }
+  .rejbox .reopen button { width: 100%; padding: 12px; font-size: 16px; }
+  .rejbox .reopen small { display: block; margin-top: 6px; color: var(--muted); font-weight: 400; }
+  .rejbox .reopen-reply { margin-top: 8px; background: #E3F0FF; color: #0D47A1; border-radius: 10px; padding: 6px 10px; font-weight: 700; }
+  .discbox { background: #FFF8E1; border: 1.5px solid #F3C969; color: #6D4C00; border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-weight: 700; line-height: 1.9; }
+  .discbox.ok { background: #E8F7EC; border-color: #9ED8AE; color: #1B5E20; }
+  .discbox .btn.sm, .btn.sm { padding: 4px 12px; font-size: 14px; margin-inline-start: 6px; }
   .revbox { border-radius: 14px; padding: 12px 14px; margin: 10px 0; line-height: 1.8; font-weight: 600; }
   .revbox.ok { background: #E2F5E6; border: 2px solid #A7DDB4; color: #14532D; }
   .revbox.wait { background: #FFF8E1; border: 2px solid #F5D98B; color: #7A4D00; }
@@ -1329,13 +1337,27 @@ const SR_PCT = 25; // سعر الشراء زاد 25% أو أكتر عن آخر �
 function srOpen(v) { return !!(v && v.status === ST_REJ && v.shopRev && v.shopRev.open); }
 // الفرع رد (عدّلها وبعتها تاني، أو قال دخّلها زي ما هي): يبقى مسموح تدخّلها
 function srAnswered(v) { return !!(v && v.shopRev && !v.shopRev.open && v.shopRev.reply); }
+// الفرع كتب في شات الفاتورة بعد ما اترفضت (InvReopen.gs) ← «ردّ الفرع - بانتظار الدعم»
+function brReplied(v) { return !!(v && v.status === ST_REJ && v.brReplyAt && !srOpen(v) && (!v.rejectedAt || new Date(v.brReplyAt) >= new Date(v.rejectedAt))); }
+// خصم الفاتورة % المتسجل (InvReopen.gs)
+function discOf(v) { return v && Number(v.discountPct) > 0 ? Number(v.discountPct) : 0; }
+// فرق الإجمالي (مجموع الأصناف - المكتوب في الورقة) = نسبة خصم مظبوطة؟ (2.5% ، 5% ، 8% ...) - بيرجع النسبة أو 0
+function discGuess(v) {
+  if (!v || v.typedTotal === null || v.typedTotal === undefined || v.typedTotal === '') return 0;
+  const tot = Number(v.total) || 0, diff = tot - Number(v.typedTotal);
+  if (!(tot > 0) || !(diff > 0.5)) return 0;
+  for (let k = 1; k <= 60; k++) { const p = k / 2; if (Math.abs(tot * p / 100 - diff) <= 0.1) return p; }
+  return 0;
+}
+// سعر الشراء الصافي بعد خصم الفاتورة
+function netBuy(price) { const d = cur ? discOf(cur.invoice) : 0, b = Number(price) || 0; return d ? Math.round(b * (1 - d / 100) * 100) / 100 : b; }
 // عدد الأصناف في كارت الفاتورة: شارة واضحة (أزرق = جديدة • برتقاني = راجعة / اتبعتت تاني • رمادي = الباقي)
 function cntTxt(n) { n = Number(n) || 0; return n === 1 ? 'صنف واحد' : n === 2 ? 'صنفين' : n >= 3 && n <= 10 ? n + ' أصناف' : n + ' صنف'; }
 function cntBadge(v) {
   const c = v.rejectCount || v.status === ST_REJ || (v.status === ST_WORK && v.qaRejects) ? ' cn-back' : v.status === 'جديدة' ? ' cn-new' : '';
   return '<span class="cnt' + c + '">📦 ' + cntTxt(v.count) + '</span>';
 }
-function vbadge(v) { return srOpen(v) ? '<span class="badge b-sr">👀 مستنية الفرع يراجع الأسعار</span>' : badge(v.status); }
+function vbadge(v) { return srOpen(v) ? '<span class="badge b-sr">👀 مستنية الفرع يراجع الأسعار</span>' : brReplied(v) ? '<span class="badge b-sr">💬 ردّ الفرع – بانتظار الدعم</span>' : badge(v.status); }
 // سعر الصنف في البرنامج (من «رفع الفاتورة على البرنامج») - null لو لسه ما اتجابش أو الصنف مش موجود
 // مقارنة الأسماء من غير مسافات وهمزات
 function nmNorm(x) { return String(x || '').replace(/[ىی]/g, 'ي').replace(/ة/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\s*×x]+/gi, '').trim().toLowerCase(); }
@@ -1346,10 +1368,10 @@ function srFlags(L) {
   const out = {}, pl = {};
   if (pos && cur && pos.id === cur.invoice.id && pos.lines) pos.lines.forEach(x => { pl[x.n] = x; });
   (L || []).forEach(l => {
-    const why = [], buy = Number(l.piecePrice) || 0;
-    if (l.oldPrice > 0 && buy >= l.oldPrice * (1 + SR_PCT / 100)) {
-      const pc = Math.round((buy / l.oldPrice - 1) * 100);
-      why.push({ s: 'الشراء زاد ' + pc + '%', l: 'سعر الشراء زاد ' + pc + '% عن آخر مرة (كان ' + money(l.oldPrice) + ' وبقى ' + money(buy) + ')' });
+    const why = [], buy0 = Number(l.piecePrice) || 0, buy = netBuy(buy0), dTxt = buy !== buy0 ? ' بعد خصم ' + discOf(cur.invoice) + '%' : '';
+    if (l.oldPrice > 0 && buy0 >= l.oldPrice * (1 + SR_PCT / 100)) {
+      const pc = Math.round((buy0 / l.oldPrice - 1) * 100);
+      why.push({ s: 'الشراء زاد ' + pc + '%', l: 'سعر الشراء زاد ' + pc + '% عن آخر مرة (كان ' + money(l.oldPrice) + ' وبقى ' + money(buy0) + ')' });
     }
     const p = pl[l.n] || {};
     // بنقارن بالسعر الجديد لو الفرع غيّره، وإلا بسعر الصنف في البرنامج نفسه، وإلا باللي الفرع بعته
@@ -1357,8 +1379,8 @@ function srFlags(L) {
     const sale = src === 'new' ? Number(l.newSale) : src === 'pos' ? posSaleOf(p) : src === 'old' ? Number(l.oldSale) : null;
     if (sale !== null && sale > 0 && buy > 0 && sale < buy) {
       why.push(src === 'pos'
-        ? { s: 'بيع البرنامج (' + money(sale) + ') أقل من الشراء', l: 'سعر البيع المتسجل في البرنامج (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + ')' + (Number(l.oldSale) > 0 && Number(l.oldSale) !== sale ? ' - الفرع كاتب ' + money(l.oldSale) + ' بس البرنامج فيه ' + money(sale) : '') + (p.byName && nmNorm(p.posName) !== nmNorm(l.name) ? ' - ⚠️ الصنف ده اتلقى في البرنامج بالاسم: «' + (p.posName || '') + '» اتأكد إنه نفس الصنف' : '') }
-        : { s: 'البيع أقل من الشراء', l: 'سعر البيع (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + ')' });
+        ? { s: 'بيع البرنامج (' + money(sale) + ') أقل من الشراء', l: 'سعر البيع المتسجل في البرنامج (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + dTxt + ')' + (Number(l.oldSale) > 0 && Number(l.oldSale) !== sale ? ' - الفرع كاتب ' + money(l.oldSale) + ' بس البرنامج فيه ' + money(sale) : '') + (p.byName && nmNorm(p.posName) !== nmNorm(l.name) ? ' - ⚠️ الصنف ده اتلقى في البرنامج بالاسم: «' + (p.posName || '') + '» اتأكد إنه نفس الصنف' : '') }
+        : { s: 'البيع أقل من الشراء', l: 'سعر البيع (' + money(sale) + ') أقل من سعر الشراء (' + money(buy) + dTxt + ')' });
     }
     if (why.length) out[l.n] = why;
   });
@@ -1905,6 +1927,7 @@ const CARD_TABS = [
   { k: 'tasks', c: 's14', t: '📋 التاسكات وطلبات الجرد', f: v => srOpen(v) },
   { k: 'late', c: 's4', t: '⚠️ متأخرة', f: v => (pending(v) && mins(t0(v), now()) > SLA_MIN) || qaLate(v) },
   { k: 'urge', c: 's7', t: '🔥 الفرع مستعجلها', f: v => pending(v) && v.urgeCount, hideEmpty: true },
+  { k: 'brreply', c: 's10', t: '💬 الفرع ردّ على المرفوضة', f: v => brReplied(v), hideEmpty: true },
   { k: ST_REJ, c: 's6', t: '↩️ مرفوضة عند الفرع', f: v => v.status === ST_REJ },
   { k: 'review', c: 's5', t: '👀 مستنية مراجعة الفرع', f: v => v.status === ST_DONE && !v.reviewedBy && new Date(v.doneAt) >= new Date(now() - 3 * 86400000) },
   { k: 'chat', c: 's10', t: '💬 رسايل مستنية رد', f: v => chatUnread(v.store, v.id) > 0, hideEmpty: true },
@@ -1979,6 +2002,7 @@ function renderList() {
     (v.rejectCount && v.status !== ST_REJ ? (v.shopRev && v.shopRev.reply === 'asis' ? ' • ✅ الفرع أكّد الأسعار' : ' • ↩️ اتبعتت تاني') : '') +
     (v.status === ST_QA ? ' • 🔍 دخّلها ' + esc(v.doneBy) + ' من ' + durTxt(mins(v.doneAt, now())) + (qaLate(v) ? ' ⚠️' : '') : '') +
     (v.status === ST_WORK && v.qaRejects ? ' • <b style="color:#C62828">↩️ رجعت من الجودة</b>' : '') + '</div>' +
+    (brReplied(v) ? '<div class="meta" style="color:#1565C0;font-weight:700">💬 الفرع ردّ على الرفض - افتحها وقرّر</div>' : '') +
     (srOpen(v) ? '<div class="meta" style="color:#8A5300">⏸ التايمر واقف - الفرع بيراجع أسعار ' + ((v.shopRev.items || []).length || '') + ' صنف</div>'
       : v.status === ST_REJ ? '<div class="meta" style="color:#C62828">❌ ' + esc(v.rejectReason) + '</div>' : '') +
     (v.status === ST_DONE ? '<div class="meta">' + revTag(v) + '</div>' : '') + '</div>'
@@ -2292,6 +2316,7 @@ function renderDetail() {
     (v.seq ? i('رقم مدقق', v.seq) : '') + i('المحل', v.store) + i('الموظف', v.user) + i('وقت الرفع', dt(v.createdAt)) +
     i('رقم فاتورة المورد', v.number || '-') + i('عدد الأصناف', v.count) + i('الإجمالي', money(v.total) + ' ج.م') +
     (v.typedTotal !== null && v.typedTotal !== undefined ? i('الإجمالي المكتوب في الورقة', money(v.typedTotal) + ' ج.م') : '') +
+    (discOf(v) ? i('🏷 خصم الفاتورة', discOf(v) + '% = ' + money(Math.round((Number(v.total) || 0) * discOf(v)) / 100) + ' ج.م') : '') +
     (v.priceChanges ? i('تعديلات سعر البيع', v.priceChanges + ' صنف' + (v.pricesBy ? ' • عدّلها ' + v.pricesBy : '')) : '') +
     (v.notes ? i('ملاحظات', v.notes) : '') +
     (v.receivedBy ? i('استلمها', v.receivedBy + ' - ' + dt(v.receivedAt)) : '') +
@@ -2299,7 +2324,7 @@ function renderDetail() {
     (v.qaBy ? i('🔍 راجعتها الجودة', v.qaBy + ' - ' + dt(v.qaAt)) : '') +
     '</div>';
   h += qaPanel(v);
-  if (v.totalNote) h += '<div class="warnbox">⚠️ ' + esc(v.totalNote) + '</div>';
+  h += discHtml(v);
   if (v.urgeCount) {
     h += '<div class="urgebox"><b>🔥 الفرع استعجل الفاتورة دي ' + v.urgeCount + (v.urgeCount === 1 ? ' مرة' : ' مرات') + '</b><ul>' +
       (v.urgeLog || '').split('\n').filter(Boolean).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
@@ -2307,7 +2332,17 @@ function renderDetail() {
   h += '<div class="pricebox">' + (v.priceUps ? '<span class="up">📈 ' + v.priceUps + ' صنف سعره زاد</span>' : '') +
     (v.priceDowns ? '<span class="down">📉 ' + v.priceDowns + ' صنف سعره نقص</span>' : '') +
     '<button class="btn soft" onclick="reportPdf()">📄 تقرير الزيادة والنقص (PDF)</button></div>';
-  if (srOpen(v) || srAnswered(v)) {
+  if (v.status === ST_REJ && !isQA()) {
+    // مرفوضة (أو مستنية الفرع يراجع أسعارها): السبب + «إعادة فتح للمراجعة» علشان الفاتورة ما تتقفلش على الدعم
+    h += '<div class="rejbox">' + (srOpen(v) ? '<b>⏸ الفاتورة عند الفرع بيراجع أسعارها</b>'
+        : '<b>❌ الفاتورة مرفوضة ورجعت للفرع</b><br>السبب: <b>' + esc(v.rejectReason) + '</b><br>رجّعها ' + esc(v.rejectedBy) + ' - ' + dt(v.rejectedAt)) +
+      (brReplied(v) ? '<div class="reopen-reply">💬 الفرع ردّ في الشات' + (v.brReplyBy ? ' (' + esc(v.brReplyBy) + ')' : '') + ' - ' + dt(v.brReplyAt) + ' • اقرا رده تحت</div>'
+        : srOpen(v) ? '' : '<br>مستنية الفرع يعدّلها ويبعتها تاني') +
+      '<div class="reopen"><textarea id="reopenNote" placeholder="ملاحظة للفرع (اختياري)"></textarea>' +
+      '<div class="err" id="reopenErr"></div>' +
+      '<button class="btn green" id="reopenBtn" onclick="invReopen()">↩️ إعادة فتح للمراجعة - هستلمها أنا</button>' +
+      '<small>لو الفرع ردّ إن الفاتورة صح ومش محتاج يعدّل حاجة، أو اترفضت بالغلط: الفاتورة هترجع «يتم الادخال» باسمك، والفرع هيوصله إشعار إنه مش محتاج يعدّلها.</small></div></div>';
+  } else if (srOpen(v) || srAnswered(v)) {
     // مراجعة الأسعار عند الفرع: صندوقها بيترسم في renderLines (srBox)
   } else if (v.status === ST_REJ) {
     h += '<div class="rejbox"><b>❌ الفاتورة مرفوضة ورجعت للفرع</b><br>السبب: <b>' + esc(v.rejectReason) + '</b><br>' +
@@ -2333,6 +2368,7 @@ function renderDetail() {
     (v.status === ST_NEW ? '<button class="btn" id="recBtn" onclick="receive()">✋ استلام الفاتورة</button>' : '') + '</div>';
   if (canWork) {
     h += '<div class="box hidden" id="posBox"></div>';
+    if (discOf(v)) h += '<div class="warnbox discpos">🏷 الفاتورة عليها خصم ' + discOf(v) + '% (' + money(Math.round((Number(v.total) || 0) * discOf(v)) / 100) + ' ج.م) - اكتب الخصم ده في الفاتورة على البرنامج (الرفع التلقائي بيرفعها من غير خصم)</div>';
     h += '<div class="box"><h3>✅ تم الإدخال على السيستم</h3>' +
       '<div class="drop" id="drop" onclick="$(\'fileIn\').click()">📸 ارفع سكرين أو أكتر من السيستم<br><small>دوس هنا، أو اسحب الصور، أو الصق (Ctrl+V)</small></div>' +
       '<input type="file" id="fileIn" accept="image/*" multiple class="hidden" onchange="addFiles(this.files);this.value=\'\'">' +
@@ -2368,7 +2404,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '07/12 - 2';
+const DASH_BUILD = '08/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -2512,7 +2548,7 @@ function posSaleHtml(l) {
   if (!p) return '';
   const shown = l.newSale !== null ? Number(l.newSale) : l.oldSale !== null ? Number(l.oldSale) : null;
   let h = '';
-  if (ps !== null && (shown === null || Math.abs(ps - shown) >= 0.01)) h += '<div class="possale' + (ps < (Number(l.piecePrice) || 0) ? ' bad' : '') + '">في البرنامج ' + money(ps) + '</div>';
+  if (ps !== null && (shown === null || Math.abs(ps - shown) >= 0.01)) h += '<div class="possale' + (ps < netBuy(l.piecePrice) ? ' bad' : '') + '">في البرنامج ' + money(ps) + '</div>';
   if (p.found && p.byName) h += nmNorm(p.posName) === nmNorm(l.name)
     ? '<div class="possale code" title="الصنف اتلقى بنفس الاسم بالظبط - بس الباركود اللي في الفاتورة مش متسجل عليه في البرنامج">الباركود مش متسجل في البرنامج</div>'
     : '<div class="possale name" title="الباركود ما اتلقاش في البرنامج فاتدوّر عليه بالاسم - اتأكد إنه نفس الصنف">⚠️ اتلقى بالاسم: ' + esc(p.posName || '') + '</div>';
@@ -2769,6 +2805,43 @@ async function receive() {
   catch (e) { toast(msg(e)); b.disabled = false; }
 }
 
+// ---------- إعادة فتح فاتورة مرفوضة (InvReopen.gs) ----------
+async function invReopen() {
+  const v = cur.invoice, b = $('reopenBtn'), err = $('reopenErr'), note = ($('reopenNote') || {}).value ? $('reopenNote').value.trim() : '';
+  if (!confirm('ترجّع فاتورة ' + v.supplier + ' (فرع ' + v.store + ') لشغل الدعم وتستلمها إنت؟\nالفرع هيوصله إن مش محتاج يعدّلها.')) return;
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try {
+    cur = await api('dInvReopen', { token, id: v.id, note }, true);
+    toast('الفاتورة رجعت للدعم ✅ - بقت معاك'); renderDetail(); loadList(true);
+  } catch (e) {
+    err.textContent = /غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e);
+    b.disabled = false; b.textContent = '↩️ إعادة فتح للمراجعة - هستلمها أنا';
+  }
+}
+// ---------- فرق الإجمالي + خصم الفاتورة ----------
+function discHtml(v) {
+  const d = discOf(v), g = discGuess(v);
+  const diff = v.typedTotal === null || v.typedTotal === undefined ? 0 : Math.round(((Number(v.total) || 0) - Number(v.typedTotal)) * 100) / 100;
+  const canEdit = !isQA() && v.status !== ST_DONE && v.status !== ST_QA;
+  if (d && Math.abs(Math.round((Number(v.total) || 0) * d) / 100 - diff) <= 0.1) {
+    return '<div class="discbox ok">✅ فرق الإجمالي (' + money(diff) + ') = خصم ' + d + '% متسجل على الفاتورة' +
+      (canEdit ? ' <button class="btn soft sm" onclick="invDisc(0)">شيل الخصم</button>' : '') + '</div>';
+  }
+  let h = v.totalNote ? '<div class="warnbox">⚠️ ' + esc(v.totalNote) + '</div>' : '';
+  if (d) h += '<div class="discbox">🏷 متسجل خصم ' + d + '% على الفاتورة' + (canEdit ? ' <button class="btn soft sm" onclick="invDisc(0)">شيل الخصم</button>' : '') + '</div>';
+  else if (g && canEdit) h += '<div class="discbox">💡 الفرق ده غالبًا <b>خصم ' + g + '%</b> على الفاتورة (' + money(Math.round((Number(v.total) || 0) * g) / 100) + ' ج.م) - بُص على آخر الورقة واتأكد' +
+    ' <button class="btn sm" onclick="invDisc(' + g + ')">🏷 سجّله خصم ' + g + '%</button></div>';
+  else if (g) h += '<div class="discbox">💡 الفرق ده غالبًا خصم ' + g + '% على الفاتورة</div>';
+  return h;
+}
+async function invDisc(p) {
+  const v = cur.invoice;
+  if (!confirm(p ? 'تسجّل خصم ' + p + '% على فاتورة ' + v.supplier + '؟\nتحذير «البيع أقل من الشراء» هيتحسب على سعر الشراء بعد الخصم.' : 'تشيل خصم الفاتورة؟')) return;
+  try {
+    cur = await api('dInvDiscount', { token, id: v.id, pct: p }, true);
+    toast(p ? 'اتسجّل خصم ' + p + '% ✅' : 'اتشال الخصم'); renderDetail(); loadList(true);
+  } catch (e) { toast(/غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e)); }
+}
 async function reject() {
   const reason = $('rejReason').value.trim(), err = $('rejErr'), b = $('rejBtn');
   err.textContent = '';
@@ -3881,6 +3954,7 @@ function tourSteps() {
     { el: '#detailPane', k: q ? 'الشات مع الفرع 💬|qa' : '', t: 'الشات مع الفرع 💬', b: q
         ? 'رسايلك هنا داخلية دايمًا للدعم بس 🔒.'
         : 'تحت كل فاتورة فيه شات مع الفرع: ردود سريعة جاهزة، وتقدر تبعت صورة 📷 (أو تلزق صورة)، وعلامة ✓✓ لما الفرع يشوف.\n"ملاحظة داخلية" 🔒 = للدعم بس.' },
+    ...(q ? [] : [{ el: '#detailPane', k: 'الفاتورة المرفوضة ↩️', t: 'الفاتورة المرفوضة ↩️', b: 'لو رجّعت فاتورة للفرع والفرع ردّ في الشات إنها صح، هتلاقيها مكتوب عليها «💬 ردّ الفرع – بانتظار الدعم» ويوصلك إشعار.\nافتحها ودوس «↩️ إعادة فتح للمراجعة» - بترجع معاك «يتم الادخال» من غير ما الفرع يبعتها تاني.\nولو الإجمالي المكتوب في الورقة أقل من مجموع الأصناف بنسبة مظبوطة (زي 8%)، هيطلعلك «سجّله خصم» - وتحذير «البيع أقل من الشراء» بيتحسب بعد الخصم.' }]),
     { el: '#navStores', t: 'المحلات 🏪', b: 'لوحة زي تريلو: عمود لكل محل وكل فاتورة كارت بالأحداث بتاعتها بالترتيب. ومنها تفتح شات الفرع العام.' },
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
     { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
