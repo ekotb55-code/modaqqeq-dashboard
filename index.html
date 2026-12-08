@@ -367,6 +367,18 @@
   .cmpend > div > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cmpend > div > button { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); border: 0; background: none; cursor: pointer; color: #B3261E; font-size: 14px; }
   .cmin { display: flex; gap: 6px; align-items: flex-end; margin-top: 8px; }
+  /* 💬 التعليقات ظاهرة جوه نافذة التفاصيل (من غير ما تفتحها) */
+  .cmsec { margin-top: 14px; background: #FBF9FF; border: 1px solid #E4DBF7; border-radius: 14px; padding: 10px 14px 12px; }
+  .cmsh { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 2px; }
+  .cmsh b { color: #4527A0; font-size: 15px; }
+  .cmsh small { color: var(--muted); font-size: 12px; font-weight: 600; }
+  .cmsec .cmlist { max-height: none; overflow: visible; padding: 0; }
+  .cmsec .cmlist > .cmc { background: #fff; border: 1px solid #EEE8FA; border-radius: 12px; padding: 8px 12px 4px; margin-top: 8px; }
+  .cmsec .cmlist > .cmc + .cmc { border-top: 1px solid #EEE8FA; }
+  .cmnone { color: var(--muted); font-size: 13px; padding: 6px 0 2px; }
+  .cmall { border: 0; background: none; color: #4527A0; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer; padding: 8px 0 0; }
+  #cmSlot .cmsec { transition: box-shadow .3s; }
+  #cmSlot.cmflash .cmsec { box-shadow: 0 0 0 3px #B39DDB; }
   .cmin textarea { flex: 1; min-height: 44px; max-height: 140px; resize: vertical; font: inherit; font-size: 14px; padding: 8px 10px; border: 1.5px solid #D6DEEA; border-radius: 12px; outline: none; }
   .cmin textarea:focus { border-color: #1460A8; }
   #cmLight { position: fixed; inset: 0; z-index: 3000; background: rgba(10,20,40,.85); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
@@ -2357,6 +2369,7 @@ function renderDetail() {
         (v.reviewNotes ? '<span class="note">📝 ملاحظة الفرع: ' + esc(v.reviewNotes) + '</span>' : '') + '</div>'
       : '<div class="revbox wait">👀 الفرع لسه ما راجعش صورة الإثبات - بيوصله تذكير كل 10 دقايق لحد ما يراجع</div>';
   }
+  h += cmSlot('inv', v.id);
   h += '<div class="chatwrap" id="chatBox"></div>';
   h += '<div class="compare"><div class="viewer"><div class="vstage" id="vstage"><img id="vimg" alt=""></div>' +
     '<div class="vtools"><button onclick="zoom(1.25)">＋</button><button onclick="zoom(.8)">－</button><button onclick="rot()">⟳</button><button onclick="fit()">ملء</button><button onclick="full()">⛶</button><span class="pg" id="pg"></span></div>' +
@@ -2394,7 +2407,9 @@ function renderDetail() {
     h += '<div class="box" id="merged"><h3>📤 للمشاركة مع الفرع</h3><div class="empty"><span class="spin"></span> بيجهز الصورة المدمجة...</div></div>';
   }
   h += '</div></div>';
+  cmKeep();
   $('detailPane').innerHTML = h;
+  cmMount();
   renderLines();
   openChat(v.store, v.id, 'chatBox', 'فاتورة ' + v.supplier);
   initViewer();
@@ -3959,6 +3974,7 @@ function tourSteps() {
     { el: '#stats .flow', t: 'مراحل الفاتورة 🎯', b: 'أول 4 كروت = الشغل الجديد متقسم: 🧾 مشتريات، 🚚 تحميل وتفريغ، 🛒 بيع منصات، 📋 تاسكات - كل واحد بعدده.\nوبعدهم: يتم الإدخال، الجودة، تم الإدخال.\nدوس على أي كارت علشان يعرضلك شغله بس.' },
     { el: '#stats .extras', t: 'فلاتر إضافية', b: 'المستعجلة 🔥، المتأخرة، ملاحظات الفروع، والرسايل الجديدة - كلها بدوسة.' },
     { el: '#listPane', t: 'النافذة الجديدة 🪟', b: 'دوس على أي فاتورة أو تاسك أو تذكرة أو تحميل: هتتفتح في نافذة كبيرة في نص الشاشة وتشتغل فيها على طول.\nفوق على الشمال: ➖ تصغّرها لشريط تحت (تدوس عليه ترجع زي ما سبتها)، ⬜ تكبّرها على الشاشة كلها، و ✕ تقفلها.\nاسحبها من الشريط اللي فوق عشان تحرّكها، ومن أطرافها عشان تكبّرها أو تصغّرها.\nينفع تصغّر كذا حاجة مع بعض.' },
+    { el: '#listPane', t: 'التعليقات ظاهرة 💬', b: 'أي تاسك أو فاتورة عليها تعليقات، هتلاقي التعليقات ظاهرة على طول جوه النافذة تحت الزراير - مش محتاج تفتحها.\nالأحدث فوق، وآخر 5 بس، ولو أكتر دوس «عرض الكل».\nتحتها خانة تكتب فيها وتبعت على طول، وتقدر ترد ↩️ أو ترفق صورة 📎.\nزرار «💬 تعليقات» اللي فوق بقى بينزلك عليها.\nالتعليقات للدعم والمدير بس - الفرع مش بيشوفها 🔒.' },
     { el: '#listPane', t: 'قايمة الفواتير 🧾', b: 'الأقدم فوق. العداد بيبقى أصفر بعد ' + WARN_MIN + ' دقيقة وأحمر بعد ' + SLA_MIN + ' دقيقة (برة مواعيد الشغل بيقف).\nابحث بالمورد أو الرقم أو اختار محل.' },
     { el: '#detailPane', k: q ? 'تفاصيل الفاتورة 📄|qa' : '', t: 'تفاصيل الفاتورة 📄', b: q
         ? 'هنا بتشوف صور الفاتورة وصورة السيستم وبيانات الدعم، والصورة المدمجة 🖼 (صورة الفرع جنب السيستم) تحت.\nراجع بنود الجودة ✓/✗ وبعدين "اعتماد" أو "ترجيع للدعم" مع ملاحظة (الملاحظة داخلية - الفرع ما يشوفهاش).\nقدامك ' + QA_SLA_MIN + ' دقيقة لكل فاتورة.'
@@ -4009,6 +4025,7 @@ const TOUR_SAY = {
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
   'النافذة الجديدة 🪟': 'النّافْذَة الجِديدَة. دُوس عَلى أَيّ فاتورَة، أَوْ تاسْك، أَوْ تَذْكَرَة، أَوْ تَحْميل: هَتِتْفِتِح في نافْذَة كِبيرَة في نُصّ الشّاشَة، وتِشْتَغَل فيها عَلى طول. فُوق عَلى الشِّمال: عَلامِة الشَّرْطَة بِتْصَغَّرْها لِشَريط تَحْت، تِدوس عَلِيه تِرْجَع زَيّ ما سِبْتَها. وعَلامِة الإِكْس بِتِقْفِلْها. ويِنْفَع تْصَغَّر كَذا حاجَة مَعَ بَعْض.',
+  'التعليقات ظاهرة 💬': 'التَّعْليقات ظاهْرَة. أَيّ تاسْك أَوْ فاتورَة عَلِيها تَعْليقات، هَتْلاقي التَّعْليقات ظاهْرَة عَلى طول جُوَّه النّافْذَة تَحْت الزَّراير، مِش مِحْتاج تِفْتَحْها. الأَحْدَث فُوق، وآخِر خَمْسَة بَسّ، ولَوْ أَكْتَر دُوس عَرْض الكُلّ. وتَحْتَها خانَة تِكْتِب فيها وتِبْعَت عَلى طول، وتِقْدَر تْرُدّ، أَوْ تِرْفِق صورَة. والتَّعْليقات لِلدَّعْم والمُدير بَسّ، الفَرْع مِش بِيْشوفْها.',
   'فلاتر إضافية': 'فَلاتِر إِضافِيَّة. المِسْتَعْجِلَة، والمِتْأَخَّرَة، ومُلاحْظات الفُروع، والرَّسايِل الجِديدَة. كُلُّها بِدوسَة.',
   'قايمة الفواتير 🧾': 'قايْمِة الفَواتير. الأَقْدَم فُوق. العَدّاد بِيِبْقى أَصْفَر لَوْ الفاتورَة اتْأَخَّرِت، وأَحْمَر لَوْ اتْأَخَّرِت أَكْتَر، وبَرَّه مَواعيد الشُّغْل بِيُقَف. ابْحَث بِالمُوَرِّد، أَوْ الرَّقَم، أَوْ اخْتار مَحَلّ.',
   'تفاصيل الفاتورة 📄': 'تَفاصيل الفاتورَة. دُوس عَلى فاتورَة، هَتْشوف صُوَرْها وأَصْنافْها. دُوس اسْتِلام، وبَعْدين دَخَّلْها السِّيسْتِم، واكْتِب رَقَم السِّيسْتِم والرَّصيد، وارْفَع صورِة الإِثْبات، وبَعْدين دُوس تَمّ الإِدْخال. ولَوْ فيها مُشْكِلَة، ارْفُضْها مَعَ السَّبَب.',
@@ -4253,19 +4270,81 @@ function cmTitleOf(kind, id) {
   const v = (all || []).find(x => String(x.id) === String(id)) || (cur && cur.invoice.id === id ? cur.invoice : null);
   return v ? '🧾 فاتورة ' + (v.supplier || '') + ' - فرع ' + v.store : '🧾 فاتورة';
 }
-function cmOpen(kind, id) {
-  cmCur = { kind, id: String(id), key: kind + ':' + id, title: cmTitleOf(kind, id), list: null, me: '', role: '', reply: '', edit: '', files: [] };
-  dlg('<div class="cmdlg"><h3>💬 التعليقات<small>' + esc(cmCur.title) + ' • للدعم والمدير بس</small></h3>' +
-    '<div id="cmList" class="cmlist"><div class="empty"><span class="spin"></span></div></div>' +
+function cmNewCur(kind, id, inline) {
+  return { kind, id: String(id), key: kind + ':' + id, title: cmTitleOf(kind, id), list: null, me: '', role: '', reply: '', edit: '', files: [], inline: !!inline, all: false };
+}
+// جسم التعليقات (القايمة + خانة الكتابة) - نفسه في النافذة وجوه التفاصيل
+function cmBody() {
+  return '<div id="cmList" class="cmlist"><div class="empty"><span class="spin"></span></div></div>' +
     '<div id="cmMode" class="cmreply hidden"></div><div id="cmPend" class="cmpend"></div>' +
     '<div class="cmin"><button class="btn soft" title="ارفق صورة أو ملف (أو الزق صورة في خانة الكتابة)" onclick="$(\'cmFileIn\').click()">📎</button>' +
     '<textarea id="cmText" placeholder="اكتب تعليق... (تقدر تلزق صورة)" onpaste="cmPaste(event)" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey&&innerWidth>760){event.preventDefault();cmSend()}"></textarea>' +
     '<button class="btn" id="cmSendBtn" onclick="cmSend()">إرسال</button></div>' +
-    '<input type="file" id="cmFileIn" multiple style="display:none" onchange="cmPick(this.files);this.value=\'\'"><div class="err" id="cmErr"></div></div>');
-  cmLoad();
+    '<input type="file" id="cmFileIn" multiple style="display:none" onchange="cmPick(this.files);this.value=\'\'"><div class="err" id="cmErr"></div>';
+}
+let cmPolling = false;
+function cmPoll() {
+  if (cmPolling) return;
+  cmPolling = true;
   clearInterval(cmTimer);
-  cmTimer = setInterval(() => { if ($('cmList') && cmCur) { if (!document.hidden) cmLoad(true); } else clearInterval(cmTimer); }, 15000);
+  cmTimer = setInterval(() => { if ($('cmList') && cmCur) { if (!document.hidden) cmLoad(true); } else { clearInterval(cmTimer); cmPolling = false; } }, 15000);
+}
+function cmOpen(kind, id) {
+  const key = kind + ':' + id, slot = $('cmSlot');
+  // التعليقات ظاهرة أصلاً في النافذة المفتوحة: ننزل عليها
+  if (slot && slot.dataset.k === key) return cmGo();
+  closeDlg();
+  if (cmInl && cmInl.el.isConnected) cmInl.el.remove();
+  cmInl = null;
+  cmCur = cmNewCur(kind, id);
+  dlg('<div class="cmdlg"><h3>💬 التعليقات<small>' + esc(cmCur.title) + ' • للدعم والمدير بس</small></h3>' + cmBody() + '</div>');
+  cmMount();
+  cmLoad();
+  cmPoll();
   setTimeout(() => { if ($('cmText') && !noHover()) $('cmText').focus(); }, 50);
+}
+// ---------- 💬 التعليقات جوه نافذة التفاصيل (التاسك والفاتورة): ظاهرة للكل من غير ما تتفتح ----------
+let cmInl = null; // {key, el, f} - العنصر بيفضل هو هو مع كل تحديث للنافذة علشان الكلام اللي بتكتبه ما يضيعش
+function cmSlot(kind, id) { return '<div id="cmSlot" data-k="' + esc(kind + ':' + id) + '"></div>'; }
+function cmKeep() {
+  if (!cmInl) return;
+  const ta = cmInl.el.querySelector('#cmText');
+  cmInl.f = ta && document.activeElement === ta ? [ta.selectionStart, ta.selectionEnd] : null;
+}
+function cmMount() {
+  const slot = $('cmSlot');
+  if (!slot) return;
+  const k = slot.dataset.k, i = k.indexOf(':'), kind = k.slice(0, i), id = k.slice(i + 1);
+  const d = $('dlg');
+  if (d && d.querySelector('.cmdlg')) {
+    slot.innerHTML = '<div class="cmsec"><div class="cmsh"><b>💬 تعليقات الدعم</b></div><div class="cmnone">التعليقات مفتوحة في نافذة تانية - اقفلها وهتظهر هنا</div></div>';
+    return;
+  }
+  if (cmInl && cmInl.key === k && cmCur && cmCur.key === k && cmCur.inline) {
+    if (cmInl.el.parentNode !== slot) { slot.innerHTML = ''; slot.appendChild(cmInl.el); }
+    const ta = $('cmText');
+    if (cmInl.f && ta) { try { ta.focus({ preventScroll: true }); ta.setSelectionRange(cmInl.f[0], cmInl.f[1]); } catch (e) {} }
+    cmInl.f = null;
+    if (!cmPolling) { cmLoad(true); cmPoll(); }
+    return;
+  }
+  const el = document.createElement('div');
+  el.className = 'cmsec';
+  el.innerHTML = '<div class="cmsh"><b>💬 التعليقات <span id="cmCnt"></span></b><small>🔒 للدعم والمدير بس - الفرع مش بيشوفها</small></div>' + cmBody();
+  slot.innerHTML = '';
+  slot.appendChild(el);
+  cmInl = { key: k, el, f: null };
+  cmCur = cmNewCur(kind, id, true);
+  cmLoad();
+  cmPoll();
+}
+function cmGo() {
+  const s = $('cmSlot');
+  if (!s) return;
+  s.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  s.classList.add('cmflash');
+  setTimeout(() => { if ($('cmSlot')) $('cmSlot').classList.remove('cmflash'); }, 1800);
+  setTimeout(() => { const t = $('cmText'); if (t && !noHover()) t.focus({ preventScroll: true }); }, 450);
 }
 async function cmLoad(quiet) {
   const c = cmCur;
@@ -4317,10 +4396,19 @@ function cmRender() {
           (canDel ? '<button onclick="cmDelete(\'' + id + '\')">🗑️ مسح</button>' : '') + '</div>') +
       ((kids[x.id] || []).length ? '<div class="cmr">' + kids[x.id].map(one).join('') + '</div>' : '') + '</div>';
   };
+  if (cmCur.inline) {
+    // جوه النافذة: الأحدث فوق، وآخر 5 بس لحد ما تدوس «عرض الكل»
+    const tops = (kids[''] || []).filter(has).slice().reverse(), show = cmCur.all ? tops : tops.slice(0, 5);
+    const n = l.filter(x => !x.deleted).length;
+    if ($('cmCnt')) $('cmCnt').textContent = n ? '(' + n + ')' : '';
+    el.innerHTML = (show.map(one).join('') || '<div class="cmnone">لا توجد تعليقات</div>') +
+      (tops.length > 5 ? '<button class="cmall" onclick="cmCur.all=!cmCur.all;cmRender()">' + (cmCur.all ? '⬆️ عرض آخر 5 بس' : '⬇️ عرض الكل (' + tops.length + ')') + '</button>' : '');
+  } else {
   const atEnd = !el.dataset.done || el.scrollHeight - el.scrollTop - el.clientHeight < 60;
   const html = (kids[''] || []).map(one).join('');
   el.innerHTML = html || '<div class="empty">لسه مفيش تعليقات - اكتب أول تعليق 👇</div>';
   if (atEnd) el.scrollTop = el.scrollHeight;
+  }
   el.dataset.done = '1';
   el.querySelectorAll('img.cmimg').forEach(img => {
     cmFile(img.dataset.fid).then(f => { img.src = 'data:' + f.mime + ';base64,' + f.b64; }).catch(() => { img.alt = '⚠️ ' + img.alt; });
@@ -5296,8 +5384,11 @@ function renderTaskPane() {
       '<button class="btn soft" onclick="tiEdit(\'' + id + '\',\'\')">📝 التعليمات</button>' +
       '<button class="btn soft" onclick="tmEditDlg(\'' + id + '\')">📎 صور وتسجيل</button>' +
       (boss ? '<button class="btn soft" onclick="taskCancel(\'' + id + '\')">إلغاء</button>' : '') + '</div>';
+    h += cmSlot('task', v.id);
   }
+  cmKeep();
   $('detailPane').innerHTML = h;
+  cmMount();
   tmHydrate($('detailPane'));
 }
 async function taskDone(id) {
@@ -7451,7 +7542,13 @@ async function woBack(i, b) {
 }
 
 function dlg(html) { closeDlg(); document.body.insertAdjacentHTML('beforeend', '<div id="dlg" onclick="if(event.target===this)closeDlg()"><div class="box">' + html + '</div></div>'); }
-function closeDlg() { const d = $('dlg'); if (d) d.remove(); }
+function closeDlg() {
+  const d = $('dlg');
+  if (!d) return;
+  const cm = !!d.querySelector('.cmdlg');
+  d.remove();
+  if (cm && typeof cmMount === 'function') cmMount(); // نافذة التعليقات اتقفلت: ترجع تظهر جوه التفاصيل
+}
 // أول الأسبوع = السبت (حسب يوم الشغل اللي بيبدأ 9 الصبح)
 function weekStart_(key) { const p = key.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2])); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 1) % 7)); return d.toISOString().slice(0, 10); }
 function dayAdd_(key, n) { const p = key.split('-').map(Number), d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)); return d.toISOString().slice(0, 10); }
