@@ -701,6 +701,43 @@
   .jrpbox h3 { margin: 0 0 10px; color: #0B3D6E; } .jrpbox h3 small { font-weight: 600; color: var(--muted); font-size: 12.5px; }
   #dlg .box:has(.jrpdlg) { width: min(1000px, 100%); }
   #dlg .box:has(.ardlg) { width: min(820px, 100%); }
+  /* 🏭 مزامنة التصنيع: نافذة كبيرة (العنوان والأزرار ثابتين، والمحتوى بس اللي بيتحرك) */
+  #dlg .box:has(.mfsdlg) { width: min(1250px, 96vw); height: 94vh; max-height: 94vh; padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+  .mfsdlg { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+  .mfstop { padding: 16px 20px 12px; border-bottom: 1px solid #E3E9F0; background: #fff; }
+  .mfstop h3 { font-size: 21px; }
+  .mfstop .mfsdesc { color: var(--muted); font-size: 13.5px; line-height: 1.8; margin: 0 0 10px; }
+  .mfstop .mfsrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mfstop .mfsrow label { font-weight: 800; color: var(--navy); }
+  .mfstop .mfsrow select { flex: 0 1 340px; min-width: 200px; font-size: 15px; }
+  #mfsBox { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px; font-size: 14.5px; }
+  .mfsfoot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 20px; border-top: 1px solid #E3E9F0; background: #F8FAFD; }
+  .mfsfoot .sp { flex: 1; }
+  .mfsfoot .btn { font-size: 15px; padding: 9px 16px; }
+  .mfsmeta { color: var(--muted); font-size: 13.5px; margin-bottom: 10px; }
+  .mfstiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
+  .mfst { border-radius: 14px; padding: 12px 10px; text-align: center; background: var(--tb); color: var(--tc); }
+  .mfst .n { display: block; font-size: 30px; font-weight: 900; line-height: 1.15; }
+  .mfst .l { font-size: 13px; font-weight: 800; }
+  .mfsres { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.9; margin-bottom: 12px; }
+  .mfsres ul { margin: 4px 0 0; padding-inline-start: 20px; columns: 2 320px; }
+  .mfssec { border: 1px solid #E3E9F0; border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
+  .mfssec > summary { cursor: pointer; padding: 11px 14px; font-weight: 800; font-size: 15.5px; color: var(--navy); background: #F5F8FC; }
+  .mfssec .hint { font-size: 13px; color: var(--muted); margin: 8px 14px 0; }
+  .mfstab { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .mfstab th { position: sticky; top: 0; background: #EEF4FB; color: var(--navy); text-align: right; padding: 9px 12px; font-size: 13.5px; }
+  .mfstab td { padding: 10px 12px; border-top: 1px solid #EEF2F7; vertical-align: top; line-height: 1.7; }
+  .mfstab tr:hover td { background: #FAFCFF; }
+  .mfstab .bc { color: var(--muted); font-size: 12.5px; direction: ltr; unicode-bidi: plaintext; }
+  .mfstab .cmp div { padding: 2px 0; border-bottom: 1px dashed #EEF2F7; } .mfstab .cmp div:last-child { border: 0; }
+  .mfswait { background: #FFF4D6; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+  @media (max-width: 760px) {
+    #dlg:has(.mfsdlg) { padding: 0; }
+    #dlg .box:has(.mfsdlg) { width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
+    .mfstiles { grid-template-columns: 1fr 1fr; }
+    .mfstop, #mfsBox, .mfsfoot { padding-inline: 12px; }
+    .mfstab { font-size: 13px; } .mfstab th, .mfstab td { padding: 8px; }
+  }
   .jrpdlg .mut { color: var(--muted); } .jrpdlg .num { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
   .jrptb { width: 100%; border-collapse: collapse; font-size: 13.5px; } .jrptb th { background: #0B3D6E; color: #fff; padding: 8px 6px; text-align: right; position: sticky; top: -18px; }
   .jrptb td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; } .jrptb input[type=checkbox] { width: 18px; height: 18px; }
@@ -6196,66 +6233,76 @@ async function mfsDlg() {
   clearInterval(bsTimer);
   let r; try { r = await api('dMfsBranches', { token }, true); } catch (e) { return toast(msg(e)); }
   const last = r.last || {};
-  dlg('<h3>🏭 مزامنة التصنيع من المخزن</h3>' +
-    '<p style="color:var(--muted);font-size:13px;line-height:1.8">بيقارن «تعريف التصنيع» في الفرع بالمخزن. أي صنف متعرّف في المخزن ومش متعرّف في الفرع بيتعرّف بنفس المكوّنات والكميات وناتج التصنيع بالظبط (المطابقة بالباركود).<br>' +
+  dlg('<div class="mfsdlg">' +
+    '<div class="mfstop"><h3>🏭 مزامنة التصنيع من المخزن</h3>' +
+    '<p class="mfsdesc">بيقارن «تعريف التصنيع» في الفرع بالمخزن. أي صنف متعرّف في المخزن ومش متعرّف في الفرع بيتعرّف بنفس المكوّنات والكميات وناتج التصنيع بالظبط (المطابقة بالباركود).<br>' +
     'الصنف اللي تعريفه مختلف، أو مش موجود في أصناف الفرع، بيظهر في التقرير بس ومش بيتلمس.</p>' +
-    '<label>الفرع</label><select id="mfsBr" onchange="mfsPick()"><option value="">— اختار الفرع —</option>' +
-    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
-    '<div id="mfsBox" style="margin-top:10px">' + mfsLastHtml(last) + '</div>' +
-    '<div class="acts"><button class="btn soft" onclick="bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="closeDlg()">قفل</button></div>');
+    '<div class="mfsrow"><label for="mfsBr">الفرع</label><select id="mfsBr" onchange="mfsPick()"><option value="">— اختار الفرع —</option>' +
+    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select></div></div>' +
+    '<div id="mfsBox">' + mfsLastHtml(last) + '</div>' +
+    '<div class="mfsfoot"><span id="mfsActs" style="display:contents"></span><span class="sp"></span>' +
+    '<button class="btn soft" onclick="bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="closeDlg()">قفل</button></div>' +
+    '</div>');
 }
 function mfsLastHtml(last) {
   const k = Object.keys(last || {});
-  if (!k.length) return '';
-  return '<p style="color:var(--muted);font-size:12px;line-height:1.8">' + k.map(b => {
+  if (!k.length) return '<p class="mfsmeta">اختار الفرع من فوق وبعدين دوس «🔍 افحص».</p>';
+  return '<p class="mfsmeta" style="line-height:2"><b>آخر فحص لكل فرع:</b><br>' + k.map(b => {
     const x = last[b], sc = x.scan;
-    return esc(b) + ': ' + (sc ? 'اتفحص ' + new Date(sc.at).toLocaleDateString('ar-EG') + ' (ناقص ' + sc.add + ' • مختلف ' + sc.diff + ' • مش موجود ' + sc.miss + ')' : '') +
+    return '<b>' + esc(b) + '</b>: ' + (sc ? 'اتفحص ' + new Date(sc.at).toLocaleDateString('ar-EG') + ' (ناقص ' + sc.add + ' • مختلف ' + sc.diff + ' • مش موجود ' + sc.miss + ')' : '') +
       (x.run ? ' • اتعرّف ' + x.run.ok + (x.run.fail ? ' وفشل ' + x.run.fail : '') : '');
   }).join('<br>') + '</p>';
 }
+// الأزرار في الشريط الثابت تحت
+function mfsActs(html) { const a = $('mfsActs'); if (a) a.innerHTML = html || ''; }
+function mfsShow(r, running) {
+  if (!$('mfsBox')) return;
+  $('mfsBox').innerHTML = r ? mfsHtml(r, running) : (running ? '<p class="mfswait">⏳ ' + esc(running) + '</p>' : '');
+  mfsActs(running || !r ? '' : '<button class="btn soft" onclick="mfsScan()">🔍 افحص تاني</button>' +
+    (r.add ? '<button class="btn soft" onclick="mfsRun(\'one\')">🧪 جرّب صنف واحد بس</button>' +
+      '<button class="btn" onclick="mfsRun(\'all\')">🏭 عرّف الكل (' + r.add + ')</button>' : ''));
+}
 function mfsPick() {
   const b = $('mfsBr').value; mfsLastR = null;
-  $('mfsBox').innerHTML = b ? '<div class="acts" style="justify-content:flex-start"><button class="btn" onclick="mfsScan()">🔍 افحص ' + esc(b) + '</button></div>' : '';
+  $('mfsBox').innerHTML = b ? '<p class="mfsmeta">دوس «🔍 افحص ' + esc(b) + '» تحت علشان نقارن تصنيع الفرع بالمخزن (الفحص مش بيغيّر حاجة).</p>' : '';
+  mfsActs(b ? '<button class="btn" onclick="mfsScan()">🔍 افحص ' + esc(b) + '</button>' : '');
 }
-function mfsComps(L) { return (L || []).map(c => esc(c.name) + ' × <b>' + num(c.qty) + '</b>').join('<br>'); }
+function mfsComps(L) { return '<div class="cmp">' + (L || []).map(c => '<div>' + esc(c.name) + ' × <b>' + num(c.qty) + '</b></div>').join('') + '</div>'; }
 function mfsHtml(r, running) {
-  let h = '<div style="background:var(--soft,#F4F6FA);padding:10px;border-radius:10px;font-size:13px;line-height:1.9">' +
-    '🕒 آخر فحص: ' + esc(new Date(r.at).toLocaleString('ar-EG')) + (r.by ? ' (' + esc(r.by) + ')' : '') + '<br>' +
-    '🏭 تعريفات المخزن: <b>' + r.total + '</b><br>' +
-    '✅ متعرّفة في الفرع زي المخزن: <b style="color:#2E7D32">' + r.same + '</b><br>' +
-    '➕ ناقصة في الفرع (هتتعرّف): <b style="color:#1460A8">' + r.add + '</b><br>' +
-    '⚠️ متعرّفة بشكل مختلف (تقرير بس): <b style="color:#B26A00">' + r.diff + '</b><br>' +
-    '❌ الصنف أو مكوّنه مش في أصناف الفرع (تقرير بس): <b style="color:#C62828">' + r.miss + '</b></div>';
+  const tile = (n, l, tb, tc) => '<div class="mfst" style="--tb:' + tb + ';--tc:' + tc + '"><span class="n">' + n + '</span><span class="l">' + l + '</span></div>';
+  let h = '<div class="mfsmeta">🕒 آخر فحص: ' + esc(new Date(r.at).toLocaleString('ar-EG')) + (r.by ? ' (' + esc(r.by) + ')' : '') + '</div>' +
+    '<div class="mfstiles">' +
+    tile(r.total, '🏭 تعريفات المخزن', '#EEF4FB', '#0B3D6E') +
+    tile(r.same, '✅ متعرّفة زي المخزن', '#E8F5E9', '#2E7D32') +
+    tile(r.add, '➕ ناقصة (هتتعرّف)', '#E3F0FC', '#1460A8') +
+    tile(r.diff, '⚠️ مختلفة (تقرير بس)', '#FFF4E0', '#B26A00') +
+    tile(r.miss, '❌ مش في أصناف الفرع', '#FDECEA', '#C62828') + '</div>';
   if (r.done && r.done.length) {
     const ok = r.done.filter(d => d.ok).length, bad = r.done.length - ok;
-    h += '<div style="margin-top:8px;padding:10px;border-radius:10px;background:' + (bad ? '#FDECEA' : '#E8F5E9') + ';font-size:13px;line-height:1.8">' +
-      '<b>نتيجة آخر تنفيذ: اتعرّف ' + ok + (bad ? ' • فشل ' + bad : '') + '</b><br>' +
-      r.done.map(d => (d.ok ? '✅ ' : '❌ ') + esc(d.name) + (d.note ? ' <span style="color:var(--muted)">(' + esc(d.note) + ')</span>' : '')).join('<br>') + '</div>';
+    h += '<div class="mfsres" style="background:' + (bad ? '#FDECEA' : '#E8F5E9') + '">' +
+      '<b>نتيجة آخر تنفيذ: اتعرّف ' + ok + (bad ? ' • فشل ' + bad : '') + '</b><ul>' +
+      r.done.map(d => '<li style="list-style:none">' + (d.ok ? '✅ ' : '❌ ') + esc(d.name) + (d.note ? ' <span style="color:var(--muted)">(' + esc(d.note) + ')</span>' : '') + '</li>').join('') + '</ul></div>';
   }
+  if (running) h += '<p class="mfswait">⏳ ' + esc(running) + '</p>';
   const L = r.lists || {};
-  const tbl = (rows, head) => '<div style="max-height:260px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><tr>' + head.map(x => '<th style="text-align:right">' + x + '</th>').join('') + '</tr>' + rows + '</table></div>';
-  if ((L.add || []).length) h += '<details style="margin-top:6px" open><summary>➕ الأصناف اللي هتتعرّف في الفرع (' + L.add.length + ')</summary>' +
-    tbl(L.add.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '<br><span style="color:var(--muted)">' + esc(x.bc) + '</span></td><td>' + num(x.res) + '</td><td>' + mfsComps(x.comps) + '</td>' +
-      (running || mfsBusy ? '' : '<td><button class="btn soft" style="padding:3px 8px;font-size:12px" data-p="' + esc(x.wpid) + '" onclick="mfsRun(\'one\',this.dataset.p)">عرّفه</button></td>') + '</tr>').join(''),
+  const tbl = (rows, head) => '<div style="overflow-x:auto"><table class="mfstab"><thead><tr>' + head.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  if ((L.add || []).length) h += '<details class="mfssec" open><summary>➕ الأصناف اللي هتتعرّف في الفرع (' + L.add.length + ')</summary>' +
+    tbl(L.add.map(x => '<tr><td><b>' + esc(x.name) + '</b><div class="bc">' + esc(x.bc) + '</div></td><td>' + num(x.res) + '</td><td>' + mfsComps(x.comps) + '</td>' +
+      '<td style="width:1%;white-space:nowrap">' + (running || mfsBusy ? '' : '<button class="btn soft" style="padding:5px 12px;font-size:13px" data-p="' + esc(x.wpid) + '" onclick="mfsRun(\'one\',this.dataset.p)">عرّفه</button>') + '</td></tr>').join(''),
       ['الصنف المصنّع', 'الناتج', 'المكوّنات والكمية', '']) + '</details>';
-  if ((L.diff || []).length) h += '<details style="margin-top:6px"><summary>⚠️ متعرّفة بشكل مختلف عن المخزن (' + L.diff.length + ')</summary>' +
-    tbl(L.diff.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td><b>المخزن</b> (ناتج ' + num(x.res) + ')<br>' + mfsComps(x.comps) + '</td><td><b>الفرع</b> (ناتج ' + num(x.branch.res) + ')<br>' + mfsComps(x.branch.comps) + '</td></tr>').join(''),
+  if ((L.diff || []).length) h += '<details class="mfssec"><summary>⚠️ متعرّفة بشكل مختلف عن المخزن (' + L.diff.length + ')</summary>' +
+    tbl(L.diff.map(x => '<tr><td><b>' + esc(x.name) + '</b></td><td><b>المخزن</b> (ناتج ' + num(x.res) + ')' + mfsComps(x.comps) + '</td><td><b>الفرع</b> (ناتج ' + num(x.branch.res) + ')' + mfsComps(x.branch.comps) + '</td></tr>').join(''),
       ['الصنف', 'في المخزن', 'في الفرع']) + '</details>';
-  if ((L.miss || []).length) h += '<details style="margin-top:6px"><summary>❌ مش موجودة في أصناف الفرع (' + L.miss.length + ')</summary>' +
-    '<p style="font-size:12px;color:var(--muted)">شغّل «تحديث الأصناف» للفرع الأول، وبعدين افحص تاني.</p>' +
-    tbl(L.miss.map(x => '<tr style="border-top:1px solid #eee"><td>' + esc(x.name) + '</td><td>' + (x.why || []).map(esc).join('<br>') + '</td></tr>').join(''), ['الصنف', 'السبب']) + '</details>';
-  if (running) h += '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ ' + esc(running) + '</p>';
-  else h += '<div class="acts" style="justify-content:flex-start">' +
-    '<button class="btn soft" onclick="mfsScan()">🔍 افحص تاني</button>' +
-    (r.add ? '<button class="btn soft" onclick="mfsRun(\'one\')">🧪 جرّب صنف واحد بس</button>' +
-      '<button class="btn" onclick="mfsRun(\'all\')">🏭 عرّف الكل (' + r.add + ')</button>' : '') + '</div>';
+  if ((L.miss || []).length) h += '<details class="mfssec"><summary>❌ مش موجودة في أصناف الفرع (' + L.miss.length + ')</summary>' +
+    '<p class="hint">شغّل «تحديث الأصناف» للفرع الأول، وبعدين افحص تاني.</p>' +
+    tbl(L.miss.map(x => '<tr><td><b>' + esc(x.name) + '</b></td><td>' + (x.why || []).map(esc).join('<br>') + '</td></tr>').join(''), ['الصنف', 'السبب']) + '</details>';
   return h;
 }
 async function mfsScan() {
   const b = $('mfsBr').value; if (!b || mfsBusy) return;
-  mfsBusy = true; $('mfsBox').innerHTML = '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ بقرا تعريفات التصنيع والأصناف في المخزن و' + esc(b) + '... (دقيقة تقريباً)</p>';
-  try { mfsLastR = await api('dMfsScan', { token, branch: b }, true); mfsBusy = false; $('mfsBox').innerHTML = mfsHtml(mfsLastR); toast('الفحص خلص ✅ - ما اتغيرش حاجة في السيستم'); }
-  catch (e) { mfsBusy = false; toast(msg(e)); mfsPick(); }
+  mfsBusy = true; mfsShow(null, 'بقرا تعريفات التصنيع والأصناف في المخزن و' + b + '... (دقيقة تقريباً)');
+  try { mfsLastR = await api('dMfsScan', { token, branch: b }, true); mfsBusy = false; mfsShow(mfsLastR); toast('الفحص خلص ✅ - ما اتغيرش حاجة في السيستم'); }
+  catch (e) { mfsBusy = false; toast(msg(e)); if ($('mfsBox')) mfsPick(); }
 }
 async function mfsRun(mode, pid) {
   const b = $('mfsBr').value; if (!b || mfsBusy) return;
@@ -6268,15 +6315,15 @@ async function mfsRun(mode, pid) {
   try {
     do {
       round++;
-      $('mfsBox').innerHTML = mfsLastR ? mfsHtml(mfsLastR, 'شغال... ' + (one ? '' : 'الدفعة ' + round + ' - ') + 'سيب الشاشة مفتوحة') : '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال...</p>';
+      mfsShow(mfsLastR, 'شغال... ' + (one ? '' : 'الدفعة ' + round + ' - ') + 'سيب الشاشة مفتوحة');
       r = await api('dMfsRun', { token, branch: b, mode: one ? 'one' : 'all', pid: pid || '' }, true);
       all = all.concat(r.done || []); r.done = all; mfsLastR = r;
     } while (r.more && $('mfsBox'));
     mfsBusy = false;
-    if ($('mfsBox')) $('mfsBox').innerHTML = mfsHtml(r);
+    mfsShow(r);
     const ok = all.filter(d => d.ok).length, bad = all.length - ok;
     toast(all.length ? '✅ اتعرّف ' + ok + (bad ? ' • ❌ فشل ' + bad : '') : 'مفيش أصناف ناقصة');
-  } catch (e) { mfsBusy = false; toast(msg(e)); if ($('mfsBox')) $('mfsBox').innerHTML = mfsLastR ? mfsHtml(mfsLastR) : ''; }
+  } catch (e) { mfsBusy = false; toast(msg(e)); if (mfsLastR) mfsShow(mfsLastR); else if ($('mfsBox')) mfsPick(); }
 }
 
 // ---------- تسمية أصناف الأرشيف (ArchiveRename.gs) ----------
