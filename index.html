@@ -560,6 +560,7 @@
   .srbox textarea { width: 100%; min-height: 54px; margin: 6px 0; }
   tr.flag td { background: #FFF1F1; }
   .flagwhy { color: #B3261E; font-size: 12px; font-weight: 700; margin-top: 2px; }
+  .lskok { display: inline-block; margin-top: 3px; padding: 2px 8px; border-radius: 8px; background: #FFF4E5; border: 1px solid #F5B041; color: #8A4B00; font-size: 12px; font-weight: 700; }
   /* علامة المراجعة بتظهر في كل المحلات (إلزامية في المربوطة بس) + ترتيب الأصناف */
   .tablebox .rvc { white-space: nowrap; }
   tr.rvd td { background: #EAF7EE; }
@@ -2048,6 +2049,7 @@ function renderList() {
     '<div class="meta">' + esc(v.user) + ' • ' + dt(v.createdAt) + '</div>' +
     '<div class="meta">' + vbadge(v) + ' ' + cntBadge(v) + ' <span class="money">' + money(v.total) + ' ج.م</span>' +
     (v.receivedBy ? ' • 👤 ' + esc(v.receivedBy) : '') + (v.systemNo ? ' • #' + esc(v.systemNo) : '') +
+    (v.lossOk && v.lossOk.length ? ' • <b style="color:#8A4B00">🤝 ' + v.lossOk.length + ' صنف بخسارة والفرع موافق</b>' : '') +
     (v.rejectCount && v.status !== ST_REJ ? (v.shopRev && v.shopRev.reply === 'asis' ? ' • ✅ الفرع أكّد الأسعار' : ' • ↩️ اتبعتت تاني') : '') +
     (v.status === ST_QA ? ' • 🔍 دخّلها ' + esc(v.doneBy) + ' من ' + durTxt(mins(v.doneAt, now())) + (qaLate(v) ? ' ⚠️' : '') : '') +
     (v.status === ST_WORK && v.qaRejects ? ' • <b style="color:#C62828">↩️ رجعت من الجودة</b>' : '') + '</div>' +
@@ -2573,7 +2575,7 @@ function renderLines() {
       '<button class="mvb" onclick="loMove(' + l.n + ',1)"' + (k === L.length - 1 || srt ? ' disabled' : '') + ' title="' + (srt ? 'شيل الترتيب بالعمود الأول' : 'لتحت') + '">▼</button></td>' +
       '<td>' + (k + 1) + '</td><td>' + esc(l.name) + (l.isNew ? ' <span class="new-item">🆕 جديد ' + esc(l.barcode) + '</span>' : '') +
       (l.unit === 'كرتونة' ? '<div style="color:var(--muted);font-size:12px">' + num(l.qty) + ' كرتونة × ' + esc(l.cartonSize) + '</div>' : '') +
-      (fl[l.n] ? '<div class="flagwhy">⚠️ ' + fl[l.n].map(w => esc(w.s)).join(' • ') + '</div>' : '') + liLineHtml(l.n) + lfLineHtml(l.n) +
+      (fl[l.n] ? '<div class="flagwhy">⚠️ ' + fl[l.n].map(w => esc(w.s)).join(' • ') + '</div>' : '') + liLineHtml(l.n) + lfLineHtml(l.n) + lskLineHtml(l) +
       '</td><td class="num">' + num(l.pieces) + '</td><td class="num">' + money(l.piecePrice) +
       (Math.abs(pDiff(l)) >= 0.01 ? '<div class="' + (pDiff(l) > 0 ? 'up' : 'down') + '">' + (pDiff(l) > 0 ? '▲' : '▼') + ' كان ' + money(l.oldPrice) + '</div>' : '') +
       '</td><td class="num">' + money(l.total) + '</td><td class="num">' +
@@ -2593,6 +2595,18 @@ function renderLines() {
   }
   srRender(fl, canWork);
   lnFilter(); liFill();
+}
+// الفرع (أبو سمرة) وافق يدخّل الصنف وسعر شراه أغلى من سعر البيع - من التطبيق (نعم / لا)
+function lskOf(l) {
+  const a = (cur && cur.invoice && cur.invoice.lossOk) || [];
+  return a.find(x => String(x.barcode) === String(l.barcode || '') && Number(x.n) === Number(l.n)) ||
+    a.find(x => String(x.barcode) === String(l.barcode || '')) || null;
+}
+function lskLineHtml(l) {
+  const x = lskOf(l);
+  if (!x) return '';
+  return '<div class="lskok" title="الموظف داس «نعم» في التطبيق بعد تنبيه إن سعر الشراء أغلى من البيع">🤝 الفرع عارف إن الشراء (' + money(x.buy) + ') أغلى من البيع (' + money(x.sale) + ') ووافق' +
+    (x.by ? ' - ' + esc(x.by) : '') + '</div>';
 }
 // تحت سعر البيع: سعر البرنامج لو مختلف، ولو الصنف اتلقى بالاسم (ممكن يكون صنف تاني)
 function posSaleHtml(l) {
