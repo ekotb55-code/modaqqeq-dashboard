@@ -165,6 +165,29 @@
   .cltbl thead th:first-child { z-index: 5; }
   .cltbl tr.cltot td { position: sticky; bottom: 0; z-index: 3; background: #FFF1EA !important; box-shadow: inset 0 1px 0 #F5C9AE; }
   .cltbl tr.cltot td:first-child { z-index: 4; }
+  /* ===== 💰 شاشة المحصّل (الدور «محصل»): التحصيل اليومي بس، كروت على الموبايل ومن غير أي تعديل ===== */
+  body.colmode .tabs, body.colmode #savBar, body.colmode .shareb, body.colmode .col-adm { display: none !important; }
+  body.colmode main { padding-top: 10px; }
+  .clsrch { width: 100%; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 14px; font-family: inherit; font-size: 15px; margin: 4px 0 10px; background: #fff; }
+  .clcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .clc { background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(11,61,110,.07); border-inline-start: 5px solid #C9D3E0; }
+  .clc.bad { border-inline-start-color: #E03131; } .clc.ok { border-inline-start-color: #2F9E44; } .clc.mid { border-inline-start-color: #2F9E44; }
+  .clc .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .clc .nm { font-weight: 800; color: var(--navy); font-size: 16px; }
+  .clc .rw { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 3px 0; }
+  .clc .rw span { color: var(--muted); }
+  .clc .rw.df { border-top: 1px dashed var(--line); margin-top: 4px; padding-top: 7px; font-size: 15px; }
+  .clc .wait { color: var(--muted); font-size: 13.5px; }
+  .clc details { margin-top: 6px; font-size: 12.5px; } .clc summary { cursor: pointer; color: var(--main-2); font-weight: 700; }
+  .clc .dl { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2px 10px; margin-top: 6px; }
+  .clc .dl b { color: var(--muted); font-weight: 700; }
+  .clc.ctot { background: #FFF1EA; border-inline-start-color: #F08C00; }
+  @media (max-width: 700px) {
+    body.colmode .clwrap { padding: 10px; gap: 10px; }
+    body.colmode .cal { width: 100%; padding: 8px; }
+    body.colmode .cal .d { padding: 9px 0; }
+    body.colmode .clside { min-width: 0; }
+  }
   /* ===== ستايل مبهج لتابة المرتجعات ===== */
   .rhero { background: linear-gradient(135deg, #1E57CC, #1544A0); color: #fff; border-radius: 24px; padding: 18px 22px; margin: 14px 0; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; box-shadow: 0 10px 26px rgba(21,68,160,.25); }
   .rhero .rh-main { flex: 1; min-width: 200px; }
@@ -518,7 +541,7 @@
             <button class="btn green" onclick="colXlsx()">⬇️ إكسل</button>
             <button class="btn soft" onclick="colPrint()">🖨️ PDF</button>
           </div>
-          <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
+          <div class="col-adm" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
             <label>النسبة لكل الفروع %<input type="number" id="clAll" min="1" max="100" step="0.5" style="width:110px"></label>
             <button class="btn soft" onclick="colApplyAll()">طبّق على الكل</button>
           </div>
@@ -526,7 +549,7 @@
             <span class="lg" style="background:#E03131"></span>محفوظ لكل الفروع
             &nbsp; <span class="lg" style="background:#FFC9C9"></span>محفوظ لبعض الفروع
             &nbsp; <span class="lg" style="background:#F2F4F7"></span>لسه ما اتسحبش<br>
-            دوس يوم واحد، أو يوم البداية وبعده يوم النهاية. مفيش حاجة بتتسحب غير لما تدوس «عرض».
+            <span id="clHelp">دوس يوم واحد، أو يوم البداية وبعده يوم النهاية. مفيش حاجة بتتسحب غير لما تدوس «عرض».</span>
           </div>
         </div>
         <div class="clsearch">
@@ -538,10 +561,11 @@
           <div id="clQn" class="clqn"></div>
         </div>
       </div>
-      <div style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
       <div id="clNight"></div>
       <div id="clProg" class="hidden"></div>
       <div class="stats" id="clStats"></div>
+      <input id="clQ" class="clsrch hidden" placeholder="🔎 دوّر على فرع…" oninput="colDraw()">
       <div id="clList"></div>
     </div>
     <div id="ordSec" class="hidden">
@@ -644,11 +668,22 @@ async function login() {
   $('lBtn').disabled = false;
 }
 $('lPass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
-function logout() { try { localStorage.removeItem('retd'); } catch (e) {} token = ''; $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+function logout() { try { localStorage.removeItem('retd'); } catch (e) {} token = ''; location.reload(); }
+// 💰 المحصّل: بيشوف التحصيل اليومي بس (من المحفوظ، من غير سحب ولا تعديل)
+function isCol() { return String(myRole || '').replace(/[\u064B-\u0652]/g, '') === 'محصل'; }
 
 function start() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('me').textContent = me;
+  if (isCol()) {
+    document.body.classList.add('colmode');
+    $('clQ').classList.remove('hidden');
+    $('clHelp').textContent = 'دوس يوم واحد، أو يوم البداية وبعده يوم النهاية، وبعدين «عرض». الأيام اللي بالأحمر بس هي اللي اتقفلت.';
+    // بعد ما السكريبت كله يخلص (الدخول المحفوظ بيشتغل قبل تعريف متغيرات التابات)
+    document.querySelector('main > .filters').classList.add('hidden');
+    setTimeout(() => showTab('col'), 0);
+    return;
+  }
   const now = new Date(), from = new Date(now.getTime() - 6 * 864e5);
   if (!$('fFrom').value) $('fFrom').value = day(from);
   if (!$('fTo').value) $('fTo').value = day(now);
@@ -2176,6 +2211,15 @@ async function colInit() {
     colFilterInfo();
     $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
     clLoadMonth(clMonth);
+    if (isCol()) {
+      // المحصّل: أول ما يفتح يلاقي امبارح معروض على طول (من المحفوظ)
+      const y = clYesterday();
+      clFrom = y; clTo = '';
+      if (clMonth !== y.slice(0, 7)) { clMonth = y.slice(0, 7); clLoadMonth(clMonth); }
+      colDrawCal();
+      colLoad();
+      return;
+    }
     colNightCheck();
   } catch (e) {
     $('clList').innerHTML = '<div class="empty">' + (/لسه مش شغالة|action/.test(msg(e)) ? '💰 التحصيل اليومي لسه مش مفعّل على السيرفر — كلّم الدعم' : esc(msg(e))) + '</div>';
@@ -2196,6 +2240,7 @@ function clMove(n) {
 }
 function clPick(dd) {
   if (dd > clToday) return;
+  if (isCol() && dd >= clToday) return toast('النهارده لسه ما اتقفلش — بيظهر بكرة الصبح');
   // أول دوسة = يوم البداية، التانية = يوم النهاية، التالتة تبدأ من جديد
   if (!clFrom || clTo || dd === clFrom) { clFrom = dd; clTo = ''; }
   else if (dd < clFrom) { clTo = clFrom; clFrom = dd; }
@@ -2241,6 +2286,22 @@ async function colLoad() {
   const t0 = Date.now();
   $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
   let need = [];
+  if (isCol()) {
+    // المحصّل: المحفوظ بس - مفيش سحب من برامج الفروع
+    try {
+      const j = await api('colSaved', r);
+      colDaysSel = j.days || [];
+      colStores.forEach(s => {
+        const rows = (j.rows || {})[s];
+        colRes[s] = rows && rows.length && rows.every(x => x.final) ? { rows } : { notyet: true };
+      });
+      colDraw();
+      const n = colStores.filter(s => colRes[s].notyet).length;
+      if (n) toast(n === colStores.length ? 'الأيام دي لسه ما اتقفلتش' : n + ' فرع لسه ما اتقفلوش في الأيام دي');
+    } catch (e) { $('clList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+    colBusy = false; $('clGo').disabled = false;
+    return;
+  }
   try {
     const j = await api('colSaved', r);
     colDaysSel = j.days || [];
@@ -2426,6 +2487,7 @@ function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7
 
 function colDraw() {
   if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
+  if (isCol()) return colDrawCards();
   const days = colDaysSel, multi = days.length > 1;
   const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 }, TD = days.map(() => ({ exp: 0, paid: 0 }));
   const nCols = 9 + (multi ? days.length : 0);
@@ -2469,6 +2531,42 @@ function colDraw() {
   $('clStats').innerHTML = [['الأيام', per], ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج'], ['الفرق', money(T.diff) + ' ج']]
     .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
 }
+
+// 💰 شاشة المحصّل: كارت لكل فرع (المفروض / اتحصّل / الفرق) - من غير نسب تتعدّل
+function colDrawCards() {
+  const days = colDaysSel, multi = days.length > 1, q = colAr_(($('clQ').value || '').trim());
+  const T = { net: 0, exp: 0, paid: 0, diff: 0, n: 0 };
+  const cls = v => Math.abs(v) < 1 ? 'ok' : v < 0 ? 'bad' : 'mid';
+  const rw = (l, v, x) => '<div class="rw' + (x || '') + '"><span>' + l + '</span>' + v + '</div>';
+  let cards = '';
+  colStores.forEach(s => {
+    const d = colRes[s] || {}, t = colSum(s);
+    if (t) { T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++; }
+    if (q && colAr_(s).indexOf(q) === -1) return;
+    if (!t) {
+      cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(s) + '</span></div><div class="wait">' +
+        (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div></div>';
+      return;
+    }
+    cards += '<div class="clc ' + cls(t.diff) + '"><div class="hd"><span class="nm">' + esc(s) + '</span>' + colState(t.diff) + '</div>' +
+      rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
+      rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
+      rw('اتحصّل فعلي', '<b class="num">' + money(t.paid) + '</b>') +
+      rw('الفرق', colDiff(t.diff), ' df') +
+      (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>المفروض</b><b>اتحصّل</b>' +
+        d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span><span class="num">' + money(x.paid) + '</span>').join('') +
+        '</div></details>' : '') + '</div>';
+  });
+  const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span>' + colState(T.diff) + '</div>' +
+    rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') + rw('اتحصّل فعلي', '<b class="num">' + money(T.paid) + '</b>') +
+    rw('الفرق', colDiff(T.diff), ' df') + '</div>' : '';
+  $('clList').innerHTML = (cards || tot) ? '<div class="clcards">' + (q ? '' : tot) + (cards || '<div class="empty">مفيش فرع بالاسم ده</div>') + '</div>'
+    : '<div class="empty">مفيش بيانات</div>';
+  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : colRng.from + ' ← ' + colRng.to;
+  $('clStats').innerHTML = [['الأيام', per], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج']]
+    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
+}
+function colAr_(s) { return String(s || '').replace(/ى/g, 'ي').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase(); }
 
 async function colSetPct(i, v) {
   const s = colStores[i], pct = Number(v);
