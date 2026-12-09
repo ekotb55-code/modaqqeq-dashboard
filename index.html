@@ -711,7 +711,8 @@
   .mfstop .mfsrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .mfstop .mfsrow label { font-weight: 800; color: var(--navy); }
   .mfstop .mfsrow select { flex: 0 1 340px; min-width: 200px; font-size: 15px; }
-  #mfsBox { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px; font-size: 14.5px; }
+  #mfsBox, #amBox { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px; font-size: 14.5px; }
+  .amdlg .mfstiles { grid-template-columns: repeat(5, 1fr); }
   .mfsfoot { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 20px; border-top: 1px solid #E3E9F0; background: #F8FAFD; }
   .mfsfoot .sp { flex: 1; }
   .mfsfoot .btn { font-size: 15px; padding: 9px 16px; }
@@ -736,7 +737,7 @@
     #dlg:has(.mfsdlg) { padding: 0; }
     #dlg .box:has(.mfsdlg) { width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
     .mfstiles { grid-template-columns: 1fr 1fr; }
-    .mfstop, #mfsBox, .mfsfoot { padding-inline: 12px; }
+    .mfstop, #mfsBox, #amBox, .mfsfoot { padding-inline: 12px; }
     .mfstab { font-size: 13px; } .mfstab th, .mfstab td { padding: 8px; }
   }
   .jrpdlg .mut { color: var(--muted); } .jrpdlg .num { direction: ltr; text-align: left; font-variant-numeric: tabular-nums; }
@@ -4061,6 +4062,7 @@ function tourSteps() {
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
     { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
     { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص».\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.' },
+    { el: '#bsBtn', t: 'ظبّط أصناف الفرع على المخزن 🧹', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🧹 ظبّط أصناف الفرع على المخزن»: تختار الفرع وتدوس «🔍 معاينة» (مش بتغيّر حاجة).\nأي صنف باركوده مش في المخزن بيتأرشف واسمه يبدأ بـ«ارشيف»، واللي اتأرشف غلط بيرجع لتصنيفه.\nشيل علامة الصح من اللي مش عايزه، ودوس «✅ نفّذ» - التنفيذ بيكمّل لوحده حتى لو قفلت الشاشة. وفيه «⬇️ إكسل» بلوجو مدقق.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
     { el: '#taskNewBtn', t: 'التاسكات 📋', b: 'من «＋ تاسك» تبعت شغل لمحل أو لكذا محل، مرة واحدة أو متكررة.\nتقدر تحط صور 📷 (أو تلزق صورة) وتسجيل صوتي 🎙️ يشرح المطلوب - بيظهروا في التاسك، والصورة تتفتح كبيرة بدوسة.\nولتاسك موجودة: افتحها ودوس «📎 صور وتسجيل».' },
@@ -4097,6 +4099,7 @@ function tourSpeak(st) {
 }
 function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoice ? '1' : '0'); if (tourVoice) tourSpeak(tourL[tourI]); else tourHush(); tourShow(tourI); }
 const TOUR_SAY = {
+  'ظبّط أصناف الفرع على المخزن 🧹': 'ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. تِخْتار الفَرْع، وتِدوس مُعايْنَة، وِدي مِش بِتْغَيَّر حاجَة. أَيّ صِنْف الباركود بِتاعُه مِش في المَخْزَن، بِيِتْأَرْشِف، واسْمُه يِبْدَأ بِكِلْمِة أَرْشيف. واللي اتْأَرْشِف غَلَط، بِيِرْجَع لِتَصْنيفُه. شيل عَلامِة الصَّحّ مِن اللي مِش عايْزُه، ودوس نَفِّذ. التَّنْفيذ بِيْكَمِّل لِوَحْدُه، حَتّى لَوْ قَفَلْت الشّاشَة. وفيه كَمان إِكْسِل بِلوجو مُدَقِّق.',
   'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ.',
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
@@ -6146,9 +6149,8 @@ function bsHtml(s) {
     (s.stopped && !s.running ? '<p style="color:var(--muted)">⏹ آخر تحديث اتوقف' + (s.stoppedBy ? ' (وقّفه ' + esc(s.stoppedBy) + ')' : '') + '</p>' : '') +
     '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" ' + (s.autoOn ? 'checked' : '') + ' onchange="bsAutoSet(this.checked)"> التحديث التلقائي شغال (9:30 • 1:30 • 5:30 • 9:30)</label>' +
     '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف التحديث</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
-    '<button class="btn soft" onclick="baDlg()">🗄️ مطابقة الأصناف بالمخزن</button>' +
+    '<button class="btn soft" onclick="amDlg()">🧹 ظبّط أصناف الفرع على المخزن</button>' +
     '<button class="btn soft" onclick="mfsDlg()">🏭 مزامنة التصنيع</button>' +
-    '<button class="btn soft" onclick="arDlg()">🏷️ تسمية أصناف الأرشيف</button>' +
     '<button class="btn soft" onclick="closeDlg()">قفل</button></div>';
 }
 async function bsDlg() {
@@ -6368,7 +6370,7 @@ async function mfsRun(mode, pid) {
 // معاينة الأول (من غير أي تغيير) ← شيل علامة الصح من اللي مش عايزه ← نفّذ
 // السيرفر بتاعها لوحده على حساب pos-assist (حد 100 ألف) - لو الرابط فاضي بتشتغل على «دليل الموظفين» زي الأول
 const AR_API = 'https://script.google.com/macros/s/AKfycby9mqYGRsreRiD9bx1bdCjETi9w4WHDknXhy8nL-nnCRtTxThsrbAJQEuowv168eIk/exec';
-const AR_NAMES = { scan: '🔍 المعاينة (قراية أصناف الفرع والأرشيف)', rename: '✏️ تغيير الأسماء في البرنامج', other: '❔ حاجات تانية (التأكد من الدخول...)' };
+const AR_NAMES = { match: '🧹 ظبّط أصناف الفرع على المخزن', scan: '🔍 المعاينة (قراية أصناف الفرع والأرشيف)', rename: '✏️ تغيير الأسماء في البرنامج', other: '❔ حاجات تانية (التأكد من الدخول...)' };
 let arBusy = false, arPlan = null, aru = null, aruBusy = false;
 async function arApi(action, data) {
   data = Object.assign({ by: me }, data || {});
@@ -6537,6 +6539,201 @@ async function arRun(resume) {
     toast(run ? 'خلصت ✅ اتغيّر ' + run.ok + (run.fail ? ' • فشل ' + run.fail : '') : 'خلصت');
   } catch (e) { toast(msg(e)); if ($('arBox')) arShow(); }
   arBusy = false;
+}
+
+// ---------- 🧹 ظبّط أصناف الفرع على المخزن (سيرفر pos-assist: am*) ----------
+// بدل «مطابقة الأصناف بالمخزن» و«تسمية أصناف الأرشيف»: المخزن هو المرجع والفيصل الباركود الأساسي.
+// أرشفة (تصنيف الأرشيف + اسم «ارشيف …») • تسمية (اللي في الأرشيف من قبل) • رجوع (اتأرشف غلط وباركوده في المخزن)
+// معاينة من غير تغيير ← شيل علامة الصح ← نفّذ (بيكمّل على السيرفر لوحده حتى لو الشاشة اتقفلت)
+const AM_KINDS = [
+  { k: 'أرشفة', icon: '🗄️', t: 'هيتأرشف (باركوده مش في المخزن)', d: 'التصنيف هيبقى «أرشيف أصناف قديمة» والاسم هيبدأ بـ«ارشيف».', tb: '#FDECEA', tc: '#C62828' },
+  { k: 'تسمية', icon: '🏷️', t: 'في الأرشيف من قبل - هيتغيّر اسمه بس', d: 'الاسم هيبدأ بـ«ارشيف» والتصنيف زي ما هو.', tb: '#FFF4E0', tc: '#B26A00' },
+  { k: 'رجوع', icon: '↩️', t: 'اتأرشف غلط - هيرجع لتصنيفه في المخزن', d: 'باركوده موجود في المخزن: هيرجع لنفس تصنيفه هناك وكلمة «ارشيف» تتشال من أول اسمه.', tb: '#E3F0FC', tc: '#1460A8' },
+  { k: 'تنبيه', icon: '⚠️', t: 'تنبيهات (مش هتتلمس)', d: 'محتاجة الدعم يبص عليها بإيده.', tb: '#F3E5F5', tc: '#6A1B9A' }
+];
+let amR = null, amSkip = new Set(), amShowN = {}, amTimer = null, amBusy = false;
+async function amDlg() {
+  clearInterval(bsTimer); clearInterval(amTimer);
+  let r; try { r = await arApi('amBranches', { token }); } catch (e) { return toast(msg(e)); }
+  amR = null;
+  dlg('<div class="mfsdlg amdlg">' +
+    '<div class="mfstop"><h3>🧹 ظبّط أصناف الفرع على المخزن</h3>' +
+    '<p class="mfsdesc">المخزن هو المرجع والفيصل <b>الباركود الأساسي</b>: أي صنف في الفرع باركوده مش في المخزن بيتنقل لـ«أرشيف أصناف قديمة» واسمه بيبدأ بـ«ارشيف» (مثال: «صابون أصفر 1 كيلو» اللي باركوده مختلف ← «ارشيف صابون أصفر 1 كيلو»). ' +
+    'واللي اتأرشف غلط وباركوده في المخزن بيرجع لتصنيفه.<br>الكمية والسعر والباركود ما بيتلمسوش، وأصناف «خدمة» ما بتدخلش. الاسم والتصنيف القديم محفوظين في الشيت.</p>' +
+    '<div class="mfsrow"><label for="amBr">الفرع</label><select id="amBr" onchange="amPick()"><option value="">— اختار الفرع —</option>' +
+    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select></div></div>' +
+    '<div id="amBox">' + amLastHtml(r.last) + '</div>' +
+    '<div class="mfsfoot"><span id="amActs" style="display:contents"></span><span class="sp"></span>' +
+    '<button class="btn soft" onclick="clearInterval(amTimer);bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="clearInterval(amTimer);closeDlg()">قفل</button></div></div>');
+}
+function amLastHtml(last) {
+  const k = Object.keys(last || {});
+  if (!k.length) return '<p class="mfsmeta">اختار الفرع من فوق وبعدين دوس «🔍 معاينة».</p>';
+  const ph = { wait: '⏳ مستني دوره', work: '⏳ شغال', verify: '⏳ بيتأكد', done: '✅ خلص', stopped: '⏹ اتوقف' };
+  return '<p class="mfsmeta" style="line-height:2"><b>آخر شغل على كل فرع:</b><br>' + k.map(b => {
+    const x = last[b];
+    return '<b>' + esc(b) + '</b>: معاينة ' + new Date(x.at).toLocaleDateString('ar-EG') + ' (أرشفة ' + x.arch + ' • تسمية ' + x.ren + ' • رجوع ' + x.back + ')' +
+      (x.run ? ' • ' + (ph[x.run.phase] || '') + (x.run.phase === 'done' ? ' (✓ ' + x.run.ok + (x.run.fail ? ' • فشل ' + x.run.fail : '') + ')' : '') : '');
+  }).join('<br>') + '</p>';
+}
+function amActs(h) { const a = $('amActs'); if (a) a.innerHTML = h || ''; }
+async function amPick() {
+  clearInterval(amTimer);
+  const b = $('amBr').value; amR = null; amSkip = new Set(); amShowN = {};
+  if (!b) { $('amBox').innerHTML = ''; amActs(''); return; }
+  $('amBox').innerHTML = '<p class="mfswait">⏳ ...</p>'; amActs('');
+  try { amR = await arApi('amStatus', { token, branch: b, full: true }); amPaint(); } catch (e) { $('amBox').innerHTML = '<p class="mfsres" style="background:#FDECEA">⚠️ ' + esc(msg(e)) + '</p>'; }
+}
+// صف: [row, kind, name, newName, bc, cat, newCat, qty, st, note]
+function amPaint() {
+  const box = $('amBox'); if (!box || !amR) return;
+  const r = amR, S = r.scan, C = r.counts || {}, run = r.run;
+  clearInterval(amTimer);
+  if (r.running) amTimer = setInterval(amPoll, 10000);
+  if (!S) {
+    box.innerHTML = '<p class="mfsmeta">الفرع ده لسه ما اتعملهوش معاينة. دوس «🔍 معاينة» تحت (المعاينة مش بتغيّر حاجة في السيستم - بتاخد دقيقة أو اتنين).</p>';
+    amActs('<button class="btn" onclick="amScan()">🔍 معاينة ' + esc(r.branch) + '</button>');
+    return;
+  }
+  const tile = (n, l, tb, tc) => '<div class="mfst" style="--tb:' + tb + ';--tc:' + tc + '"><span class="n">' + n + '</span><span class="l">' + l + '</span></div>';
+  let h = '<div class="mfsmeta">🕒 آخر معاينة: ' + esc(new Date(S.at).toLocaleString('ar-EG')) + (S.by ? ' (' + esc(S.by) + ')' : '') +
+    ' • أصناف الفرع الشغالة: <b>' + S.items + '</b> • في الأرشيف: <b>' + S.archItems + '</b> • المخزن: <b>' + S.whItems + '</b>' + (S.srv ? ' • خدمة: ' + S.srv : '') + '</div>' +
+    '<div class="mfstiles">' + tile(S.keep, '✅ هتفضل زي ما هي', '#E8F5E9', '#2E7D32') +
+    AM_KINDS.map(K => tile(K.k === 'أرشفة' ? S.arch : K.k === 'تسمية' ? S.ren : K.k === 'رجوع' ? S.back : S.warn, K.icon + ' ' + K.k, K.tb, K.tc)).join('') + '</div>';
+  const wait = C['مستني'] || 0, ok = C['اتعمل ✓'] || 0, fail = C['فشل'] || 0;
+  if (r.off) h += '<p class="mfsres" style="background:#FDECEA">⛔ الخدمة دي موقوفة من الإدارة (عداد pos-assist) - التنفيذ مستني لحد ما تتشغّل.</p>';
+  if (r.running) {
+    const tot = (run && run.total) || 0, dn = (run && run.done) || 0, pct = tot ? Math.round(dn / tot * 100) : 0;
+    const ph = !run || run.phase === 'wait' ? (r.queuePos > 0 ? 'مستني دوره (قبله ' + r.queuePos + ' فرع)' : 'هيبدأ خلال دقيقة') : run.phase === 'verify' ? 'بيتأكد من السيستم إن كل حاجة اتسجلت' : 'شغال';
+    h += '<div class="mfsres" style="background:#FFF4D6"><b>⏳ ' + ph + ' - ' + dn + ' من ' + tot + '</b>' +
+      '<div style="height:10px;background:#fff;border-radius:6px;margin:8px 0;overflow:hidden"><div style="height:100%;width:' + pct + '%;background:#F0A500"></div></div>' +
+      'تقدر تقفل الشاشة - التنفيذ بيكمّل على السيرفر لوحده.' + (run && run.err ? '<br>⚠️ آخر مشكلة: ' + esc(run.err) + ' (هيحاول تاني لوحده)' : '') + '</div>';
+  } else if (run && run.phase === 'done') {
+    h += '<div class="mfsres" style="background:' + (run.fail ? '#FDECEA' : '#E8F5E9') + '"><b>✅ التنفيذ خلص ' + esc(new Date(run.end).toLocaleString('ar-EG')) + (run.by ? ' (' + esc(run.by) + ')' : '') +
+      ': اتأكد ' + run.ok + (run.fail ? ' • فشل ' + run.fail : '') + '</b></div>';
+  } else if (run && run.phase === 'stopped') h += '<div class="mfsres" style="background:#FDECEA"><b>⏹ التنفيذ اتوقف' + (run.stoppedBy ? ' (' + esc(run.stoppedBy) + ')' : '') + '</b>' + (run.err ? '<br>' + esc(run.err) : '') + '</div>';
+  h += '<p style="font-size:14px">الحالة: مستني <b>' + wait + '</b> • اتعمل <b style="color:#2E7D32">' + ok + '</b>' + (fail ? ' • فشل <b style="color:#C62828">' + fail + '</b>' : '') +
+    (C['يدوي'] ? ' • يدوي <b>' + C['يدوي'] + '</b>' : '') + (C['اتشال من المعاينة'] ? ' • اتشال ' + C['اتشال من المعاينة'] : '') + '</p>';
+  if (r.rows) {
+    const canPick = !r.running;
+    AM_KINDS.forEach(K => {
+      const L = r.rows.filter(x => x[1] === K.k);
+      if (!L.length) return;
+      const n = amShowN[K.k] || 300, W = L.filter(x => x[8] === 'مستني');
+      const allOn = W.length && W.every(x => !amSkip.has(x[0]));
+      h += '<details class="mfssec"' + (K.k !== 'تنبيه' || L.length < 50 ? ' open' : '') + '><summary>' + K.icon + ' ' + K.t + ' (' + L.length + ')</summary><p class="hint">' + K.d + '</p>' +
+        '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th>' + (canPick && W.length ? '<input type="checkbox" title="الكل" ' + (allOn ? 'checked' : '') + ' data-k="' + K.k + '" onchange="amAll(this.dataset.k,this.checked)">' : '') + '</th>' +
+        '<th>الاسم دلوقتي</th><th>هيبقى</th><th>الباركود</th><th>التصنيف</th><th>الكمية</th><th>الحالة</th></tr></thead><tbody>' +
+        L.slice(0, n).map(x => {
+          const pick = canPick && x[8] === 'مستني';
+          const col = x[8] === 'فشل' ? '#C62828' : x[8] === 'اتعمل ✓' ? '#2E7D32' : 'inherit';
+          return '<tr><td style="width:1%">' + (pick ? '<input type="checkbox" class="amChk" data-r="' + x[0] + '" ' + (amSkip.has(x[0]) ? '' : 'checked') + ' onchange="amTog(this)">' : '') + '</td>' +
+            '<td>' + esc(x[2]) + '</td><td style="color:#1460A8">' + (x[3] !== x[2] ? esc(x[3]) : '<span style="color:var(--muted)">زي ما هو</span>') + '</td>' +
+            '<td class="bc">' + esc(x[4]) + '</td><td>' + esc(x[5]) + (x[6] && x[6] !== x[5] ? ' ← <b>' + esc(x[6]) + '</b>' : '') + '</td><td>' + esc(x[7]) + '</td>' +
+            '<td style="color:' + col + '">' + esc(x[8]) + (x[9] ? '<div class="bc" style="direction:rtl">' + esc(x[9]) + '</div>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        (L.length > n ? '<p style="text-align:center"><button class="btn soft" data-k="' + K.k + '" onclick="amMore(this.dataset.k)">اعرض كمان (' + (L.length - n) + ')</button></p>' : '') + '</details>';
+    });
+    if (!r.rows.length) h += '<p class="mfsres" style="background:#E8F5E9">✅ الفرع ده متظبّط على المخزن - مفيش حاجة محتاجة تتغيّر.</p>';
+  } else {
+    const F = r.fails || [], R = r.recent || [];
+    if (R.length) h += '<details class="mfssec" open><summary>✅ آخر اللي اتعمل</summary><div style="overflow-x:auto"><table class="mfstab"><tbody>' +
+      R.map(x => '<tr><td>' + esc(x[1]) + '</td><td>' + esc(x[2]) + '</td><td style="color:#1460A8">' + esc(x[3]) + '</td><td class="bc">' + esc(x[4]) + '</td></tr>').join('') + '</tbody></table></div></details>';
+    if (F.length) h += '<details class="mfssec" open><summary>❌ اللي فشل (' + F.length + ')</summary><div style="overflow-x:auto"><table class="mfstab"><tbody>' +
+      F.map(x => '<tr><td>' + esc(x[2]) + '</td><td class="bc">' + esc(x[4]) + '</td><td>' + esc(x[9]) + '</td></tr>').join('') + '</tbody></table></div></details>';
+  }
+  box.innerHTML = h;
+  const nRun = r.rows ? r.rows.filter(x => x[8] === 'مستني' && !amSkip.has(x[0])).length : wait;
+  amActs(r.running
+    ? '<button class="btn" style="background:#C62828" onclick="amStop()">⏹ وقّف التنفيذ</button><button class="btn soft" onclick="amPick()">🔄 حدّث</button>'
+    : '<button class="btn soft" onclick="amScan()">🔍 معاينة جديدة</button>' +
+      (nRun ? '<button class="btn" id="amGo" style="background:#C62828" onclick="amRun()">✅ نفّذ (' + nRun + ')</button>' : '') +
+      (fail ? '<button class="btn soft" onclick="amRetry()">🔁 جرّب الفاشل تاني (' + fail + ')</button>' : '') +
+      '<button class="btn soft" onclick="amExcel()">⬇️ إكسل</button>');
+}
+function amTog(c) { const n = +c.dataset.r; if (c.checked) amSkip.delete(n); else amSkip.add(n); amCountBtn(); }
+function amAll(k, on) { amR.rows.filter(x => x[1] === k && x[8] === 'مستني').forEach(x => { if (on) amSkip.delete(x[0]); else amSkip.add(x[0]); }); amPaint(); }
+function amMore(k) { amShowN[k] = (amShowN[k] || 300) + 500; amPaint(); }
+function amCountBtn() {
+  const b = $('amGo'); if (!b || !amR || !amR.rows) return;
+  const n = amR.rows.filter(x => x[8] === 'مستني' && !amSkip.has(x[0])).length;
+  b.textContent = '✅ نفّذ (' + n + ')'; b.disabled = !n;
+}
+async function amPoll() {
+  const b = $('amBr'); if (!b || !$('amBox')) return clearInterval(amTimer);
+  try {
+    const r = await arApi('amStatus', { token, branch: b.value });
+    if (!r.running) { amPick(); toast(r.run && r.run.phase === 'done' ? '✅ التنفيذ خلص: اتأكد ' + r.run.ok + (r.run.fail ? ' • فشل ' + r.run.fail : '') : 'التنفيذ وقف'); return; }
+    amR = Object.assign(r, { rows: null }); amPaint();
+  } catch (e) { /* النت فصل: نحاول المرة الجاية */ }
+}
+async function amScan() {
+  const b = $('amBr').value; if (!b || amBusy) return;
+  amBusy = true; clearInterval(amTimer); amActs('');
+  $('amBox').innerHTML = '<p class="mfswait">⏳ بجيب أصناف المخزن وأصناف ' + esc(b) + ' والأرشيف وبقارن... (دقيقة أو اتنين - سيب الشاشة مفتوحة لحد ما المعاينة تخلص)</p>';
+  try { amR = await arApi('amScan', { token, branch: b }); amSkip = new Set(); amShowN = {}; amPaint(); toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم'); }
+  catch (e) { toast(msg(e)); amPick(); }
+  amBusy = false;
+}
+async function amRun() {
+  const b = $('amBr').value; if (!b || amBusy || !amR || !amR.rows) return;
+  const W = amR.rows.filter(x => x[8] === 'مستني' && !amSkip.has(x[0]));
+  if (!W.length) return toast('مفيش ولا صنف عليه علامة صح');
+  const c = k => W.filter(x => x[1] === k).length;
+  if (!confirm('هيتغيّر في سيستم ' + b + ':\n🗄️ أرشفة ' + c('أرشفة') + ' • 🏷️ تسمية ' + c('تسمية') + ' • ↩️ رجوع ' + c('رجوع') +
+    '\nالكمية والسعر والباركود مش هيتلمسوا، والاسم والتصنيف القديم محفوظين في الشيت.\nالتنفيذ هيكمّل على السيرفر لوحده حتى لو قفلت الشاشة. نبدأ؟')) return;
+  amBusy = true;
+  const skip = amR.rows.filter(x => x[8] === 'مستني' && amSkip.has(x[0])).map(x => x[0]);
+  try { amR = await arApi('amRun', { token, branch: b, skip }); amPaint(); toast('التنفيذ بدأ ✅ - تقدر تقفل الشاشة'); } catch (e) { toast(msg(e)); }
+  amBusy = false;
+}
+async function amRetry() {
+  const b = $('amBr').value; if (!b || amBusy) return;
+  amBusy = true;
+  try { amR = await arApi('amRetry', { token, branch: b }); amPaint(); toast('الفاشل رجع للتنفيذ ✅'); } catch (e) { toast(msg(e)); }
+  amBusy = false;
+}
+async function amStop() {
+  const b = $('amBr').value; if (!b) return;
+  if (!confirm('توقف التنفيذ على ' + b + '؟\nاللي اتعمل بيفضل زي ما هو، والباقي يفضل «مستني» وتقدر تكمّله بعدين بـ«نفّذ».')) return;
+  try { await arApi('amStop', { token, branch: b }); amPick(); toast('التنفيذ اتوقف ⏹'); } catch (e) { toast(msg(e)); }
+}
+// ---------- إكسل بلوجو مدقق: شيت لكل نوع ----------
+async function amExcel() {
+  const b = $('amBr').value; if (!b) return;
+  toast('⏳ بجهّز الإكسل...');
+  try {
+    const [r] = await Promise.all([amR && amR.rows ? amR : arApi('amStatus', { token, branch: b, full: true }), jrpScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js')]);
+    const ExcelJS = window.ExcelJS, logoB64 = await jrpLogoB64();
+    const wb = new ExcelJS.Workbook(); wb.creator = 'مدقق';
+    const logo = logoB64 ? wb.addImage({ base64: logoB64, extension: 'png' }) : null;
+    const navy = 'FF0B3D6E', thin = { style: 'thin', color: { argb: 'FFC9D6E3' } }, border = { top: thin, left: thin, bottom: thin, right: thin };
+    const cols = ['م', 'الاسم دلوقتي', 'هيبقى', 'الباركود', 'التصنيف دلوقتي', 'التصنيف الجديد', 'الكمية', 'الحالة', 'ملاحظة'], W = [6, 40, 44, 18, 22, 22, 10, 14, 40];
+    const when = r.scan ? new Date(r.scan.at).toLocaleString('ar-EG') : '';
+    AM_KINDS.forEach(K => {
+      const L = (r.rows || []).filter(x => x[1] === K.k);
+      const ws = wb.addWorksheet(K.k, { views: [{ rightToLeft: true, state: 'frozen', ySplit: 5 }] });
+      ws.columns = W.map(w => ({ width: w }));
+      ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+      ws.pageSetup.printTitlesRow = '5:5';
+      if (logo !== null) ws.addImage(logo, { tl: { col: 0.1, row: 0.15 }, ext: { width: 190, height: 64 } });
+      ws.mergeCells(1, 3, 1, cols.length); ws.mergeCells(2, 3, 2, cols.length); ws.mergeCells(3, 3, 3, cols.length);
+      ws.getCell(1, 3).value = K.icon + ' ' + K.t + ' - فرع ' + b; ws.getCell(1, 3).font = { bold: true, size: 15, color: { argb: navy } };
+      ws.getCell(2, 3).value = 'المعاينة: ' + when + '   •   الملف اتعمل: ' + new Date().toLocaleString('ar-EG'); ws.getCell(2, 3).font = { size: 11, color: { argb: 'FF4A5868' } };
+      ws.getCell(3, 3).value = K.d; ws.getCell(3, 3).font = { bold: true, size: 11, color: { argb: 'FFB3261E' } };
+      ws.getRow(1).height = 28; ws.getRow(2).height = 20; ws.getRow(3).height = 22;
+      const hr = ws.getRow(5); hr.values = cols; hr.height = 26;
+      hr.eachCell(c => { c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: navy } }; c.alignment = { vertical: 'middle', horizontal: 'center' }; c.border = border; });
+      L.forEach((x, i) => {
+        const row = ws.getRow(6 + i);
+        row.values = [i + 1, x[2], x[3], x[4], x[5], x[6], x[7] === '' ? null : (isNaN(+x[7]) ? x[7] : +x[7]), x[8], x[9]];
+        row.eachCell({ includeEmpty: true }, (c, k) => { if (k > cols.length) return; c.border = border; c.alignment = { vertical: 'middle', wrapText: true }; if (i % 2) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF6F9FD' } }; });
+      });
+      if (!L.length) { ws.mergeCells(6, 1, 6, cols.length); ws.getCell(6, 1).value = '✅ مفيش أصناف هنا'; }
+    });
+    const buf = await wb.xlsx.writeBuffer();
+    saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ('ظبط أصناف ' + b + ' على المخزن - ' + new Date().toISOString().slice(0, 10)).replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
+  } catch (e) { toast(msg(e)); }
 }
 
 // ---------- تحديث شيت أصناف المخزن (من سيستم المخزن 4 مرات في اليوم) ----------
@@ -6931,7 +7128,7 @@ const PA_SERVERS = [
   { k: 'sh', name: '🔄 الورديات', color: '#3949AB', get: () => shu, html: () => shuHtml() },
   { k: 'ii', name: '🖼️ صور الأصناف', color: '#8E24AA', get: () => iiu, html: () => iiuHtml() },
   { k: 'ts', name: '🧾 تسوية خزنة الدعم', color: '#00897B', get: () => tsu, html: () => tsuHtml() },
-  { k: 'ar', name: '🏷️ تسمية أصناف الأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() },
+  { k: 'ar', name: '🧹 أصناف الفروع والأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() },
   { k: 'jp', name: '📥 سيرفر الجرد (سحب + علامة + رفع)', color: '#EF6C00', get: () => jpu, html: () => jpuHtml() }
 ];
 function paSum() {
