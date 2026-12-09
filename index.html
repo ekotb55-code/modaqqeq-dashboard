@@ -1419,6 +1419,9 @@ function srFlags(L) {
   const out = {}, pl = {};
   if (pos && cur && pos.id === cur.invoice.id && pos.lines) pos.lines.forEach(x => { pl[x.n] = x; });
   (L || []).forEach(l => {
+    // الفرع (أبو سمرة) داس «نعم» في التطبيق على نفس سعر الشراء ده: مش «مش منطقي» (لا زيادة ولا بيع أقل من الشراء)
+    const ok = lskOf(l);
+    if (ok && Math.abs((Number(l.piecePrice) || 0) - (Number(ok.buy) || 0)) < 0.01) return;
     const why = [], buy0 = Number(l.piecePrice) || 0, buy = netBuy(buy0), dTxt = buy !== buy0 ? ' بعد خصم ' + discOf(cur.invoice) + '%' : '';
     if (l.oldPrice > 0 && buy0 >= l.oldPrice * (1 + SR_PCT / 100)) {
       const pc = Math.round((buy0 / l.oldPrice - 1) * 100);
