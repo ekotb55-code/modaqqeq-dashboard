@@ -168,7 +168,6 @@
   /* ===== 💰 شاشة المحصّل (الدور «محصل»): التحصيل اليومي بس، كروت على الموبايل ومن غير أي تعديل ===== */
   body.colmode .tabs, body.colmode #savBar, body.colmode .shareb, body.colmode .col-adm { display: none !important; }
   body.colmode main { padding-top: 10px; }
-  .clsrch { width: 100%; padding: 11px 14px; border: 1.5px solid var(--line); border-radius: 14px; font-family: inherit; font-size: 15px; margin: 4px 0 10px; background: #fff; }
   .clcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .clc { background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(11,61,110,.07); border-inline-start: 5px solid #C9D3E0; }
   .clc.bad { border-inline-start-color: #E03131; } .clc.ok { border-inline-start-color: #2F9E44; } .clc.mid { border-inline-start-color: #2F9E44; }
@@ -186,7 +185,7 @@
     body.colmode .clwrap { padding: 10px; gap: 10px; }
     body.colmode .cal { width: 100%; padding: 8px; }
     body.colmode .cal .d { padding: 9px 0; }
-    body.colmode .clside { min-width: 0; }
+    body.colmode .clside, body.colmode .clsearch { flex: 1 1 100%; width: 100%; min-width: 0; }
   }
   /* ===== ستايل مبهج لتابة المرتجعات ===== */
   .rhero { background: linear-gradient(135deg, #1E57CC, #1544A0); color: #fff; border-radius: 24px; padding: 18px 22px; margin: 14px 0; display: flex; gap: 18px; flex-wrap: wrap; align-items: center; box-shadow: 0 10px 26px rgba(21,68,160,.25); }
@@ -565,7 +564,6 @@
       <div id="clNight"></div>
       <div id="clProg" class="hidden"></div>
       <div class="stats" id="clStats"></div>
-      <input id="clQ" class="clsrch hidden" placeholder="🔎 دوّر على فرع…" oninput="colDraw()">
       <div id="clList"></div>
     </div>
     <div id="ordSec" class="hidden">
@@ -677,7 +675,6 @@ function start() {
   $('me').textContent = me;
   if (isCol()) {
     document.body.classList.add('colmode');
-    $('clQ').classList.remove('hidden');
     $('clHelp').textContent = 'دوس يوم واحد، أو يوم البداية وبعده يوم النهاية، وبعدين «عرض». الأيام اللي بالأحمر بس هي اللي اتقفلت.';
     // بعد ما السكريبت كله يخلص (الدخول المحفوظ بيشتغل قبل تعريف متغيرات التابات)
     document.querySelector('main > .filters').classList.add('hidden');
@@ -2534,7 +2531,7 @@ function colDraw() {
 
 // 💰 شاشة المحصّل: كارت لكل فرع (المفروض / اتحصّل / الفرق) - من غير نسب تتعدّل
 function colDrawCards() {
-  const days = colDaysSel, multi = days.length > 1, q = colAr_(($('clQ').value || '').trim());
+  const days = colDaysSel, multi = days.length > 1, q = colQ();
   const T = { net: 0, exp: 0, paid: 0, diff: 0, n: 0 };
   const cls = v => Math.abs(v) < 1 ? 'ok' : v < 0 ? 'bad' : 'mid';
   const rw = (l, v, x) => '<div class="rw' + (x || '') + '"><span>' + l + '</span>' + v + '</div>';
@@ -2542,7 +2539,7 @@ function colDrawCards() {
   colStores.forEach(s => {
     const d = colRes[s] || {}, t = colSum(s);
     if (t) { T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++; }
-    if (q && colAr_(s).indexOf(q) === -1) return;
+    if (q && arNorm(s).indexOf(q) === -1) return;
     if (!t) {
       cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(s) + '</span></div><div class="wait">' +
         (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div></div>';
@@ -2566,7 +2563,6 @@ function colDrawCards() {
   $('clStats').innerHTML = [['الأيام', per], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج']]
     .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
 }
-function colAr_(s) { return String(s || '').replace(/ى/g, 'ي').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').toLowerCase(); }
 
 async function colSetPct(i, v) {
   const s = colStores[i], pct = Number(v);
