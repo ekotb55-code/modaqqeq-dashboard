@@ -398,6 +398,16 @@
   .ps-br { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin: 10px 0; }
   .ps-br .b { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 13px; }
   .ps-br .b.ok { border-color: #A7E3B5; background: #F2FBF4; } .ps-br .b.err { border-color: #F5B5B5; background: #FFF4F4; } .ps-br .b.now { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-ring); }
+  .btn.sm { padding: 5px 11px; font-size: 12.5px; border-radius: 10px; }
+  .ps-rep { margin: 14px 0; scroll-margin-top: 80px; }
+  .ps-rep-h { background: var(--acc-soft); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .ps-flt { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  .ps-f { border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .ps-f b { margin-inline-start: 4px; } .ps-f.on { outline: 3px solid var(--acc-ring); border-color: var(--acc); }
+  .ps-f:not(.c-bad):not(.c-ok):not(.c-warn):not(.c-wait).on { background: var(--acc); color: #fff; }
+  .ps-t td, .ps-ht td { padding: 7px 10px; font-size: 13.5px; }
+  .ps-hh { margin: 22px 0 8px; font-size: 17px; }
+  .ps-ht tr.sel td { background: #FFF7E6; }
   .ps-bar { height: 12px; border-radius: 99px; background: #E6EDF5; overflow: hidden; margin: 8px 0; } .ps-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc-2)); transition: width .4s; }
   body[data-tab="ord"]  { --acc: #C2410C; --acc-2: #F59E0B; --acc-soft: #FFF4E5; --acc-ring: rgba(194,65,12,.18); }
   #tabOrd.on  { background: linear-gradient(135deg, #F59E0B, #C2410C); box-shadow: 0 6px 16px rgba(194,65,12,.35); }
@@ -2752,13 +2762,18 @@ async function psFile(inp, kind) {
   $('psBox').innerHTML = '<div class="empty">⏳ بيقارن ' + rows.length + ' صنف بأصناف نسخة المخزن (' + label + ')…</div>';
   try {
     const j = await api('retDPsUpload', { kind, rows, file: f.name });
-    psJob = j.job; psDraw();
+    psJob = j.job; psSel = ''; psFlt = 'all'; psDraw(); psHistLoad();
     toast(psJob.changed ? '✅ ' + psJob.changed + ' صنف سعره اتغيّر - التحديث بدأ على المخزن والفروع' : 'مفيش ولا صنف سعره اتغيّر');
     psPoll();
   } catch (e) { $('psBox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
 }
 async function psLoad() {
-  try { const j = await api('retDPsStatus', {}); psJob = j.job; psDraw(); psPoll(); }
+  try {
+    const j = await api('retDPsStatus', {}); psJob = j.job;
+    const run = !!(psJob && psJob.running);
+    if (psHist === null || (psWasRunning && !run)) psHistLoad();
+    psWasRunning = run; psDraw(); psPoll();
+  }
   catch (e) { $('psBox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
 }
 function psPoll() {
@@ -2775,7 +2790,7 @@ function psBody(J, forPrint) {
   const pct = q.length ? Math.round(doneN / q.length * 100) : 100;
   const state = J.running ? (J.alive ? '⏳ شغال…' : '⚠️ واقف من فترة - هيكمّل في الدقيقة الجاية') : J.stopped ? '⏹ اتوقف (' + esc(J.stopped) + ')' : '✅ خلص';
   let h = '<div style="margin:6px 0 4px"><b>' + esc(J.label) + '</b>' + (J.only ? ' • تجربة على ' + esc(J.only) + ' بس' : '') + ' • ' + esc(J.file || '') + ' • ' + esc(J.by || '') + ' • ' + dt(J.at) + ' • <b>' + state + '</b></div>';
-  h += '<div class="stats">' + [['أصناف الملف', J.total], ['سعرها اتغيّر', J.changed], ['زي ما هي', J.same], ['مش موجودة في المخزن', J.miss], ['متكررة في المخزن', J.dup], ['سعرها مش رقم', J.bad]]
+  h += '<div class="stats">' + [['أصناف الملف', J.total], ['سعرها اتغيّر', J.changed], ['زي ما هي', J.same], ['مش موجودة في المخزن', J.miss], ['متكررة في المخزن', J.dup], ['سعرها مش رقم', J.bad]].concat(J.rpt ? [['متكرر في الملف', J.rpt]] : [])
     .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + (x[1] || 0) + '</div></div>').join('') + '</div>';
   if (q.length) {
     h += '<div><b>الفروع: ' + doneN + ' من ' + q.length + '</b> • ✓ ' + okN + (errN ? ' • ✗ ' + errN : '') + '</div>';
@@ -2788,24 +2803,161 @@ function psBody(J, forPrint) {
           : '<div class="b ' + (x.err ? 'err' : x.at ? 'ok' : now ? 'now' : '') + '"><b>' + esc(b) + '</b><br>' + esc(st) + (x.ok ? ' • ' + x.ok + ' صنف' : '') + '</div>';
       }).join('') + (forPrint ? '</tbody></table>' : '</div>');
   }
-  const lst = (t, arr, n) => arr && arr.length ? (forPrint ? '<h4>' + t + ' (' + n + ')</h4><div>' + arr.map(esc).join(' • ') + '</div>'
-    : '<details style="margin:8px 0"><summary><b>' + t + ' (' + n + ')</b></summary><div style="padding:8px;line-height:1.9">' + arr.map(esc).join(' • ') + (n > arr.length ? ' …' : '') + '</div></details>') : '';
+  if (J.hasRep) return h; // التقرير الكامل (كل صنف بحالته) بيترسم تحت في psRepHtml
+  // رفعات قبل التقرير الكامل: القوايم تحت بعض ومفتوحة
+  const lst = (t, arr, n, tag) => arr && arr.length ? (forPrint ? '<h4>' + t + ' (' + n + ')</h4><table><tbody>' + arr.map(x => '<tr><td>' + esc(x) + '</td><td>' + tag + '</td></tr>').join('') + '</tbody></table>'
+    : '<details open style="margin:8px 0"><summary><b>' + t + ' (' + n + ')</b></summary><table class="tbl ps-t"><tbody>' + arr.map(x => '<tr><td>' + esc(x) + '</td><td><span class="chip c-bad">' + tag + '</span></td></tr>').join('') + '</tbody></table>' + (n > arr.length ? '<div class="ord-note">ظاهر ' + arr.length + ' من ' + n + '</div>' : '') + '</details>') : '';
   if (J.sample && J.sample.length) {
     const rows = J.sample.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="num">' + num(r[1]) + '</td><td class="num"><b>' + num(r[2]) + '</b></td><td class="num" style="color:' + (r[2] > r[1] ? '#C62828' : '#1F9E3E') + '">' + (r[2] > r[1] ? '▲ ' : '▼ ') + num(Math.abs(r[2] - r[1])) + '</td></tr>').join('');
     const tbl = '<table class="' + (forPrint ? '' : 'tbl') + '"><thead><tr><th>الصنف</th><th>القديم</th><th>الجديد</th><th>الفرق</th></tr></thead><tbody>' + rows + '</tbody></table>';
     h += forPrint ? '<h4>الأصناف اللي اتغيّرت (' + J.changed + ')</h4>' + tbl : '<details open style="margin:8px 0"><summary><b>الأصناف اللي اتغيّرت (' + J.changed + ')' + (J.changed > J.sample.length ? ' - أول ' + J.sample.length : '') + '</b></summary>' + tbl + '</details>';
   }
-  h += lst('مش موجودة في المخزن بالاسم ده', J.missList, J.miss) + lst('متكررة في المخزن - ما اتغيّرتش', J.dupList, J.dup) + lst('سعرها مش رقم', J.badList, J.bad);
+  h += lst('مش موجودة في المخزن بالاسم ده', J.missList, J.miss, 'غير موجود') + lst('متكررة في المخزن - ما اتغيّرتش', J.dupList, J.dup, 'متكرر في المخزن') + lst('سعرها مش رقم', J.badList, J.bad, 'سعرها مش رقم');
   return h;
 }
 function psDraw() {
   $('psStopB').classList.toggle('hidden', !(psJob && psJob.running));
-  if (!psJob) { $('psBox').innerHTML = '<div class="empty">ارفع ملف إكسل فيه اسم الصنف والسعر علشان تبدأ.</div>'; return; }
-  $('psBox').innerHTML = psBody(psJob, false);
+  const top = psJob ? psBody(psJob, false) : '<div class="empty">ارفع ملف إكسل فيه اسم الصنف والسعر علشان تبدأ.</div>';
+  $('psBox').innerHTML = top + psRepHtml() + psHistHtml();
 }
 function psPrint() {
+  if (psShownId()) return psPdf(psShownId());
   if (!psJob) return toast('مفيش تحديث أسعار يتطبع');
   doPrint(psBody(psJob, true), 'تحديث ' + psJob.label + ' - أبو سمرة');
+}
+// ---------- تقرير كل رفعة (كل صنف بحالته) + سجل الرفعات ----------
+// الحالات من السيرفر: c اتغيّر · s ثابت · m غير موجود · d متكرر في المخزن · b السعر مش رقم · f متكرر في الملف
+const PS_ST = { m: ['غير موجود', 'c-bad'], c: ['اتغيّر', 'c-warn'], s: ['ثابت', 'c-ok'], d: ['متكرر في المخزن', 'c-wait'], b: ['سعرها مش رقم', 'c-wait'], f: ['متكرر في الملف', 'c-wait'] };
+const PS_ORDER = ['m', 'c', 's', 'd', 'b', 'f'];
+const PS_MAXROWS = 3000;
+let psRep = {}, psRepBusy = {}, psSel = '', psFlt = 'all', psHist = null, psHistErr = '', psWasRunning = false;
+
+function psCurId() { return psJob && psJob.hasRep ? psJob.id : ''; }
+function psShownId() { return psSel || psCurId(); }
+function psCounts(rows) { const c = { all: rows.length }; rows.forEach(r => c[r[1]] = (c[r[1]] || 0) + 1); return c; }
+function psDiff(r) { return r[1] === 'c' || r[1] === 's' ? Math.round((Number(r[3]) - Number(r[2])) * 1000) / 1000 : null; }
+
+async function psRepLoad(id, force) {
+  if (!id || psRepBusy[id] || (psRep[id] && !force)) return psRep[id];
+  psRepBusy[id] = true;
+  try { psRep[id] = await api('retDPsRep', { id }); }
+  catch (e) { psRep[id] = { err: msg(e) }; }
+  finally { delete psRepBusy[id]; }
+  if (tab === 'ps') psDraw();
+  return psRep[id];
+}
+async function psHistLoad() {
+  try { const j = await api('retDPsHist', {}); psHist = j.list || []; psHistErr = ''; }
+  catch (e) { psHist = psHist || []; psHistErr = msg(e); }
+  if (tab === 'ps') psDraw();
+}
+function psSetFlt(f) { psFlt = f; psDraw(); }
+function psView(id) {
+  psSel = id === psCurId() ? '' : id; psFlt = 'all';
+  psRepLoad(psShownId()); psDraw();
+  setTimeout(() => { const el = $('psRepSec'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+}
+
+// صندوق التقرير اللي ظاهر (آخر رفعة، أو رفعة اختارها من السجل)
+function psRepHtml() {
+  const id = psShownId();
+  if (!id) return '';
+  const R = psRep[id];
+  let h = '<div id="psRepSec" class="ps-rep">';
+  if (psSel) {
+    const m = (R && R.meta) || (psHist || []).find(x => x.id === psSel) || {};
+    h += '<div class="ps-rep-h"><b>📄 تقرير رفعة ' + esc(m.date || '') + '</b> • ' + esc(m.by || '') + ' • ' + esc(m.label || '') + (m.file ? ' • ' + esc(m.file) : '') +
+      ' <button class="btn soft sm" onclick="psView(\'\')">↩ رجوع لآخر رفعة</button></div>';
+  }
+  if (!R || psRepBusy[id]) { if (!R) psRepLoad(id); return h + '<div class="empty">⏳ بيحمّل التقرير…</div></div>'; }
+  if (R.err) return h + '<div class="empty">' + esc(R.err) + ' <button class="btn soft sm" onclick="psRepLoad(\'' + id + '\', true)">حاول تاني</button></div></div>';
+  const rows = R.rows || [], c = psCounts(rows);
+  if (psFlt !== 'all' && !c[psFlt]) psFlt = 'all';
+  h += '<div class="ps-flt">' + [['all', 'الكل', '']].concat(PS_ORDER.filter(k => c[k]).map(k => [k, PS_ST[k][0], PS_ST[k][1]]))
+    .map(x => '<button class="ps-f ' + x[2] + (psFlt === x[0] ? ' on' : '') + '" onclick="psSetFlt(\'' + x[0] + '\')">' + x[1] + ' <b>' + (c[x[0]] || 0) + '</b></button>').join('') +
+    '<span style="flex:1"></span><button class="btn sm" onclick="psXlsx(\'' + id + '\')">📥 إكسل</button><button class="btn soft sm" onclick="psPdf(\'' + id + '\')">🖨️ PDF</button></div>';
+  const list = rows.map((r, i) => [i + 1, r]).filter(x => psFlt === 'all' || x[1][1] === psFlt);
+  if (!list.length) return h + '<div class="empty">مفيش أصناف</div></div>';
+  h += '<div style="overflow-x:auto"><table class="tbl ps-t"><thead><tr><th>م</th><th>الصنف</th><th>الحالة</th><th>السعر القديم</th><th>السعر الجديد</th><th>الفرق</th></tr></thead><tbody>' +
+    list.slice(0, PS_MAXROWS).map(x => psRowHtml(x[0], x[1])).join('') + '</tbody></table></div>';
+  if (list.length > PS_MAXROWS) h += '<div class="ord-note">ظاهر أول ' + num(PS_MAXROWS) + ' صنف من ' + num(list.length) + ' — نزّل الإكسل علشان تشوفهم كلهم.</div>';
+  return h + '</div>';
+}
+function psRowHtml(n, r) {
+  const st = PS_ST[r[1]] || ['', ''], df = psDiff(r);
+  const nv = r[1] === 'b' || r[1] === 'f' ? esc(String(r[3] == null ? '' : r[3])) : num(r[3]);
+  return '<tr><td class="num" style="color:var(--muted)">' + n + '</td><td>' + esc(r[0]) + '</td><td><span class="chip ' + st[1] + '">' + st[0] + '</span></td>' +
+    '<td class="num">' + (r[2] === '' || r[2] == null ? '–' : num(r[2])) + '</td><td class="num"><b>' + nv + '</b></td>' +
+    '<td class="num" style="color:' + (df > 0 ? '#C62828' : df < 0 ? '#1F9E3E' : 'var(--muted)') + '">' + (df === null ? '–' : df === 0 ? '0' : (df > 0 ? '▲ ' : '▼ ') + num(Math.abs(df))) + '</td></tr>';
+}
+
+// سجل الرفعات تحت التقرير
+function psHistHtml() {
+  if (psHist === null) return '<h3 class="ps-hh">🗂️ سجل الرفعات</h3><div class="empty">⏳ بيحمّل السجل…</div>';
+  let h = '<h3 class="ps-hh">🗂️ سجل الرفعات (' + psHist.length + ')</h3>';
+  if (psHistErr && !psHist.length) return h + '<div class="empty">' + esc(psHistErr) + '</div>';
+  if (!psHist.length) return h + '<div class="empty">لسه مفيش رفعات متسجّلة — أول ما ترفع ملف هيظهر هنا.</div>';
+  const shown = psShownId();
+  return h + '<div style="overflow-x:auto"><table class="tbl ps-ht"><thead><tr><th>التاريخ والساعة</th><th>مين رفعها</th><th>النوع</th><th>الملف</th><th>أصناف</th><th>اتغيّر</th><th>ثابت</th><th>غير موجود</th><th>الحالة</th><th></th></tr></thead><tbody>' +
+    psHist.map(x => '<tr class="' + (x.id === shown ? 'sel' : '') + '"><td class="num">' + esc(x.date) + '</td><td><b>' + esc(x.by) + '</b></td><td>' + esc(x.label) + (x.only ? '<div style="font-size:12px;color:var(--muted)">تجربة على ' + esc(x.only) + '</div>' : '') + '</td>' +
+      '<td style="max-width:220px;word-break:break-word">' + esc(x.file) + '</td><td class="num">' + num(x.total) + '</td><td class="num">' + num(x.changed) + '</td><td class="num">' + num(x.same) + '</td><td class="num">' + num(x.miss) + '</td>' +
+      '<td style="font-size:12px">' + esc(x.state) + '</td><td style="white-space:nowrap"><button class="btn soft sm" onclick="psView(\'' + x.id + '\')">عرض</button> ' +
+      '<button class="btn soft sm" onclick="psXlsx(\'' + x.id + '\')">إكسل</button> <button class="btn soft sm" onclick="psPdf(\'' + x.id + '\')">PDF</button></td></tr>').join('') +
+    '</tbody></table></div>';
+}
+
+// ---------- إكسل (بلوجو مدقق) و PDF لرفعة ----------
+function psMetaOf(id, R) { return (R && R.meta) || (psHist || []).find(x => x.id === id) || {}; }
+function psSub(m) { return 'رفعها: ' + (m.by || '') + '  ·  ' + (m.date || '') + (m.file ? '  ·  الملف: ' + m.file : '') + (m.only ? '  ·  تجربة على ' + m.only : ''); }
+async function psXlsx(id) {
+  if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
+  toast('بيجهّز الملف…');
+  const R = await psRepLoad(id); if (!R || R.err) return toast((R && R.err) || 'التقرير مش جاهز');
+  const m = psMetaOf(id, R), rows = R.rows || [], c = psCounts(rows);
+  const wb = new ExcelJS.Workbook(), buf = await logoBuf();
+  const cols = ['م', 'اسم الصنف', 'الحالة', 'السعر القديم', 'السعر الجديد', 'الفرق'];
+  const sheetOf = (name, list) => {
+    const ws = wb.addWorksheet(sheetName(name));
+    ws.views = [{ rightToLeft: true, state: 'frozen', ySplit: 4 }];
+    if (buf) { try { const im = wb.addImage({ buffer: buf.slice(0), extension: 'png' }); ws.addImage(im, { tl: { col: 0, row: 0 }, ext: { width: 168, height: 56 } }); } catch (e) {} }
+    ws.getRow(1).height = 44;
+    ws.mergeCells('A2:F2'); ws.getCell('A2').value = 'تقرير تحديث ' + (m.label || 'الأسعار') + ' — ' + name + ' (' + list.length + ')';
+    ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } }; ws.getCell('A2').alignment = { horizontal: 'center' };
+    ws.mergeCells('A3:F3'); ws.getCell('A3').value = psSub(m);
+    ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
+    const hr = ws.getRow(4); hr.height = 24; cols.forEach((t, i) => { const cell = hr.getCell(i + 1); cell.value = t;
+      cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } }; cell.alignment = { horizontal: 'center', vertical: 'middle' }; });
+    ws.autoFilter = 'A4:F4';
+    list.forEach(x => {
+      const r = x[1], df = psDiff(r), isTxt = r[1] === 'b' || r[1] === 'f';
+      const row = ws.addRow([x[0], String(r[0]), (PS_ST[r[1]] || [''])[0], r[2] === '' || r[2] == null ? '' : Number(r[2]),
+        isTxt ? String(r[3] == null ? '' : r[3]) : Number(r[3]), df === null ? '' : df]);
+      row.eachCell((cl, n) => { cl.font = { name: 'Arial', size: 10 }; cl.alignment = { horizontal: n === 2 ? 'right' : 'center' }; });
+      if (r[1] === 'm') row.getCell(3).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFE0393E' } };
+      if (r[1] === 'c') row.getCell(3).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FFB7791F' } };
+      if (r[1] === 's') row.getCell(3).font = { name: 'Arial', size: 10, bold: true, color: { argb: 'FF22A04B' } };
+      if (df) row.getCell(6).font = { name: 'Arial', size: 10, bold: true, color: { argb: df > 0 ? 'FFE0393E' : 'FF22A04B' } };
+    });
+    [7, 50, 16, 14, 14, 12].forEach((w, i) => ws.getColumn(i + 1).width = w);
+  };
+  const all = rows.map((r, i) => [i + 1, r]);
+  sheetOf('الكل', all);
+  PS_ORDER.filter(k => c[k]).forEach(k => sheetOf(PS_ST[k][0], all.filter(x => x[1][1] === k)));
+  dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'تحديث ' + (m.label || 'الأسعار') + ' - ' + String(m.date || '').replace(':', '-') + '.xlsx');
+}
+async function psPdf(id) {
+  toast('بيجهّز التقرير…');
+  const R = await psRepLoad(id); if (!R || R.err) return toast((R && R.err) || 'التقرير مش جاهز');
+  const m = psMetaOf(id, R), rows = R.rows || [], c = psCounts(rows);
+  let h = (psJob && psJob.id === id) ? psBody(psJob, true) : '<div style="margin:4px 0 8px">' + esc(psSub(m)) + (m.state ? ' • <b>' + esc(m.state) + '</b>' : '') + '</div>';
+  h += '<div style="margin:8px 0"><b>أصناف الملف: ' + c.all + '</b>' + PS_ORDER.filter(k => c[k]).map(k => ' • ' + PS_ST[k][0] + ': <b>' + c[k] + '</b>').join('') + '</div>';
+  const all = rows.map((r, i) => [i + 1, r]);
+  PS_ORDER.filter(k => c[k]).forEach(k => {
+    h += '<h4>' + PS_ST[k][0] + ' (' + c[k] + ')</h4><table><thead><tr><th>م</th><th>الصنف</th><th>الحالة</th><th>القديم</th><th>الجديد</th><th>الفرق</th></tr></thead><tbody>' +
+      all.filter(x => x[1][1] === k).map(x => psRowHtml(x[0], x[1])).join('') + '</tbody></table>';
+  });
+  doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
 </body>
