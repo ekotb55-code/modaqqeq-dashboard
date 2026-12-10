@@ -733,6 +733,12 @@
   .mfstab .bc { color: var(--muted); font-size: 12.5px; direction: ltr; unicode-bidi: plaintext; }
   .mfstab .cmp div { padding: 2px 0; border-bottom: 1px dashed #EEF2F7; } .mfstab .cmp div:last-child { border: 0; }
   .mfswait { background: #FFF4D6; padding: 12px 14px; border-radius: 12px; font-weight: 700; }
+  .mfsprog { height: 10px; border-radius: 99px; background: #E3E9F0; overflow: hidden; margin: 8px 0 4px; }
+  .mfsprog i { display: block; height: 100%; background: linear-gradient(90deg, #1479D3, #22A04B); transition: width .4s; }
+  .mfsall td.n { text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .mfsall tr.cur td { background: #FFF8E6 !important; }
+  .mfsall tr.err td { background: #FFF5F4; }
+  .mfsall .st { white-space: nowrap; font-weight: 800; }
   @media (max-width: 760px) {
     #dlg:has(.mfsdlg) { padding: 0; }
     #dlg .box:has(.mfsdlg) { width: 100%; height: 100%; max-height: 100%; border-radius: 0; }
@@ -4064,7 +4070,7 @@ function tourSteps() {
     { el: '#navStores', t: 'المحلات 🏪', b: 'لوحة زي تريلو: عمود لكل محل وكل فاتورة كارت بالأحداث بتاعتها بالترتيب. ومنها تفتح شات الفرع العام.' },
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
     { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
-    { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص».\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.' },
+    { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص» - أو تدوس «🔄 افحص كل الفروع» فيلف عليهم واحد واحد ويطلعلك جدول بكل فرع، واللي فيه مشكلة مكتوب سببها.\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.\nبعد فحص كل الفروع: «🏭 عرّف الناقص في كل الفروع» بدوسة واحدة، و«🖨 اطبع التقرير» بلوجو مدقق. ولو حد طلبات جوجل خلص بيقف، و«▶ كمّل» يكمّل من نفس الفرع.' },
     { el: '#bsBtn', t: 'ظبّط أصناف الفرع على المخزن 🧹', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🧹 ظبّط أصناف الفرع على المخزن»: تختار الفرع وتدوس «🔍 معاينة» (مش بتغيّر حاجة).\nأي صنف باركوده مش في المخزن بيتأرشف واسمه يبدأ بـ«ارشيف»، واللي اتأرشف غلط بيرجع لتصنيفه.\nشيل علامة الصح من اللي مش عايزه، ودوس «✅ نفّذ» - التنفيذ بيكمّل لوحده حتى لو قفلت الشاشة. وفيه «⬇️ إكسل» بلوجو مدقق.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
@@ -4103,7 +4109,7 @@ function tourSpeak(st) {
 function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoice ? '1' : '0'); if (tourVoice) tourSpeak(tourL[tourI]); else tourHush(); tourShow(tourI); }
 const TOUR_SAY = {
   'ظبّط أصناف الفرع على المخزن 🧹': 'ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. تِخْتار الفَرْع، وتِدوس مُعايْنَة، وِدي مِش بِتْغَيَّر حاجَة. أَيّ صِنْف الباركود بِتاعُه مِش في المَخْزَن، بِيِتْأَرْشِف، واسْمُه يِبْدَأ بِكِلْمِة أَرْشيف. واللي اتْأَرْشِف غَلَط، بِيِرْجَع لِتَصْنيفُه. شيل عَلامِة الصَّحّ مِن اللي مِش عايْزُه، ودوس نَفِّذ. التَّنْفيذ بِيْكَمِّل لِوَحْدُه، حَتّى لَوْ قَفَلْت الشّاشَة. وفيه كَمان إِكْسِل بِلوجو مُدَقِّق.',
-  'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ.',
+  'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. أَوْ تِدوس اِفْحَص كُلّ الفُروع، فَيِلِفّ عَلِيهُم واحِد واحِد، ويِطْلَعْلَك جَدْوَل بِكُلّ فَرْع، واللي فيه مُشْكِلَة مَكْتوب سَبَبْها. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ. وبَعْد فَحْص كُلّ الفُروع، دُوس عَرَّف النّاقِص في كُلّ الفُروع، بِدوسَة واحْدَة، واطْبَع التَّقْرير بِلوجو مُدَقِّق. ولَوْ حَدّ طَلَبات جوجِل خِلِص، بِيُقَف، ودُوس كَمِّل، يِكَمِّل مِن نَفْس الفَرْع.',
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
   'النافذة الجديدة 🪟': 'النّافْذَة الجِديدَة. دُوس عَلى أَيّ فاتورَة، أَوْ تاسْك، أَوْ تَذْكَرَة، أَوْ تَحْميل: هَتِتْفِتِح في نافْذَة كِبيرَة في نُصّ الشّاشَة، وتِشْتَغَل فيها عَلى طول. فُوق عَلى الشِّمال: عَلامِة الشَّرْطَة بِتْصَغَّرْها لِشَريط تَحْت، تِدوس عَلِيه تِرْجَع زَيّ ما سِبْتَها. وعَلامِة الإِكْس بِتِقْفِلْها. ويِنْفَع تْصَغَّر كَذا حاجَة مَعَ بَعْض.',
@@ -6270,25 +6276,30 @@ async function baRun() {
 // ---------- مزامنة التصنيع من المخزن للفروع (ManufSync.gs) ----------
 // أي صنف متعرّف تصنيعه في «نسخة المخزن» ومش متعرّف في الفرع ← بيتعرّف بنفس المكوّنات والكميات والناتج
 // المختلف والناقص بيظهروا في التقرير بس (مفيش تعديل عليهم)
-let mfsBusy = false, mfsLastR = null;
+let mfsBusy = false, mfsLastR = null, mfsBrList = [];
+const mfsFull = {}; // آخر نتيجة كاملة لكل فرع (في الذاكرة بس)
 async function mfsDlg() {
   clearInterval(bsTimer);
   let r; try { r = await api('dMfsBranches', { token }, true); } catch (e) { return toast(msg(e)); }
   const last = r.last || {};
+  mfsBrList = r.branches || []; mfsView = 'one';
   dlg('<div class="mfsdlg">' +
     '<div class="mfstop"><h3>🏭 مزامنة التصنيع من المخزن</h3>' +
     '<p class="mfsdesc">بيقارن «تعريف التصنيع» في الفرع بالمخزن. أي صنف متعرّف في المخزن ومش متعرّف في الفرع بيتعرّف بنفس المكوّنات والكميات وناتج التصنيع بالظبط (المطابقة بالباركود).<br>' +
     'الصنف اللي تعريفه مختلف، أو مش موجود في أصناف الفرع، بيظهر في التقرير بس ومش بيتلمس.</p>' +
     '<div class="mfsrow"><label for="mfsBr">الفرع</label><select id="mfsBr" onchange="mfsPick()"><option value="">— اختار الفرع —</option>' +
-    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select></div></div>' +
+    (r.branches || []).map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
+    '<span style="color:var(--muted)">أو</span><button class="btn" onclick="mfsAllStart()">🔄 افحص كل الفروع (' + mfsBrList.length + ')</button></div></div>' +
     '<div id="mfsBox">' + mfsLastHtml(last) + '</div>' +
     '<div class="mfsfoot"><span id="mfsActs" style="display:contents"></span><span class="sp"></span>' +
     '<button class="btn soft" onclick="bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="closeDlg()">قفل</button></div>' +
     '</div>');
+  if (!mfsAll) mfsAllLoad();
+  if (mfsAll && (mfsAllBusy || mfsAll.stopped || mfsAll.doneAt)) mfsAllView();
 }
 function mfsLastHtml(last) {
   const k = Object.keys(last || {});
-  if (!k.length) return '<p class="mfsmeta">اختار الفرع من فوق وبعدين دوس «🔍 افحص».</p>';
+  if (!k.length) return '<p class="mfsmeta">اختار الفرع من فوق وبعدين دوس «🔍 افحص»، أو دوس «🔄 افحص كل الفروع».</p>';
   return '<p class="mfsmeta" style="line-height:2"><b>آخر فحص لكل فرع:</b><br>' + k.map(b => {
     const x = last[b], sc = x.scan;
     return '<b>' + esc(b) + '</b>: ' + (sc ? 'اتفحص ' + new Date(sc.at).toLocaleDateString('ar-EG') + ' (ناقص ' + sc.add + ' • مختلف ' + sc.diff + ' • مش موجود ' + sc.miss + ')' : '') +
@@ -6300,14 +6311,16 @@ function mfsActs(html) { const a = $('mfsActs'); if (a) a.innerHTML = html || ''
 function mfsShow(r, running) {
   if (!$('mfsBox')) return;
   $('mfsBox').innerHTML = r ? mfsHtml(r, running) : (running ? '<p class="mfswait">⏳ ' + esc(running) + '</p>' : '');
-  mfsActs(running || !r ? '' : '<button class="btn soft" onclick="mfsScan()">🔍 افحص تاني</button>' +
+  mfsActs((mfsAll ? '<button class="btn soft" onclick="mfsAllView()">↩️ ملخص كل الفروع</button>' : '') +
+    (running || !r || mfsAllBusy ? '' : '<button class="btn soft" onclick="mfsScan()">🔍 افحص تاني</button>' +
     (r.add ? '<button class="btn soft" onclick="mfsRun(\'one\')">🧪 جرّب صنف واحد بس</button>' +
-      '<button class="btn" onclick="mfsRun(\'all\')">🏭 عرّف الكل (' + r.add + ')</button>' : ''));
+      '<button class="btn" onclick="mfsRun(\'all\')">🏭 عرّف الكل (' + r.add + ')</button>' : '')));
 }
 function mfsPick() {
-  const b = $('mfsBr').value; mfsLastR = null;
+  const b = $('mfsBr').value; mfsLastR = null; mfsView = 'one';
   $('mfsBox').innerHTML = b ? '<p class="mfsmeta">دوس «🔍 افحص ' + esc(b) + '» تحت علشان نقارن تصنيع الفرع بالمخزن (الفحص مش بيغيّر حاجة).</p>' : '';
-  mfsActs(b ? '<button class="btn" onclick="mfsScan()">🔍 افحص ' + esc(b) + '</button>' : '');
+  mfsActs((mfsAll ? '<button class="btn soft" onclick="mfsAllView()">↩️ ملخص كل الفروع</button>' : '') +
+    (b && !mfsAllBusy ? '<button class="btn" onclick="mfsScan()">🔍 افحص ' + esc(b) + '</button>' : ''));
 }
 function mfsComps(L) { return '<div class="cmp">' + (L || []).map(c => '<div>' + esc(c.name) + ' × <b>' + num(c.qty) + '</b></div>').join('') + '</div>'; }
 function mfsHtml(r, running) {
@@ -6343,7 +6356,7 @@ function mfsHtml(r, running) {
 async function mfsScan() {
   const b = $('mfsBr').value; if (!b || mfsBusy) return;
   mfsBusy = true; mfsShow(null, 'بقرا تعريفات التصنيع والأصناف في المخزن و' + b + '... (دقيقة تقريباً)');
-  try { mfsLastR = await api('dMfsScan', { token, branch: b }, true); mfsBusy = false; mfsShow(mfsLastR); toast('الفحص خلص ✅ - ما اتغيرش حاجة في السيستم'); }
+  try { mfsLastR = await api('dMfsScan', { token, branch: b, fresh: true }, true); mfsFull[b] = mfsLastR; mfsBusy = false; mfsShow(mfsLastR); toast('الفحص خلص ✅ - ما اتغيرش حاجة في السيستم'); }
   catch (e) { mfsBusy = false; toast(msg(e)); if ($('mfsBox')) mfsPick(); }
 }
 async function mfsRun(mode, pid) {
@@ -6358,14 +6371,263 @@ async function mfsRun(mode, pid) {
     do {
       round++;
       mfsShow(mfsLastR, 'شغال... ' + (one ? '' : 'الدفعة ' + round + ' - ') + 'سيب الشاشة مفتوحة');
-      r = await api('dMfsRun', { token, branch: b, mode: one ? 'one' : 'all', pid: pid || '' }, true);
-      all = all.concat(r.done || []); r.done = all; mfsLastR = r;
+      r = await api('dMfsRun', { token, branch: b, mode: one ? 'one' : 'all', pid: pid || '', fresh: round === 1 }, true);
+      all = all.concat(r.done || []); r.done = all; mfsLastR = r; mfsFull[b] = r;
     } while (r.more && $('mfsBox'));
     mfsBusy = false;
     mfsShow(r);
     const ok = all.filter(d => d.ok).length, bad = all.length - ok;
     toast(all.length ? '✅ اتعرّف ' + ok + (bad ? ' • ❌ فشل ' + bad : '') : 'مفيش أصناف ناقصة');
   } catch (e) { mfsBusy = false; toast(msg(e)); if (mfsLastR) mfsShow(mfsLastR); else if ($('mfsBox')) mfsPick(); }
+}
+
+// ---------- مزامنة التصنيع لكل الفروع بزرار واحد (9/12) ----------
+// بيفحص الفروع واحد ورا التاني (طلب لكل فرع). الفرع اللي يقع فيه خطأ بيتسجل سببه ويكمّل على اللي بعده.
+// لو حد طلبات جوجل خلص بيقف، و«▶ كمّل» بيكمّل من نفس الفرع (الحالة محفوظة في المتصفح: mfsAll).
+// بعد الفحص: «🏭 عرّف الناقص في كل الفروع» بنفس الطريقة، وتقرير بلوجو مدقق للطباعة.
+let mfsAll = null, mfsAllBusy = false, mfsAllStop = false, mfsView = 'one';
+const MFS_QUOTA = 'حد طلبات جوجل';
+function mfsAllSave() { try { ls('mfsAll', JSON.stringify(mfsAll)); } catch (e) {} }
+function mfsAllLoad() {
+  try { mfsAll = JSON.parse(ls('mfsAll') || 'null'); } catch (e) { mfsAll = null; }
+  // الصفحة اتقفلت وهو شغال: يبان إنه وقف ويتكمّل من نفس الفرع
+  if (mfsAll && mfsAll.cur) { mfsAll.stopped = mfsAll.stopped || '⏸ الصفحة اتقفلت قبل ما يخلص'; delete mfsAll.cur; }
+  return mfsAll;
+}
+function mfsCnt(r) { return { at: r.at, total: r.total, same: r.same, add: r.add, diff: r.diff, miss: r.miss }; }
+function mfsIsQuota(m) { return String(m || '').indexOf(MFS_QUOTA) >= 0; }
+const mfsSleep = ms => new Promise(res => setTimeout(res, ms));
+const mfsNow = () => new Date(now()).toISOString();
+// نداء للسيرفر، ومحاولة تانية بعد 8 ثواني لو النت فصل أو الفرع اتأخر أو الجلسة خلصت
+async function mfsCall(action, data) {
+  try { return await api(action, data, true); }
+  catch (e) {
+    const m = msg(e);
+    if (mfsIsQuota(m) || mfsAllStop || !/النت فصل|خرّج الجلسة|اتأخر في الرد|مزامنة تصنيع شغالة/.test(m)) throw new Error(m);
+    await mfsSleep(8000);
+    return await api(action, data, true);
+  }
+}
+window.addEventListener('beforeunload', e => { if (mfsAllBusy) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---- الفحص ----
+async function mfsAllStart(mode) {
+  if (mfsAllBusy || mfsBusy) return toast('فيه شغل شغال دلوقتي - استنى لما يخلص');
+  if (mode === 'err') {
+    const errs = mfsAll ? mfsAll.list.filter(b => mfsAll.res[b] && mfsAll.res[b].err) : [];
+    if (!errs.length) return;
+    mfsAll.q = errs; mfsAll.qi = 0;
+  } else if (mode !== 'resume') {
+    if (!mfsBrList.length) return toast('مفيش فروع مربوطة ببرنامج البيع');
+    if (!confirm('هيفحص تصنيع كل الفروع (' + mfsBrList.length + ' فرع) واحد ورا التاني ويقارنه بالمخزن.\nالفحص مش بيغيّر حاجة في السيستم.\nكل فرع بياخد دقيقة تقريباً - سيب الصفحة مفتوحة.\nنبدأ؟')) return;
+    mfsAll = { started: mfsNow(), by: me, list: mfsBrList.slice(), q: mfsBrList.slice(), qi: 0, res: {}, run: {} };
+  }
+  if (!mfsAll) return;
+  mfsAll.phase = 'scan'; delete mfsAll.stopped; delete mfsAll.doneAt;
+  mfsAllBusy = mfsBusy = true; mfsAllStop = false;
+  mfsAllView();
+  let first = true;
+  try {
+    for (; mfsAll.qi < mfsAll.q.length; mfsAll.qi++) {
+      if (mfsAllStop) { mfsAll.stopped = '⏸ وقّفته بإيدك'; break; }
+      const b = mfsAll.q[mfsAll.qi];
+      mfsAll.cur = b; mfsAllSave(); mfsAllPaint();
+      try {
+        // أول فرع بيقرا المخزن من جديد، والباقي بياخده من المتخزن على السيرفر (توفير طلبات)
+        const r = await mfsCall('dMfsScan', { token, branch: b, fresh: first });
+        first = false;
+        mfsFull[b] = r; mfsAll.res[b] = mfsCnt(r);
+      } catch (e) {
+        const m = msg(e);
+        if (mfsIsQuota(m)) { mfsAll.stopped = m; break; }
+        mfsAll.res[b] = { at: mfsNow(), err: m };
+      }
+      mfsAllSave();
+    }
+    if (!mfsAll.stopped) mfsAll.doneAt = mfsNow();
+  } finally {
+    delete mfsAll.cur; mfsAllBusy = mfsBusy = false; mfsAllSave(); mfsAllPaint();
+  }
+  const errN = mfsAll.list.filter(b => mfsAll.res[b] && mfsAll.res[b].err).length;
+  toast(mfsAll.stopped ? mfsAll.stopped : '✅ الفحص خلص' + (errN ? ' • ❌ ' + errN + ' فرع فيه مشكلة' : '') + ' - ما اتغيرش حاجة في السيستم');
+}
+
+// ---- التعريف في كل الفروع ----
+async function mfsAllRun(mode) {
+  if (mfsAllBusy || mfsBusy || !mfsAll) return;
+  if (mode !== 'resume') {
+    const L = mfsAll.list.filter(b => mfsAll.res[b] && !mfsAll.res[b].err && mfsAll.res[b].add > 0);
+    if (!L.length) return toast('مفيش أصناف ناقصة في أي فرع');
+    const n = L.reduce((s, b) => s + mfsAll.res[b].add, 0);
+    if (!confirm('هيتعرّف ' + n + ' صنف ناقص في ' + L.length + ' فرع زي المخزن بالظبط، فرع ورا التاني.\nالمختلف والصنف اللي مش موجود في أصناف الفرع مش هيتلمسوا.\nلو لسه ما جرّبتش «🧪 جرّب صنف واحد بس» في فرع واتأكدت منه في السيستم، جرّبه الأول.\nنبدأ؟')) return;
+    mfsAll.runList = L; mfsAll.ri = 0; mfsAll.run = {}; mfsAll.runAt = mfsNow();
+  }
+  mfsAll.phase = 'run'; delete mfsAll.stopped; delete mfsAll.runDoneAt;
+  mfsAllBusy = mfsBusy = true; mfsAllStop = false;
+  mfsAllView();
+  let first = true;
+  try {
+    for (; mfsAll.ri < mfsAll.runList.length; mfsAll.ri++) {
+      if (mfsAllStop) { mfsAll.stopped = '⏸ وقّفته بإيدك'; break; }
+      const b = mfsAll.runList[mfsAll.ri], prev = mfsAll.run[b] || { ok: 0, fail: 0 };
+      mfsAll.cur = b; mfsAllSave(); mfsAllPaint();
+      let all = [], r = null;
+      const put = extra => {
+        const ok = all.filter(d => d.ok).length;
+        mfsAll.run[b] = Object.assign({ ok: prev.ok + ok, fail: all.length - ok, at: mfsNow() }, extra || {});
+      };
+      try {
+        do {
+          r = await mfsCall('dMfsRun', { token, branch: b, mode: 'all', pid: '', fresh: first });
+          first = false;
+          all = all.concat(r.done || []); r.done = all;
+          mfsFull[b] = r; mfsAll.res[b] = mfsCnt(r);
+          put(); mfsAllSave(); mfsAllPaint();
+        } while (r.more && !mfsAllStop);
+      } catch (e) {
+        const m = msg(e);
+        put({ err: m });
+        if (mfsIsQuota(m)) { mfsAll.stopped = m; mfsAllSave(); break; }
+      }
+      // وقّفته في نص فرع: يكمّل من نفس الفرع
+      if (mfsAllStop && r && r.more) { mfsAll.stopped = '⏸ وقّفته بإيدك'; mfsAllSave(); break; }
+      mfsAllSave();
+    }
+    if (!mfsAll.stopped) mfsAll.runDoneAt = mfsNow();
+  } finally {
+    delete mfsAll.cur; mfsAllBusy = mfsBusy = false; mfsAllSave(); mfsAllPaint();
+  }
+  const R = Object.values(mfsAll.run), ok = R.reduce((s, x) => s + (x.ok || 0), 0), bad = R.reduce((s, x) => s + (x.fail || 0), 0);
+  toast(mfsAll.stopped ? mfsAll.stopped : '✅ اتعرّف ' + ok + (bad ? ' • ❌ فشل ' + bad : '') + ' في ' + R.length + ' فرع');
+}
+
+// ---- العرض ----
+function mfsAllView() {
+  if (!mfsAll) return;
+  mfsView = 'all';
+  if ($('mfsBr')) $('mfsBr').value = '';
+  mfsAllPaint();
+}
+function mfsOpen(b) {
+  mfsView = 'one';
+  $('mfsBr').value = b;
+  if (mfsFull[b]) { mfsLastR = mfsFull[b]; mfsShow(mfsLastR); }
+  else { mfsPick(); $('mfsBox').insertAdjacentHTML('afterbegin', '<p class="mfsmeta">تفاصيل الفرع ده مش محفوظة في الصفحة دي - دوس «🔍 افحص» تاني علشان تشوفها.</p>'); }
+}
+function mfsAllStopNow() { mfsAllStop = true; toast('هيقف بعد ما الفرع اللي شغال يخلص'); mfsAllPaint(); }
+function mfsAllAgain() {
+  if (mfsAll && !mfsAll.doneAt && !confirm('فيه فحص لسه ما خلصش - تبدأ من الأول؟')) return;
+  mfsAllStart();
+}
+function mfsSt(b) {
+  const A = mfsAll, x = A.res[b];
+  if (mfsAllBusy && A.cur === b) return ['⏳ جاري', '#1460A8'];
+  if (!x) return ['— لسه', '#8A96A3'];
+  if (x.err) return ['❌ مشكلة', '#C62828'];
+  if (!x.add && !x.diff && !x.miss) return ['✅ مظبوط', '#2E7D32'];
+  if (x.add) return ['➕ محتاج تعريف', '#1460A8'];
+  return ['⚠️ راجع التقرير', '#B26A00'];
+}
+function mfsRunTxt(b) {
+  const x = (mfsAll.run || {})[b];
+  if (!x) return '';
+  return (x.ok ? '✅ ' + x.ok : '') + (x.fail ? ' ❌ فشل ' + x.fail : '') + (!x.ok && !x.fail && !x.err ? '—' : '') +
+    (x.err ? '<div style="color:#C62828;font-size:12.5px">' + esc(x.err) + '</div>' : '');
+}
+function mfsAllPaint() {
+  if (!$('mfsBox') || mfsView !== 'all' || !mfsAll) return;
+  const A = mfsAll, L = A.list, R = A.res;
+  const okB = L.filter(b => R[b] && !R[b].err), errB = L.filter(b => R[b] && R[b].err);
+  const sum = k => okB.reduce((s, b) => s + (R[b][k] || 0), 0);
+  const needB = okB.filter(b => R[b].add > 0);
+  const tile = (n, l, tb, tc) => '<div class="mfst" style="--tb:' + tb + ';--tc:' + tc + '"><span class="n">' + n + '</span><span class="l">' + l + '</span></div>';
+  let h = '<div class="mfsmeta">🕒 بدأ ' + esc(new Date(A.started).toLocaleString('ar-EG')) + (A.by ? ' (' + esc(A.by) + ')' : '') +
+    (A.doneAt ? ' • خلص الفحص ' + esc(new Date(A.doneAt).toLocaleString('ar-EG')) : '') + '</div>';
+  if (mfsAllBusy) {
+    const run = A.phase === 'run', n = run ? A.runList.length : A.q.length, i = run ? A.ri : A.qi;
+    h += '<div class="mfswait">⏳ ' + (run ? 'بيعرّف الناقص' : 'بيفحص') + ' — فرع ' + (i + 1) + ' من ' + n + ': «' + esc(A.cur || '') + '»' +
+      (mfsAllStop ? ' • هيقف بعد الفرع ده' : ' • سيب الصفحة مفتوحة') + '<div class="mfsprog"><i style="width:' + Math.round(i / Math.max(n, 1) * 100) + '%"></i></div></div>';
+  } else if (A.stopped) {
+    const at = A.phase === 'run' ? (A.runList || [])[A.ri] : (A.q || [])[A.qi];
+    h += '<div class="mfsres" style="background:#FDECEA"><b>' + esc(A.stopped) + '</b><br>' +
+      (A.phase === 'run' ? 'التعريف' : 'الفحص') + ' وقف عند فرع «' + esc(at || '') + '» — دوس «▶ كمّل» تحت وهيكمّل من عنده.</div>';
+  }
+  h += '<div class="mfstiles">' +
+    tile(okB.length + errB.length + ' / ' + L.length, '🏪 فروع اتفحصت', '#EEF4FB', '#0B3D6E') +
+    tile(sum('add'), '➕ ناقص' + (needB.length ? ' في ' + needB.length + ' فرع' : ''), '#E3F0FC', '#1460A8') +
+    tile(sum('diff'), '⚠️ مختلف (تقرير بس)', '#FFF4E0', '#B26A00') +
+    tile(sum('miss'), '❌ مش في أصناف الفرع', '#FDECEA', '#C62828') +
+    tile(errB.length, '🚫 فروع فيها مشكلة', errB.length ? '#FDECEA' : '#E8F5E9', errB.length ? '#C62828' : '#2E7D32') + '</div>';
+  const RN = Object.values(A.run || {});
+  if (RN.length) {
+    const ok = RN.reduce((s, x) => s + (x.ok || 0), 0), bad = RN.reduce((s, x) => s + (x.fail || 0), 0), eb = RN.filter(x => x.err).length;
+    h += '<div class="mfsres" style="background:' + (bad || eb ? '#FDECEA' : '#E8F5E9') + '"><b>نتيجة التعريف في كل الفروع: اتعرّف ' + ok + (bad ? ' • فشل ' + bad : '') + (eb ? ' • ' + eb + ' فرع وقع فيه خطأ' : '') + '</b></div>';
+  }
+  if (errB.length) h += '<div class="mfsres" style="background:#FDECEA"><b>🚫 الفروع اللي فيها مشكلة (' + errB.length + '):</b><ul>' +
+    errB.map(b => '<li style="list-style:none">❌ <b>' + esc(b) + '</b>: ' + esc(R[b].err) + '</li>').join('') + '</ul></div>';
+  const hasRun = RN.length > 0;
+  h += '<div style="overflow-x:auto"><table class="mfstab mfsall"><thead><tr><th>الفرع</th><th>الحالة</th><th>زي المخزن</th><th>ناقص</th><th>مختلف</th><th>مش في الأصناف</th>' +
+    (hasRun ? '<th>التعريف</th>' : '') + '<th></th></tr></thead><tbody>' +
+    L.map(b => {
+      const x = R[b], st = mfsSt(b), cur = mfsAllBusy && A.cur === b;
+      const cells = !x ? '<td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td>'
+        : x.err ? '<td colspan="4" style="color:#C62828">' + esc(x.err) + '</td>'
+        : '<td class="n">' + x.same + '</td><td class="n" style="color:#1460A8">' + x.add + '</td><td class="n" style="color:#B26A00">' + x.diff + '</td><td class="n" style="color:#C62828">' + x.miss + '</td>';
+      return '<tr class="' + (cur ? 'cur' : x && x.err ? 'err' : '') + '"><td><b>' + esc(b) + '</b></td><td class="st" style="color:' + st[1] + '">' + st[0] + '</td>' + cells +
+        (hasRun ? '<td>' + mfsRunTxt(b) + '</td>' : '') +
+        '<td style="width:1%;white-space:nowrap">' + (x && !x.err ? '<button class="btn soft" style="padding:5px 12px;font-size:13px" data-b="' + esc(b) + '" onclick="mfsOpen(this.dataset.b)">التفاصيل</button>' : '') + '</td></tr>';
+    }).join('') + '</tbody></table></div>';
+  $('mfsBox').innerHTML = h;
+  // الأزرار
+  let a = '';
+  if (mfsAllBusy) a = mfsAllStop ? '' : '<button class="btn soft" onclick="mfsAllStopNow()">⏸ وقّف</button>';
+  else {
+    if (A.stopped && A.phase === 'run' && A.ri < (A.runList || []).length) a += '<button class="btn" onclick="mfsAllRun(\'resume\')">▶ كمّل التعريف من «' + esc(A.runList[A.ri]) + '»</button>';
+    else if (A.stopped && A.phase === 'scan' && A.qi < A.q.length) a += '<button class="btn" onclick="mfsAllStart(\'resume\')">▶ كمّل الفحص من «' + esc(A.q[A.qi]) + '»</button>';
+    else if (A.doneAt && needB.length) a += '<button class="btn" onclick="mfsAllRun()">🏭 عرّف الناقص في كل الفروع (' + sum('add') + ' صنف في ' + needB.length + ' فرع)</button>';
+    if (errB.length && A.phase === 'scan' && !A.stopped) a += '<button class="btn soft" onclick="mfsAllStart(\'err\')">🔁 افحص الفروع اللي فيها مشكلة (' + errB.length + ')</button>';
+    a += '<button class="btn soft" onclick="mfsAllPrint()">🖨 اطبع التقرير</button>';
+    a += '<button class="btn soft" onclick="mfsAllAgain()">🔄 افحص كل الفروع من الأول</button>';
+  }
+  mfsActs(a);
+}
+
+// ---- التقرير للطباعة (بلوجو مدقق) ----
+function mfsAllPrint() {
+  const A = mfsAll; if (!A) return;
+  const w = window.open('', '_blank');
+  if (!w) return toast('المتصفح منع فتح التقرير - اسمح بالنوافذ المنبثقة للموقع ده');
+  const logo = new URL('logo_wide.png', location.href).href, L = A.list, R = A.res;
+  const okB = L.filter(b => R[b] && !R[b].err), errB = L.filter(b => R[b] && R[b].err);
+  const sum = k => okB.reduce((s, b) => s + (R[b][k] || 0), 0);
+  const good = okB.filter(b => !R[b].add && !R[b].diff && !R[b].miss).length;
+  const hasRun = Object.keys(A.run || {}).length > 0;
+  const tag = b => { const x = R[b]; return !x ? '<span class="tg wt">ما اتفحصش</span>' : x.err ? '<span class="tg bk">مشكلة</span>' : (!x.add && !x.diff && !x.miss) ? '<span class="tg ok">مظبوط</span>' : x.add ? '<span class="tg nw">محتاج تعريف</span>' : '<span class="tg wt">راجع المختلف</span>'; };
+  const runTd = b => { const x = (A.run || {})[b]; return !x ? '' : (x.ok ? 'اتعرّف ' + x.ok : '') + (x.fail ? ' • فشل ' + x.fail : '') + (x.err ? '<br><span class="up">' + esc(x.err) + '</span>' : ''); };
+  const comps = C => (C || []).map(c => esc(c.name) + ' × ' + num(c.qty)).join('<br>');
+  let h = '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير مزامنة التصنيع - كل الفروع</title>' + ABO_CSS + '</head><body><div class="pb"><button onclick="print()">🖨 طباعة / حفظ PDF</button></div><div class="page">' +
+    '<div class="hd"><div><h1>🏭 تقرير مزامنة التصنيع من المخزن</h1><p><b>كل فروع أبو سمرة (' + L.length + ' فرع)</b></p><p>الفحص: ' + dt(A.started) + (A.by ? ' • ' + esc(A.by) : '') + '</p></div><img src="' + logo + '"></div>' +
+    '<div class="grid"><div class="k k5"><small>فروع اتفحصت</small><b>' + (okB.length + errB.length) + ' / ' + L.length + '</b></div><div class="k k2"><small>فروع مظبوطة</small><b>' + good + '</b></div>' +
+    '<div class="k k1"><small>أصناف ناقصة</small><b>' + sum('add') + '</b></div><div class="k k3"><small>مختلفة عن المخزن</small><b>' + sum('diff') + '</b></div>' +
+    '<div class="k k6"><small>مش في أصناف الفرع</small><b>' + sum('miss') + '</b></div><div class="k k4"><small>فروع فيها مشكلة</small><b>' + errB.length + '</b></div></div>' +
+    '<div class="sec"><h2>🏪 ملخص الفروع</h2><table><thead><tr><th>الفرع</th><th>الحالة</th><th>زي المخزن</th><th>ناقص</th><th>مختلف</th><th>مش في أصناف الفرع</th>' + (hasRun ? '<th>التعريف</th>' : '') + '</tr></thead><tbody>' +
+    L.map(b => { const x = R[b]; return '<tr><td><b>' + esc(b) + '</b></td><td>' + tag(b) + '</td>' + (!x ? '<td colspan="4" class="mut">—</td>' : x.err ? '<td colspan="4" class="up">' + esc(x.err) + '</td>'
+      : '<td class="num">' + x.same + '</td><td class="num">' + x.add + '</td><td class="num">' + x.diff + '</td><td class="num">' + x.miss + '</td>') + (hasRun ? '<td>' + runTd(b) + '</td>' : '') + '</tr>'; }).join('') +
+    '</tbody></table></div>';
+  okB.filter(b => R[b].add || R[b].diff || R[b].miss).forEach(b => {
+    const F = mfsFull[b], Ls = (F && F.lists) || null;
+    h += '<div class="sec brk"><h2>' + esc(b) + ' — ناقص ' + R[b].add + ' • مختلف ' + R[b].diff + ' • مش في الأصناف ' + R[b].miss + '</h2>';
+    if (!Ls) { h += '<p class="mut">التفاصيل مش محفوظة في الصفحة دي - افحص الفرع تاني علشان تظهر.</p></div>'; return; }
+    if ((Ls.add || []).length) h += '<h3>➕ أصناف هتتعرّف زي المخزن</h3><table><thead><tr><th>الصنف المصنّع</th><th>الناتج</th><th>المكوّنات والكمية</th></tr></thead><tbody>' +
+      Ls.add.map(x => '<tr><td><b>' + esc(x.name) + '</b><br><small class="mut" dir="ltr">' + esc(x.bc) + '</small></td><td class="num">' + num(x.res) + '</td><td>' + comps(x.comps) + '</td></tr>').join('') + '</tbody></table>';
+    if ((Ls.diff || []).length) h += '<h3>⚠️ متعرّفة بشكل مختلف عن المخزن</h3><table><thead><tr><th>الصنف</th><th>في المخزن</th><th>في الفرع</th></tr></thead><tbody>' +
+      Ls.diff.map(x => '<tr><td><b>' + esc(x.name) + '</b></td><td>ناتج ' + num(x.res) + '<br>' + comps(x.comps) + '</td><td>ناتج ' + num(x.branch.res) + '<br>' + comps(x.branch.comps) + '</td></tr>').join('') + '</tbody></table>';
+    if ((Ls.miss || []).length) h += '<h3>❌ مش موجودة في أصناف الفرع</h3><table><thead><tr><th>الصنف</th><th>السبب</th></tr></thead><tbody>' +
+      Ls.miss.map(x => '<tr><td><b>' + esc(x.name) + '</b></td><td>' + (x.why || []).map(esc).join('<br>') + '</td></tr>').join('') + '</tbody></table>';
+    h += '</div>';
+  });
+  h += '<div class="ft"><span>مدقق - مزامنة التصنيع من المخزن للفروع</span><span>اتعمل ' + dt(mfsNow()) + '</span></div></div></body></html>';
+  w.document.open(); w.document.write(h); w.document.close();
 }
 
 // ---------- تسمية أصناف الأرشيف (ArchiveRename.gs) ----------
