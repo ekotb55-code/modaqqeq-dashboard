@@ -81,7 +81,7 @@ async function post(action,data){
   if(!j||!j.ok)throw new Error(j&&j.err||'حصلت مشكلة، جرّب تاني');
   return j;
 }
-async function call(action,data){const r=await post(action,data);if(r.state)ST=r.state;return r}
+async function call(action,data){const r=await post(action,data);if(r.state){ST=r.state;if(Array.isArray(ST.items)){const seen=new Set();ST.items=ST.items.filter(x=>x&&!seen.has(x.n)&&seen.add(x.n))}}return r}
 async function act(action,data,okMsg){
   if(BUSY)return false;BUSY=true;$('#busy').hidden=false;
   try{await call(action,data);if(okMsg)toast(okMsg);return true}
@@ -108,14 +108,14 @@ function piecesTxt(p){return p&&p.length>1?`<small>${p.map(fmt).join(' + ')}</sm
 /* ===== الرسم ===== */
 function render(){
   document.body.classList.toggle('nohead',!ST||(LOCKED&&!!CRED));
-  if(!ST){$('#tabs').innerHTML='';$('#view').innerHTML=loginView();drawOverlays();kpSync();return}
-  if(LOCKED&&CRED){$('#tabs').innerHTML='';$('#view').innerHTML=lockView();hydrateImgs();drawOverlays();return}
+  if(!ST){$('#tabs').innerHTML='';$('#view').innerHTML=loginView();drawOverlays();kpSync();navTrack();syncHist();return}
+  if(LOCKED&&CRED){$('#tabs').innerHTML='';$('#view').innerHTML=lockView();hydrateImgs();drawOverlays();navTrack();syncHist();return}
   const tabs=tabsFor();if(!tabs.includes(TAB))TAB=tabs[0];
   $('#tabs').innerHTML=tabs.length>1
     ?tabs.map(t=>{const n=badgeN(t);return `<button class="tab" role="tab" aria-selected="${t===TAB}" data-act="tab" data-tab="${t}">${TABNAME[t]}${n?` <span class="badge">${fmt(n)}</span>`:''}</button>`}).join('')
     :`<span class="tab" aria-selected="true">${esc(ST.me.name)}${badgeN(tabs[0])?` <span class="badge">${fmt(badgeN(tabs[0]))}</span>`:''}</span>`;
   $('#view').innerHTML=ST.me.role==='مندوب'?driverView():`<div class="phone"><div class="card c" style="margin-top:30px"><div class="logo big">م</div><h2>أهلاً يا ${esc(ST.me.name)}</h2><p class="muted">التطبيق ده للمناديب بس.<br>طلبات التحميل والتفريغ بتظهر في <b>داش بورد الدعم</b>، وتسليم المناديب بيظهر في <b>تطبيق الورديات</b> عند المحاسب.</p></div></div>`;
-  hydrateImgs();drawOverlays();kpSync();
+  hydrateImgs();drawOverlays();kpSync();navTrack();syncHist();
 }
 function drawOverlays(){
   const sb=$('#skinbox');
@@ -144,6 +144,7 @@ function drawOverlays(){
   else{sb.hidden=true;sb.innerHTML=''}
   const z=$('#zoom');
   if(DV.zoom){z.innerHTML=`<div class="zoom" data-act="unzoom"><img alt="صورة السيستم" data-img="${DV.zoom}"></div>`;z.hidden=false;hydrateImgs()}else{z.hidden=true;z.innerHTML=''}
+  if(typeof syncHist==='function')syncHist();
 }
 
 /* ===== تذكرني + الدخول بالبصمة =====
@@ -164,22 +165,27 @@ async function bioEnable(){
     localStorage.setItem('mdq-lu-bio',JSON.stringify({name:CRED.name,id:b64u(c.rawId)}));toast('اتفعّل الدخول بالبصمة ✅');drawOverlays();
   }catch(e){toast(e&&e.name==='NotAllowedError'?'اتلغى تفعيل البصمة':'مش قادرين نفعّل البصمة على الموبايل ده')}
 }
+let BIOBUSY=false,LOCKFAIL=false;
 async function bioUnlock(){
-  const b=bioGet();if(!b){LOCKED=false;render();return}
+  if(BIOBUSY)return;const b=bioGet();if(!b){LOCKED=false;render();return}
+  BIOBUSY=true;
   try{
     await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(b.id)}],userVerification:'required',timeout:60000}});
-    LOCKED=false;LOCKPIN=false;render();
-  }catch(e){toast('البصمة ما اتعرفتش - جرّب تاني أو ادخل بالرقم السري')}
+    LOCKED=false;LOCKPIN=false;LOCKFAIL=false;BIOBUSY=false;render();
+  }catch(e){BIOBUSY=false;LOCKFAIL=true;render()}
 }
+// أول ما التطبيق يتفتح (بعد الانترو) البصمة بتطلع لوحدها من غير ما يختار حاجة
+function bioAuto(){if(!LOCKED||BIOBUSY||document.hidden)return;if($('#intro')){setTimeout(bioAuto,250);return}bioUnlock()}
+const SVG_FP='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v4"/><path d="M8.5 7.5A5 5 0 0 1 17 11v2a12 12 0 0 1-1 5"/><path d="M7 11a5 5 0 0 1 .4-2"/><path d="M7 14.5a13 13 0 0 0 1.5 5"/><path d="M10 11.5v1.5a9 9 0 0 0 2 6"/><path d="M5 18a17 17 0 0 1-1-5v-2a8 8 0 0 1 13.5-5.8"/><path d="M20 11v1"/></svg>';
 function lockView(){
-  return `<div class="phone"><div class="login lock"><div class="avatar big">${ST&&ST.me&&ST.me.photo?`<img data-img="${ST.me.photo}" alt="">`:PERSON}</div><h1>أهلاً يا ${esc(CRED.name)}</h1><p class="muted" style="margin:0">التطبيق مقفول - افتحه ببصمتك</p>
-  <button class="btn primary wide bio" data-act="bioopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v4"/><path d="M8.5 7.5A5 5 0 0 1 17 11v2a12 12 0 0 1-1 5"/><path d="M7 11a5 5 0 0 1 .4-2"/><path d="M7 14.5a13 13 0 0 0 1.5 5"/><path d="M10 11.5v1.5a9 9 0 0 0 2 6"/><path d="M5 18a17 17 0 0 1-1-5v-2a8 8 0 0 1 13.5-5.8"/><path d="M20 11v1"/></svg> افتح بالبصمة</button>
-  ${LOCKPIN?`<label class="fld"><span>الرقم السري</span><input id="lockpin" type="password" inputmode="numeric" autocomplete="off"></label><button class="btn wide" data-act="lockpin">دخول</button>`:`<button class="link" data-act="lockpinshow">ادخل بالرقم السري</button>`}
-  <button class="link" data-act="logout">مش أنا - خروج</button></div></div>`;
+  return `<div class="phone"><div class="login lock" data-act="bioopen"><div class="avatar big">${ST&&ST.me&&ST.me.photo?`<img data-img="${ST.me.photo}" alt="">`:PERSON}</div><h1>أهلاً يا ${esc(CRED.name)}</h1>
+  <div class="fpbig ${LOCKFAIL?'fail':''}">${SVG_FP}</div>
+  <p class="muted" style="margin:0">${LOCKFAIL?'البصمة ما اتعرفتش - المس الشاشة وجرّب تاني':'حط صباعك على البصمة'}</p>
+  ${LOCKFAIL?(LOCKPIN?`<label class="fld"><span>الرقم السري</span><input id="lockpin" type="password" inputmode="numeric" autocomplete="off"></label><button class="btn wide" data-act="lockpin">دخول</button>`:`<button class="link" data-act="lockpinshow">ادخل بالرقم السري</button>`)+`<button class="link" data-act="logout">مش أنا - خروج</button>`:''}</div></div>`;
 }
 document.addEventListener('visibilitychange',()=>{
   if(document.hidden){HIDDEN_AT=Date.now();return}
-  if(CRED&&bioGet()&&!LOCKED&&HIDDEN_AT&&Date.now()-HIDDEN_AT>BIO_AWAY){LOCKED=true;LOCKPIN=false;kpClose();UI.set=UI.share=UI.skins=UI.pin=false;UI.print=null;DV.sheet=null;render()}
+  if(CRED&&bioGet()&&!LOCKED&&HIDDEN_AT&&Date.now()-HIDDEN_AT>BIO_AWAY){LOCKED=true;LOCKPIN=false;LOCKFAIL=false;setTimeout(bioAuto,150);kpClose();UI.set=UI.share=UI.skins=UI.pin=false;UI.print=null;DV.sheet=null;render()}
 });
 
 function loginView(){
@@ -632,9 +638,9 @@ const A={
   'a-shconf':b=>{act('a_shconf',{id:b.dataset.id},'العجز اتأكد');return false},
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
   settings:()=>{if(LOCKED){toast('افتح التطبيق الأول');return false}kpClose();UI.set=true;bioCan().then(v=>{BIOOK=v;if(UI.set)drawOverlays()})},
-  bioopen:()=>{bioUnlock();return false},
+  bioopen:()=>{if(LOCKPIN)return false;bioUnlock();return false},
   snd:b=>{SND=b.dataset.v==='on';try{localStorage.setItem('mdq-lu-snd',SND?'on':'off')}catch(e){}},
-  lockpinshow:()=>{LOCKPIN=true;setTimeout(()=>{const i=$('#lockpin');if(i)i.focus()},50)},
+  lockpinshow:e=>{LOCKPIN=true;setTimeout(()=>{const i=$('#lockpin');if(i)i.focus()},50)},
   lockpin:()=>{const v=enDigits(($('#lockpin')||{}).value||'').trim();if(v!==String(CRED.pin)){toast('الرقم السري غلط');return false}LOCKED=false;LOCKPIN=false},
   bioon:()=>{bioEnable();return false},
   biooff:()=>{try{localStorage.removeItem('mdq-lu-bio')}catch(e){}toast('اتقفل الدخول بالبصمة')},
@@ -774,6 +780,42 @@ async function prShare(){
 }
 async function prPreview(){const r=reqById(UI.print),box=$('#prprev');if(!r||!box)return;const cv=await prCanvas(r);const b=$('#prprev');if(b)b.innerHTML=`<img alt="شكل الورقة" src="${cv.toDataURL('image/png')}">`}
 
+
+/* ===== زرار الرجوع بتاع الموبايل =====
+   كل ضغطة: تقفل لوحة الأرقام أو أي شاشة فوق، وإلا ترجع للصفحة اللي قبلها، لحد الشاشة الرئيسية، ومنها يخرج من التطبيق */
+let NAV=[],NAVCUR=null,NAVBACK=false,HPOP_IGNORE=false;
+const navOverlay=()=>!!(UI.set||UI.share||UI.skins||UI.pin||UI.print||UI.op||DV.sheet||DV.zoom);
+function navSig(){return {screen:DV.screen,req:DV.req,hreq:DV.hreq,hist:DV.hist,tab:TAB,ph:DV.screen==='unload'&&UW?UW.phase:null,ui:DV.screen==='unload'&&UW&&UW.phase==='walk'?UW.i:null}}
+function navHome(){const t=ST?tabsFor():[];return DV.screen==='home'&&(!t.length||TAB===t[0])}
+function navTrack(){
+  if(!ST||(LOCKED&&CRED)){NAV=[];NAVCUR=null;return}
+  const s=navSig(),k=JSON.stringify(s);
+  if(NAVCUR&&JSON.stringify(NAVCUR)===k)return;
+  if(NAVBACK)NAVBACK=false;
+  else if(navHome()||s.screen==='thanks')NAV=[];
+  else if(NAVCUR)NAV.push(NAVCUR);
+  NAVCUR=s;
+}
+function atRoot(){return !KP&&!navOverlay()&&(!ST||(LOCKED&&CRED)||navHome())}
+function syncHist(){try{const need=!atRoot(),has=!!(history.state&&history.state.lu);if(need&&!has)history.pushState({lu:1},'');else if(!need&&has){HPOP_IGNORE=true;history.back()}}catch(e){}}
+function goBack(){
+  if(KP){kpClose();return}
+  if(UI.print){if(!PR.busy)UI.print=null;drawOverlays();return}
+  if(UI.pin){UI.pin=false;drawOverlays();return}
+  if(UI.share){UI.share=false;drawOverlays();return}
+  if(UI.skins){UI.skins=false;drawOverlays();return}
+  if(UI.set){UI.set=false;drawOverlays();return}
+  if(UI.op){UI.op=null;drawOverlays();return}
+  if(DV.zoom){DV.zoom=null;render();return}
+  if(DV.sheet){DV.sheet=null;drawSheet();return}
+  if(!ST||(LOCKED&&CRED))return;
+  const p=NAV.pop();
+  if(p&&p.screen!=='thanks'){DV.screen=p.screen;DV.req=p.req;DV.hreq=p.hreq;DV.hist=p.hist;TAB=p.tab;if(p.screen==='unload'&&UW&&p.ph){UW.phase=p.ph;if(p.ui!=null)UW.i=p.ui}}
+  else{DV.screen='home';const t=tabsFor();if(t.length)TAB=t[0];NAV=[]}
+  NAVBACK=true;window.scrollTo(0,0);render();
+}
+window.addEventListener('popstate',()=>{if(HPOP_IGNORE){HPOP_IGNORE=false;return}goBack();syncHist()});
+
 /* ===== خانة الكمية: تحفظ الرقم (أو ناتج الحساب) في التحميل أو الزيادة ===== */
 function qinApply(t){
   const store=DV.screen==='load'?CART:UW&&UW.extra;if(!store)return;
@@ -786,7 +828,7 @@ function qinApply(t){
   clearTimeout(saveLocal.t);saveLocal.t=setTimeout(saveLocal,400);
 }
 /* ===== لوحة أرقام التطبيق (نفس فكرة لوحة الجرد في التطبيق المجمع) ===== */
-function kpEl(){if(!KP)return null;if(KP.u)return $('#uret');return [...document.querySelectorAll('.qin')].find(x=>x.dataset.qn===KP.q)||null}
+function kpEl(){if(!KP)return null;if(KP.u)return $('#uret');const all=[...document.querySelectorAll('.qin')];if(KP.i!=null&&all[KP.i]&&all[KP.i].dataset.qn===KP.q)return all[KP.i];const j=all.findIndex(x=>x.dataset.qn===KP.q);if(j<0)return null;KP.i=j;return all[j]}
 function kpDraw(){
   const box=$('#kp'),el=kpEl();if(!KP||!el){box.hidden=true;box.innerHTML='';return}
   const s=el.value,res=isExpr(s)?evalExpr(s):null;
@@ -803,8 +845,9 @@ function kpDraw(){
 }
 function kpOpen(spec){
   document.querySelectorAll('.kpon').forEach(x=>x.classList.remove('kpon'));
+  try{const a=document.activeElement;if(a&&a.blur&&a!==document.body)a.blur()}catch(e){}
   KP=Object.assign({fresh:true},spec);const el=kpEl();if(!el){kpClose();return}
-  el.classList.add('kpon');document.body.classList.add('kpopen');kpDraw();
+  el.classList.add('kpon');document.body.classList.add('kpopen');kpDraw();syncHist();
   setTimeout(()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},30);
 }
 function kpFinish(el){if(!el||!isExpr(el.value))return;const v=evalExpr(el.value);el.value=v==null?'':String(v);if(el.classList.contains('qin'))qinApply(el)}
@@ -812,6 +855,7 @@ function kpClose(){
   const el=kpEl();kpFinish(el);if(el)el.classList.remove('kpon');
   KP=null;document.body.classList.remove('kpopen');const box=$('#kp');box.hidden=true;box.innerHTML='';
   const m=document.querySelector('main');if(m)m.style.paddingBottom='';
+  if(typeof syncHist==='function')syncHist();
 }
 // بعد أي رسم للشاشة: نرجّع تلوين الخانة المفتوحة، ولو الخانة اختفت نقفل اللوحة
 function kpSync(){if(!KP)return;if(!kpOn()){kpClose();return}const el=kpEl();if(!el){kpClose();return}el.classList.add('kpon');document.body.classList.add('kpopen');kpDraw()}
@@ -838,16 +882,18 @@ function kpNext(){
     if(DV.screen==='unload'&&UW&&UW.phase==='walk'&&$('#uret'))kpOpen({u:1});else kpClose();
     return;
   }
-  const all=[...document.querySelectorAll('.qin')],i=all.indexOf(el);
-  if(all[i+1])kpOpen({q:all[i+1].dataset.qn});else{kpClose();toast('ده آخر صنف في القايمة')}
+  const all=[...document.querySelectorAll('.qin')];let i=all.indexOf(el)+1;
+  while(all[i]&&all[i].dataset.qn===el.dataset.qn)i++;
+  if(all[i])kpOpen({q:all[i].dataset.qn,i});else{kpClose();toast('ده آخر صنف في القايمة')}
 }
 // اللوحة بتشتغل بالضغط (من غير ما الخانة تفقد التحديد)
 $('#kp').addEventListener('pointerdown',e=>{if(e.target.closest('[data-k]'))e.preventDefault()});
 $('#kp').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}kpKey(b.dataset.k)});
+document.addEventListener('mousedown',e=>{const t=e.target;if(kpOn()&&t&&t.readOnly&&(t.classList.contains('qin')||t.id==='uret'))e.preventDefault()},true);
 // الضغط على خانة كمية بيفتح اللوحة، والضغط على خانة تانية (زي البحث) بيقفلها
 document.addEventListener('click',e=>{
   if(!kpOn())return;const t=e.target;
-  if(t.classList&&t.classList.contains('qin')){kpOpen({q:t.dataset.qn});return}
+  if(t.classList&&t.classList.contains('qin')){kpOpen({q:t.dataset.qn,i:[...document.querySelectorAll('.qin')].indexOf(t)});return}
   if(t.id==='uret'){kpOpen({u:1});return}
 },true);
 document.addEventListener('focusin',e=>{const t=e.target;if(KP&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!t.readOnly)kpClose()});
@@ -963,7 +1009,7 @@ setInterval(poll,20000);
 
 /* ===== البداية ===== */
 applySkin();drawNet();
-if(CRED&&bioGet())LOCKED=true;
+if(CRED&&bioGet()){LOCKED=true;setTimeout(bioAuto,100)}
 if(CRED){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
 if(CRED){$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';loadLocal();(function boot(){call('state').then(()=>render()).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;ST=null;credClear();render();toast(e.message)}else{$('#view').innerHTML='<div class="phone"><div class="card c" style="margin-top:30px"><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">حاول تاني</button></div></div>';$('#retry').onclick=()=>{$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';boot()}}})})()}
 else render();

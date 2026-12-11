@@ -101,6 +101,13 @@ main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px
 .fld span{font-weight:700;font-size:.9rem}
 input,select{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 14px;min-height:46px;width:100%}
 input:focus,select:focus{border-color:var(--blue);outline:none}
+.qin[readonly],#uret[readonly]{caret-color:transparent;-webkit-user-select:none;user-select:none}
+.qin[readonly]:focus:not(.kpon),#uret[readonly]:focus:not(.kpon){border-color:var(--line);box-shadow:none}
+.fpbig{width:110px;height:110px;margin:6px auto;color:var(--blue);animation:fppulse 1.6s ease-in-out infinite}
+.fpbig svg{width:100%;height:100%}
+.fpbig.fail{color:#C62828;animation:none}
+@keyframes fppulse{50%{transform:scale(1.08);opacity:.75}}
+.lock{min-height:70vh;cursor:pointer}
 .fld.big input{font-size:2rem;text-align:center;font-family:var(--f-display);font-variant-numeric:tabular-nums;border-color:transparent;color:#101A33;background:#fff}
 .chip{border:0;background:var(--sunk);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:700;font-size:.88rem}
 .quick{display:flex;gap:8px;flex-wrap:wrap}
@@ -588,7 +595,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
