@@ -107,6 +107,7 @@ function piecesTxt(p){return p&&p.length>1?`<small>${p.map(fmt).join(' + ')}</sm
 
 /* ===== الرسم ===== */
 function render(){
+  document.body.classList.toggle('nohead',!ST||(LOCKED&&!!CRED));
   if(!ST){$('#tabs').innerHTML='';$('#view').innerHTML=loginView();drawOverlays();kpSync();return}
   if(LOCKED&&CRED){$('#tabs').innerHTML='';$('#view').innerHTML=lockView();hydrateImgs();drawOverlays();return}
   const tabs=tabsFor();if(!tabs.includes(TAB))TAB=tabs[0];
@@ -121,6 +122,7 @@ function drawOverlays(){
   if(UI.set){const sk=SKINS.find(k=>k.id===SKIN);sb.innerHTML=`<div class="scrim" data-act="closeset"></div><div class="panel" role="dialog" aria-label="الإعدادات"><div class="grab"></div><div class="row between"><h3>الإعدادات</h3><button class="btn ghost" data-act="closeset">تمام</button></div>
     <div class="setsec"><b>الكتابة في خانات الكمية</b><div class="segs"><button class="seg ${kpOn()?'on':''}" data-act="kpmode" data-v="app">لوحة أرقام التطبيق</button><button class="seg ${kpOn()?'':'on'}" data-act="kpmode" data-v="phone">كيبورد الموبايل</button></div><small>${kpOn()?'لوحة كبيرة زي الجرد، فيها × و + للحساب وزرار «التالي»':'الكيبورد العادي بتاع الموبايل'}</small></div>
     <div class="setsec"><b>الطباعة</b><div class="segs"><button class="seg ${PRM==='ble'?'on':''}" data-act="prm" data-v="ble">بلوتوث مباشر</button><button class="seg ${PRM==='rawbt'?'on':''}" data-act="prm" data-v="rawbt">تطبيق RawBT</button></div><div class="segs"><button class="seg ${PRW===58?'on':''}" data-act="prw" data-v="58">ورق 58 مم</button><button class="seg ${PRW===80?'on':''}" data-act="prw" data-v="80">ورق 80 مم</button></div><small>${PRM==='rawbt'?'لو البرنتر مش بيظهر في كروم: نزّل تطبيق RawBT من جوجل بلاي ووصّل البرنتر بيه':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prforget">اختار برنتر تاني</button>':'أول ما تطبع هتختار البرنتر من قايمة البلوتوث'}</small></div>
+    <div class="setsec"><b>صوت الانترو</b><div class="segs"><button class="seg ${SND?'on':''}" data-act="snd" data-v="on">🔊 شغّال</button><button class="seg ${SND?'':'on'}" data-act="snd" data-v="off">🔇 مقفول</button></div><small>صوت العربية وهي داخلة وبتفرمل وبتزمّر لما التطبيق يتفتح</small></div>
     ${CRED&&REMEMBER?`<div class="setsec"><div class="row between"><b>الدخول بالبصمة</b>${bioGet()?'<button class="btn ghost" data-act="biooff">اقفلها</button>':`<button class="btn primary" data-act="bioon" ${BIOOK===false?'disabled':''}>شغّلها</button>`}</div><small>${bioGet()?'شغالة: التطبيق بيطلب بصمتك لما يتفتح أو ترجعله بعد 5 دقايق':BIOOK===false?'الموبايل ده مفيهوش بصمة أو قفل شاشة متسجل':'التطبيق يطلب بصمتك (أو وشك) لما يتفتح'}</small></div>`:''}
     ${CRED&&ST&&ST.me&&ST.me.role==='مندوب'?`<button class="setrow" data-act="pinopen"><span class="ic">${SVG_KEY}</span><span><b>غيّر الرقم السري</b><small>الرقم اللي بتدخل بيه التطبيق</small></span><span class="go">‹</span></button>`:''}
     <button class="setrow" data-act="skins"><span class="ic">${SVG_PAL}</span><span><b>الثيم</b><small>${esc(sk?sk.n:'')}</small></span><span class="go">‹</span></button>
@@ -181,10 +183,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 function loginView(){
-  return `<div class="phone"><div class="login"><img class="logoimg big" src="../icon-192.png" alt="مدقق"><h1>أهلاً بيك</h1><p class="muted" style="margin:0">ادخل باسمك والرقم السري</p>
+  return `<div class="phone"><div class="login"><img class="logoimg big" src="icon-192.png" alt="مدقق"><h1>أهلاً بيك</h1><p class="muted" style="margin:0">ادخل باسمك والرقم السري</p>
   <label class="fld"><span>الاسم</span><input id="lname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(LASTNAME)}"></label>
   <label class="fld"><span>الرقم السري</span><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code"></label>
-  <label class="remember"><input type="checkbox" id="remember" checked> <span>تذكرني على الموبايل ده</span></label>
   <button class="btn primary wide" data-act="login">دخول</button></div></div>`;
 }
 
@@ -532,7 +533,7 @@ const A={
   login:()=>{
     const name=$('#lname').value.trim(),pin=enDigits($('#pin').value.trim());
     if(!name||!pin){toast('اكتب الاسم والرقم السري');return false}
-    REMEMBER=!$('#remember')||$('#remember').checked;
+    REMEMBER=true;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
     CRED={name,pin};LASTNAME=REMEMBER?name:'';try{if(REMEMBER)localStorage.setItem('mdq-lu-last',name);else localStorage.removeItem('mdq-lu-last')}catch(e){}
     act('login').then(ok=>{if(ok){credSave();LOCKED=false;loadLocal();DV.screen='home';render();toast('أهلاً يا '+ST.me.name)}else{CRED=null;ST=null;render()}});
     return false;
@@ -632,6 +633,7 @@ const A={
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
   settings:()=>{if(LOCKED){toast('افتح التطبيق الأول');return false}kpClose();UI.set=true;bioCan().then(v=>{BIOOK=v;if(UI.set)drawOverlays()})},
   bioopen:()=>{bioUnlock();return false},
+  snd:b=>{SND=b.dataset.v==='on';try{localStorage.setItem('mdq-lu-snd',SND?'on':'off')}catch(e){}},
   lockpinshow:()=>{LOCKPIN=true;setTimeout(()=>{const i=$('#lockpin');if(i)i.focus()},50)},
   lockpin:()=>{const v=enDigits(($('#lockpin')||{}).value||'').trim();if(v!==String(CRED.pin)){toast('الرقم السري غلط');return false}LOCKED=false;LOCKPIN=false},
   bioon:()=>{bioEnable();return false},
@@ -892,6 +894,55 @@ function drawNet(){
 }
 addEventListener('online',drawNet);addEventListener('offline',drawNet);
 try{navigator.connection&&navigator.connection.addEventListener('change',drawNet)}catch(e){}
+
+/* ===== الانترو (كل مرة التطبيق يتفتح) + صوت متركّب في المتصفح (من غير ملفات) ===== */
+let SND=true;try{SND=localStorage.getItem('mdq-lu-snd')!=='off'}catch(e){}
+let IAC=null;
+
+// صوت متركّب بالكامل في المتصفح (من غير ملفات): موتور داخل وبيهدي، فرامل، وزمارة
+function inNoise(){const ac=IAC;const n=ac.sampleRate*1.5,b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b}
+function inEngine(t){const ac=IAC;
+  const out=ac.createGain();out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(.55,t+.15);out.gain.setValueAtTime(.55,t+.9);out.gain.linearRampToValueAtTime(0,t+1.6);
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.setValueAtTime(900,t);lp.frequency.linearRampToValueAtTime(350,t+1.4);lp.Q.value=4;
+  const shaper=ac.createWaveShaper(),c=new Float32Array(256);for(let i=0;i<256;i++){const x=i/128-1;c[i]=Math.tanh(3*x)}shaper.curve=c;
+  lp.connect(shaper).connect(out).connect(ac.destination);
+  // دقات الموتور: مذبذبين منشار + تضمين سريع
+  [[1,.5],[2.01,.3],[.5,.6]].forEach(([m,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(95*m,t);o.frequency.exponentialRampToValueAtTime(140*m,t+.35);o.frequency.exponentialRampToValueAtTime(48*m,t+1.4);g.gain.value=v;o.connect(g).connect(lp);o.start(t);o.stop(t+1.7)});
+  const lfo=ac.createOscillator(),lg=ac.createGain();lfo.type='square';lfo.frequency.setValueAtTime(34,t);lfo.frequency.linearRampToValueAtTime(16,t+1.4);lg.gain.value=.35;lfo.connect(lg).connect(out.gain);lfo.start(t);lfo.stop(t+1.7);
+  // هدير (نويز واطي)
+  const nz=ac.createBufferSource();nz.buffer=inNoise();const bp=ac.createBiquadFilter();bp.type='bandpass';bp.frequency.value=160;bp.Q.value=.8;const ng=ac.createGain();ng.gain.value=.5;nz.connect(bp).connect(ng).connect(lp);nz.start(t);nz.stop(t+1.6);
+}
+function inBrakes(t){const ac=IAC;
+  const nz=ac.createBufferSource();nz.buffer=inNoise();const hp=ac.createBiquadFilter();hp.type='bandpass';hp.frequency.value=2600;hp.Q.value=6;
+  const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.05);g.gain.exponentialRampToValueAtTime(.01,t+.55);
+  nz.connect(hp).connect(g).connect(ac.destination);nz.start(t);nz.stop(t+.6);
+  const o=ac.createOscillator(),og=ac.createGain(),v=ac.createOscillator(),vg=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(2300,t);o.frequency.linearRampToValueAtTime(1900,t+.5);v.frequency.value=28;vg.gain.value=90;v.connect(vg).connect(o.frequency);
+  og.gain.setValueAtTime(0,t);og.gain.linearRampToValueAtTime(.06,t+.04);og.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(og).connect(ac.destination);o.start(t);v.start(t);o.stop(t+.55);v.stop(t+.55);
+}
+function inHorn(t){const ac=IAC;
+  const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1800;lp.connect(ac.destination);
+  [0,.3].forEach(d=>{[311,370,466].forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.value=f;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.26,t+d+.02);g.gain.setValueAtTime(.26,t+d+.2);g.gain.linearRampToValueAtTime(0,t+d+.25);o.connect(g).connect(lp);o.start(t+d);o.stop(t+d+.27)})});
+}
+
+// الموبايل ممكن يمنع الصوت لحد ما حد يلمس الشاشة: بنحاول، ولو اتمنع الانترو بيكمّل من غير صوت
+function inSounds(fromMs){
+  try{IAC=IAC||new (window.AudioContext||window.webkitAudioContext)();
+    const go=()=>{if(IAC.state!=='running')return;const f=(fromMs||0)/1000,t=IAC.currentTime+.02-f;if(f<.2)inEngine(t);if(f<1.18)inBrakes(t+1.18);if(f<1.7)inHorn(t+1.7)};
+    const p=IAC.resume();if(p&&p.then)p.then(go,()=>{});else go()}catch(e){}
+}
+const SVG_SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const SVG_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+(function intro(){
+  const el=$('#intro');if(!el)return;
+  const btn=$('#insnd'),t0=Date.now();let done=false;
+  const draw=()=>{btn.innerHTML=SND?SVG_SND_ON:SVG_SND_OFF};draw();
+  const end=()=>{if(done)return;done=true;el.classList.add('out');setTimeout(()=>el.remove(),400)};
+  btn.addEventListener('click',e=>{e.stopPropagation();SND=!SND;try{localStorage.setItem('mdq-lu-snd',SND?'on':'off')}catch(_){}draw();if(SND)inSounds(Date.now()-t0);else if(IAC)IAC.suspend()});
+  el.addEventListener('click',end);
+  el.classList.add('go');if(SND)inSounds(0);
+  setTimeout(end,3300);
+})();
+
 setInterval(drawNet,5000);
 
 /* ===== تحديث تلقائي كل 20 ثانية ===== */
@@ -913,5 +964,6 @@ setInterval(poll,20000);
 /* ===== البداية ===== */
 applySkin();drawNet();
 if(CRED&&bioGet())LOCKED=true;
-if(CRED){$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';loadLocal();(function boot(){call('state').then(()=>render()).catch(e=>{if(/غلط|متوقف|انتهت/.test(e.message)){CRED=null;ST=null;credClear();render();toast(e.message)}else{$('#view').innerHTML='<div class="phone"><div class="card c" style="margin-top:30px"><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">حاول تاني</button></div></div>';$('#retry').onclick=()=>{$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';boot()}}})})()}
+if(CRED){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}}
+if(CRED){$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';loadLocal();(function boot(){call('state').then(()=>render()).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;ST=null;credClear();render();toast(e.message)}else{$('#view').innerHTML='<div class="phone"><div class="card c" style="margin-top:30px"><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">حاول تاني</button></div></div>';$('#retry').onclick=()=>{$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';boot()}}})})()}
 else render();
