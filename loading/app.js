@@ -35,7 +35,7 @@ const ICON={
 };
 
 /* ===== الحالة ===== */
-let CRED=null;try{CRED=JSON.parse(localStorage.getItem('mdq-lu-cred')||'null')}catch(e){}
+let CRED=null,REMEMBER=true;try{CRED=JSON.parse(localStorage.getItem('mdq-lu-cred')||'null');if(!CRED){CRED=JSON.parse(sessionStorage.getItem('mdq-lu-cred')||'null');if(CRED)REMEMBER=false}}catch(e){}
 let LASTNAME='';try{LASTNAME=localStorage.getItem('mdq-lu-last')||''}catch(e){}
 let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}catch(e){}
 let ST=null,BUSY=false,TAB=null;
@@ -53,7 +53,7 @@ const SVG_PAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 const SVG_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>';
 const SVG_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>';
 const SVG_KEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></svg>';
-let PRPREV='';
+let PRPREV='',BIOOK=null;
 const SVG_KEYS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 13h.01M11 13h.01M15 13h.01M8 16.5h8"/></svg>';
 const SHARE_URL='https://ekotb55-code.github.io/modaqqeq-dashboard/loading/';
 // كيو آر للينك التطبيق (مكتبة qrcode.js محفوظة جنب التطبيق، فبتشتغل من غير نت)
@@ -105,6 +105,7 @@ function piecesTxt(p){return p&&p.length>1?`<small>${p.map(fmt).join(' + ')}</sm
 /* ===== الرسم ===== */
 function render(){
   if(!ST){$('#tabs').innerHTML='';$('#view').innerHTML=loginView();drawOverlays();kpSync();return}
+  if(LOCKED&&CRED){$('#tabs').innerHTML='';$('#view').innerHTML=lockView();hydrateImgs();drawOverlays();return}
   const tabs=tabsFor();if(!tabs.includes(TAB))TAB=tabs[0];
   $('#tabs').innerHTML=tabs.length>1
     ?tabs.map(t=>{const n=badgeN(t);return `<button class="tab" role="tab" aria-selected="${t===TAB}" data-act="tab" data-tab="${t}">${TABNAME[t]}${n?` <span class="badge">${fmt(n)}</span>`:''}</button>`}).join('')
@@ -117,6 +118,7 @@ function drawOverlays(){
   if(UI.set){const sk=SKINS.find(k=>k.id===SKIN);sb.innerHTML=`<div class="scrim" data-act="closeset"></div><div class="panel" role="dialog" aria-label="الإعدادات"><div class="grab"></div><div class="row between"><h3>الإعدادات</h3><button class="btn ghost" data-act="closeset">تمام</button></div>
     <div class="setsec"><b>الكتابة في خانات الكمية</b><div class="segs"><button class="seg ${kpOn()?'on':''}" data-act="kpmode" data-v="app">لوحة أرقام التطبيق</button><button class="seg ${kpOn()?'':'on'}" data-act="kpmode" data-v="phone">كيبورد الموبايل</button></div><small>${kpOn()?'لوحة كبيرة زي الجرد، فيها × و + للحساب وزرار «التالي»':'الكيبورد العادي بتاع الموبايل'}</small></div>
     <div class="setsec"><b>الطباعة</b><div class="segs"><button class="seg ${PRM==='ble'?'on':''}" data-act="prm" data-v="ble">بلوتوث مباشر</button><button class="seg ${PRM==='rawbt'?'on':''}" data-act="prm" data-v="rawbt">تطبيق RawBT</button></div><div class="segs"><button class="seg ${PRW===58?'on':''}" data-act="prw" data-v="58">ورق 58 مم</button><button class="seg ${PRW===80?'on':''}" data-act="prw" data-v="80">ورق 80 مم</button></div><small>${PRM==='rawbt'?'لو البرنتر مش بيظهر في كروم: نزّل تطبيق RawBT من جوجل بلاي ووصّل البرنتر بيه':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prforget">اختار برنتر تاني</button>':'أول ما تطبع هتختار البرنتر من قايمة البلوتوث'}</small></div>
+    ${CRED&&REMEMBER?`<div class="setsec"><div class="row between"><b>الدخول بالبصمة</b>${bioGet()?'<button class="btn ghost" data-act="biooff">اقفلها</button>':`<button class="btn primary" data-act="bioon" ${BIOOK===false?'disabled':''}>شغّلها</button>`}</div><small>${bioGet()?'شغالة: التطبيق بيطلب بصمتك لما يتفتح أو ترجعله بعد 5 دقايق':BIOOK===false?'الموبايل ده مفيهوش بصمة أو قفل شاشة متسجل':'التطبيق يطلب بصمتك (أو وشك) لما يتفتح'}</small></div>`:''}
     ${CRED&&ST&&ST.me&&ST.me.role==='مندوب'?`<button class="setrow" data-act="pinopen"><span class="ic">${SVG_KEY}</span><span><b>غيّر الرقم السري</b><small>الرقم اللي بتدخل بيه التطبيق</small></span><span class="go">‹</span></button>`:''}
     <button class="setrow" data-act="skins"><span class="ic">${SVG_PAL}</span><span><b>الثيم</b><small>${esc(sk?sk.n:'')}</small></span><span class="go">‹</span></button>
     <button class="setrow" data-act="share"><span class="ic">${SVG_SHARE}</span><span><b>شارك التطبيق</b><small>كيو آر ولينك للمندوب الجديد</small></span><span class="go">‹</span></button>
@@ -137,10 +139,48 @@ function drawOverlays(){
   const z=$('#zoom');
   if(DV.zoom){z.innerHTML=`<div class="zoom" data-act="unzoom"><img alt="صورة السيستم" data-img="${DV.zoom}"></div>`;z.hidden=false;hydrateImgs()}else{z.hidden=true;z.innerHTML=''}
 }
+
+/* ===== تذكرني + الدخول بالبصمة =====
+   «تذكرني» = الحساب يتحفظ على الموبايل. من غيرها بيتحفظ لحد ما التطبيق يتقفل بس.
+   البصمة (WebAuthn على الموبايل نفسه): لما تتشغّل، التطبيق بيتقفل لما يتفتح أو يرجعله بعد 5 دقايق، ويفتح بالبصمة أو بالرقم السري. */
+const BIO_AWAY=5*60*1000;
+let LOCKED=false,LOCKPIN=false,HIDDEN_AT=0;
+function credSave(){try{if(REMEMBER){localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED));sessionStorage.removeItem('mdq-lu-cred')}else{sessionStorage.setItem('mdq-lu-cred',JSON.stringify(CRED));localStorage.removeItem('mdq-lu-cred')}}catch(e){}}
+function credClear(){try{localStorage.removeItem('mdq-lu-cred');sessionStorage.removeItem('mdq-lu-cred')}catch(e){}}
+function bioGet(){try{const b=JSON.parse(localStorage.getItem('mdq-lu-bio')||'null');return b&&CRED&&b.name===CRED.name?b:null}catch(e){return null}}
+const b64u=buf=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const ub64=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+async function bioCan(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function bioEnable(){
+  if(!(await bioCan())){toast('الموبايل ده مفيهوش بصمة أو قفل شاشة متسجل - فعّلهم من إعدادات الموبايل الأول');return}
+  try{
+    const c=await navigator.credentials.create({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),rp:{name:'مدقق • التحميل والتفريغ'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:CRED.name,displayName:CRED.name},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000}});
+    localStorage.setItem('mdq-lu-bio',JSON.stringify({name:CRED.name,id:b64u(c.rawId)}));toast('اتفعّل الدخول بالبصمة ✅');drawOverlays();
+  }catch(e){toast(e&&e.name==='NotAllowedError'?'اتلغى تفعيل البصمة':'مش قادرين نفعّل البصمة على الموبايل ده')}
+}
+async function bioUnlock(){
+  const b=bioGet();if(!b){LOCKED=false;render();return}
+  try{
+    await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id:ub64(b.id)}],userVerification:'required',timeout:60000}});
+    LOCKED=false;LOCKPIN=false;render();
+  }catch(e){toast('البصمة ما اتعرفتش - جرّب تاني أو ادخل بالرقم السري')}
+}
+function lockView(){
+  return `<div class="phone"><div class="login lock"><div class="avatar big">${ST&&ST.me&&ST.me.photo?`<img data-img="${ST.me.photo}" alt="">`:PERSON}</div><h1>أهلاً يا ${esc(CRED.name)}</h1><p class="muted" style="margin:0">التطبيق مقفول - افتحه ببصمتك</p>
+  <button class="btn primary wide bio" data-act="bioopen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 11v4"/><path d="M8.5 7.5A5 5 0 0 1 17 11v2a12 12 0 0 1-1 5"/><path d="M7 11a5 5 0 0 1 .4-2"/><path d="M7 14.5a13 13 0 0 0 1.5 5"/><path d="M10 11.5v1.5a9 9 0 0 0 2 6"/><path d="M5 18a17 17 0 0 1-1-5v-2a8 8 0 0 1 13.5-5.8"/><path d="M20 11v1"/></svg> افتح بالبصمة</button>
+  ${LOCKPIN?`<label class="fld"><span>الرقم السري</span><input id="lockpin" type="password" inputmode="numeric" autocomplete="off"></label><button class="btn wide" data-act="lockpin">دخول</button>`:`<button class="link" data-act="lockpinshow">ادخل بالرقم السري</button>`}
+  <button class="link" data-act="logout">مش أنا - خروج</button></div></div>`;
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){HIDDEN_AT=Date.now();return}
+  if(CRED&&bioGet()&&!LOCKED&&HIDDEN_AT&&Date.now()-HIDDEN_AT>BIO_AWAY){LOCKED=true;LOCKPIN=false;kpClose();UI.set=UI.share=UI.skins=UI.pin=false;UI.print=null;DV.sheet=null;render()}
+});
+
 function loginView(){
   return `<div class="phone"><div class="login"><img class="logoimg big" src="../icon-192.png" alt="مدقق"><h1>أهلاً بيك</h1><p class="muted" style="margin:0">ادخل باسمك والرقم السري</p>
   <label class="fld"><span>الاسم</span><input id="lname" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(LASTNAME)}"></label>
   <label class="fld"><span>الرقم السري</span><input id="pin" type="password" inputmode="numeric" autocomplete="one-time-code"></label>
+  <label class="remember"><input type="checkbox" id="remember" checked> <span>تذكرني على الموبايل ده</span></label>
   <button class="btn primary wide" data-act="login">دخول</button></div></div>`;
 }
 
@@ -407,11 +447,12 @@ const A={
   login:()=>{
     const name=$('#lname').value.trim(),pin=enDigits($('#pin').value.trim());
     if(!name||!pin){toast('اكتب الاسم والرقم السري');return false}
-    CRED={name,pin};LASTNAME=name;try{localStorage.setItem('mdq-lu-last',name)}catch(e){}
-    act('login').then(ok=>{if(ok){try{localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED))}catch(e){}loadLocal();DV.screen='home';render();toast('أهلاً يا '+ST.me.name)}else{CRED=null;ST=null;render()}});
+    REMEMBER=!$('#remember')||$('#remember').checked;
+    CRED={name,pin};LASTNAME=REMEMBER?name:'';try{if(REMEMBER)localStorage.setItem('mdq-lu-last',name);else localStorage.removeItem('mdq-lu-last')}catch(e){}
+    act('login').then(ok=>{if(ok){credSave();LOCKED=false;loadLocal();DV.screen='home';render();toast('أهلاً يا '+ST.me.name)}else{CRED=null;ST=null;render()}});
     return false;
   },
-  logout:()=>{UI.set=false;UI.pin=false;UI.print=null;kpClose();CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(e){}DV.screen='home';TAB=null},
+  logout:()=>{UI.set=false;UI.pin=false;UI.print=null;kpClose();try{const b=bioGet();if(b)localStorage.removeItem('mdq-lu-bio')}catch(e){}LOCKED=false;LOCKPIN=false;CRED=null;ST=null;credClear();DV.screen='home';TAB=null},
   refresh:()=>{act('state',{},'اتحدّث');return false},
   go:b=>{DV.screen=b.dataset.to;window.scrollTo(0,0)},
   why:b=>toast(b.dataset.why),
@@ -488,7 +529,12 @@ const A={
     act('a_ok',{id:c.id,sys:s},'اتأكد التسليم').then(ok=>{if(ok)delete AC.sys[c.id]});return false},
   'a-shconf':b=>{act('a_shconf',{id:b.dataset.id},'العجز اتأكد');return false},
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
-  settings:()=>{kpClose();UI.set=true},
+  settings:()=>{if(LOCKED){toast('افتح التطبيق الأول');return false}kpClose();UI.set=true;bioCan().then(v=>{BIOOK=v;if(UI.set)drawOverlays()})},
+  bioopen:()=>{bioUnlock();return false},
+  lockpinshow:()=>{LOCKPIN=true;setTimeout(()=>{const i=$('#lockpin');if(i)i.focus()},50)},
+  lockpin:()=>{const v=enDigits(($('#lockpin')||{}).value||'').trim();if(v!==String(CRED.pin)){toast('الرقم السري غلط');return false}LOCKED=false;LOCKPIN=false},
+  bioon:()=>{bioEnable();return false},
+  biooff:()=>{try{localStorage.removeItem('mdq-lu-bio')}catch(e){}toast('اتقفل الدخول بالبصمة')},
   prm:b=>{PRM=b.dataset.v;prSave()},
   prw:b=>{PRW=+b.dataset.v;PRPREV='';prSave()},
   prforget:()=>{PR.dev=null;PR.ch=null;PRID='';PRNAME='';prSave();toast('هتختار البرنتر أول ما تطبع')},
@@ -505,7 +551,7 @@ const A={
     if(!/^\d{4,8}$/.test(b1)){toast('الرقم الجديد لازم يبقى أرقام بس، من 4 لـ 8 أرقام');return false}
     if(b1!==b2){toast('الرقم الجديد مش زي اللي كتبته تاني');return false}
     if(b1===a){toast('الرقم الجديد زي القديم - اختار رقم تاني');return false}
-    act('setPin',{pin:b1}).then(ok=>{if(ok){CRED={name:CRED.name,pin:b1};try{localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED))}catch(e){}UI.pin=false;toast('اتغيّر الرقم السري ✅');render()}});return false},
+    act('setPin',{pin:b1}).then(ok=>{if(ok){CRED={name:CRED.name,pin:b1};credSave();UI.pin=false;toast('اتغيّر الرقم السري ✅');render()}});return false},
   closeset:()=>{UI.set=false},
   kpmode:b=>{KPM=b.dataset.v;try{localStorage.setItem('mdq-lu-kp',KPM)}catch(e){}kpClose();toast(kpOn()?'هتكتب بلوحة أرقام التطبيق':'هتكتب بكيبورد الموبايل')},
   skins:()=>{UI.set=false;UI.skins=true},
@@ -763,5 +809,6 @@ setInterval(poll,20000);
 
 /* ===== البداية ===== */
 applySkin();drawNet();
-if(CRED){$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';loadLocal();(function boot(){call('state').then(()=>render()).catch(e=>{if(/غلط|متوقف|انتهت/.test(e.message)){CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(_){}render();toast(e.message)}else{$('#view').innerHTML='<div class="phone"><div class="card c" style="margin-top:30px"><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">حاول تاني</button></div></div>';$('#retry').onclick=()=>{$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';boot()}}})})()}
+if(CRED&&bioGet())LOCKED=true;
+if(CRED){$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';loadLocal();(function boot(){call('state').then(()=>render()).catch(e=>{if(/غلط|متوقف|انتهت/.test(e.message)){CRED=null;ST=null;credClear();render();toast(e.message)}else{$('#view').innerHTML='<div class="phone"><div class="card c" style="margin-top:30px"><p>'+esc(e.message)+'</p><button class="btn primary" id="retry">حاول تاني</button></div></div>';$('#retry').onclick=()=>{$('#view').innerHTML='<div class="phone"><p class="muted c" style="padding-top:40px">بيحمّل…</p></div>';boot()}}})})()}
 else render();

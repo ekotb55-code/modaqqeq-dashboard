@@ -184,6 +184,13 @@ body.kpopen .foot{visibility:hidden}
 .prprev{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;max-height:46vh;overflow:auto;display:flex;justify-content:center}
 .prprev img{width:min(300px,100%);height:auto;image-rendering:pixelated}
 .prbtn{background:var(--surface);border:2px solid var(--line);color:var(--ink);font-weight:800}
+.remember{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;align-self:flex-start}
+.remember input{width:22px;height:22px;accent-color:var(--blue)}
+.lock{align-items:center;text-align:center}
+.lock .avatar.big{width:110px;height:110px;border-radius:50%;overflow:hidden;background:var(--sunk);display:grid;place-items:center}
+.lock .avatar.big svg,.lock .avatar.big img{width:100%;height:100%;object-fit:cover}
+.btn.bio{display:flex;align-items:center;justify-content:center;gap:10px;font-size:1.1rem}
+.btn.bio svg{width:28px;height:28px}
 .shareqr{align-self:center;background:#fff;border-radius:22px;padding:14px;box-shadow:var(--shadow);width:min(260px,72vw)}
 .shareqr svg{display:block;width:100%;height:auto}
 .sharelink{direction:ltr;text-align:center;font-size:13px;color:var(--muted);word-break:break-all;user-select:all}
@@ -431,7 +438,7 @@ img{max-width:100%}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
