@@ -421,6 +421,38 @@ img{max-width:100%}
 .shtot.has{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
 .shtot.has b{color:var(--bad)}
 .shtot small{color:var(--muted)}
+.tiles .wide2{grid-column:1/-1;min-height:120px}
+.ops{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ops.three{grid-template-columns:1fr 1fr 1fr}
+.pop.opt{min-height:118px;padding:12px}
+.pop.opt .ic{width:38px;height:38px}
+.pop.opt .plus{top:12px;inset-inline-end:12px;width:30px;height:30px;font-size:1.1rem}
+.pop.opt b{font-size:1.35rem;margin-top:8px}
+.pop.opt small{font-size:.74rem}
+.ops.three .pop.opt b{font-size:1.15rem}
+.ops.three .pop.opt{padding:10px}
+.opl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.opl li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.opl li:last-child{border-bottom:0}
+.oc{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--on-pop);background:var(--sunk)}
+.oc svg{width:18px;height:18px}
+.oc.orange{background:var(--orange)}.oc.lime{background:var(--lime)}.oc.purple{background:var(--purple)}
+.ot{flex:1;min-width:0}
+.ot small{display:block;color:var(--muted);font-size:.75rem}
+.othumb{width:42px;height:42px;border-radius:10px;object-fit:cover;background:var(--sunk);cursor:zoom-in;flex:none}
+.oa{font-variant-numeric:tabular-nums;white-space:nowrap}
+.oa.neg{color:var(--bad)}
+.bals{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.bal{border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;color:var(--on-pop)}
+.bal b{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.bal small{opacity:.8;font-weight:600;font-size:.75rem}
+.bal.lime{background:var(--lime)}.bal.orange{background:var(--orange)}.bal.purple{background:var(--purple)}
+.panel .quick.start{justify-content:flex-start}
+.panel .chip{background:var(--sunk);color:var(--ink)}
+.panel .chip.on{background:var(--dark);color:#fff}
+.opimg{display:flex;align-items:center;gap:10px}
+.opimg img{width:96px;height:96px;object-fit:cover;border-radius:14px}
+.opcam{justify-content:center}
 
 .logoimg{width:44px;height:44px;border-radius:12px;background:#fff;flex:none;box-shadow:var(--shadow)}
 .logoimg.big{width:96px;height:96px;border-radius:24px;margin-inline:auto;display:block}
@@ -446,7 +478,7 @@ img{max-width:100%}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=10"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>

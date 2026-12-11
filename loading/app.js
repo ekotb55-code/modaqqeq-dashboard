@@ -31,7 +31,10 @@ const ICON={
   load:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>',
   unload:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 19h16"/></svg>',
   hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
-  wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg>'
+  wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/><path d="M3 9h18"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>',
+  in:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M17 7 7 17"/><path d="M16 17H7V8"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/></svg>'
 };
 
 /* ===== الحالة ===== */
@@ -40,7 +43,7 @@ let LASTNAME='';try{LASTNAME=localStorage.getItem('mdq-lu-last')||''}catch(e){}
 let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}catch(e){}
 let ST=null,BUSY=false,TAB=null;
 let CART={},UW=null;
-const UI={skins:false,share:false,set:false,pin:false,print:null};
+const UI={skins:false,share:false,set:false,pin:false,print:null,op:null};
 // الكتابة في خانات الكمية: لوحة أرقام التطبيق (زي الجرد) أو كيبورد الموبايل - بتتحفظ على الموبايل
 let KPM='app';try{KPM=localStorage.getItem('mdq-lu-kp')||'app'}catch(e){}
 const kpOn=()=>KPM==='app';
@@ -135,6 +138,7 @@ function drawOverlays(){
     <p class="sharehint">${PRM==='rawbt'?'الطباعة عن طريق تطبيق RawBT':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prpick">برنتر تاني</button>':'أول مرة: هتطلعلك قايمة البلوتوث، اختار البرنتر منها'}</p></div>`;sb.hidden=false;if(!PRPREV)prPreview().then(()=>{const b=$('#prprev');if(b)PRPREV=b.innerHTML})}
   else if(UI.share){sb.innerHTML=`<div class="scrim" data-act="closeshare"></div><div class="panel" role="dialog" aria-label="شارك التطبيق"><div class="grab"></div><div class="row between"><h3>شارك التطبيق</h3><button class="btn ghost" data-act="closeshare">تمام</button></div><p class="sharehint">المندوب الجديد يصوّر الكود ده بكاميرا موبايله، والتطبيق يفتح معاه على طول</p><div class="shareqr">${qrSvg(SHARE_URL)}</div><div class="sharelink">${esc(SHARE_URL)}</div><div class="row end"><button class="btn ghost" data-act="sharecopy">انسخ اللينك</button><button class="btn primary" data-act="sharesend">شارك</button></div><p class="sharehint">علشان يبقى زي التطبيق على الموبايل: افتح اللينك، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»</p></div>`;sb.hidden=false}
   else if(UI.skins){sb.innerHTML=`<div class="scrim" data-act="closeskins"></div><div class="panel" role="dialog" aria-label="اختار الثيم"><div class="grab"></div><div class="row between"><h3>اختار الثيم</h3><button class="btn ghost" data-act="closeskins">تمام</button></div><div class="skins">${SKINS.map(k=>`<button class="skin ${k.id===SKIN?'on':''}" data-act="skinpick" data-id="${k.id}"><span class="sw">${k.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${k.n}</b></button>`).join('')}</div></div>`;sb.hidden=false}
+  else if(UI.op){sb.innerHTML=opPanel();sb.hidden=false}
   else{sb.hidden=true;sb.innerHTML=''}
   const z=$('#zoom');
   if(DV.zoom){z.innerHTML=`<div class="zoom" data-act="unzoom"><img alt="صورة السيستم" data-img="${DV.zoom}"></div>`;z.hidden=false;hydrateImgs()}else{z.hidden=true;z.innerHTML=''}
@@ -212,10 +216,10 @@ function dHome(){
     h+=`<div class="tiles">
       ${tl('load','lime','newload','load','تحميل',loads.length?`${fmt(loads.length)} تحميلة النهارده`:'بالباركود أو من القائمة',un?'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده':'')}
       ${tl('unload','orange','go-unload','unload','تفريغ',un?'اتبعت للدعم':'آخر اليوم، مرة واحدة',!loads.length?'لازم تحمّل الأول':un?'التفريغ اتبعت للدعم':'')}
-      ${tl('money','purple','go-money','wallet','مصروفات',`صرفت ${fmt(expT)} • استلمت ${fmt(recT)}`,!loads.length?'حمّل الأول وبعدين اكتب مصروفاتك':'')}
-      ${tl('close','ink','go-close','hand','تسليم','آخر اليوم بعد التفريغ',!un?'التسليم بيكون بعد التفريغ':'')}
+      ${tl('close','ink wide2','go-close','hand','تسليم','آخر اليوم بعد التفريغ',!un?'التسليم بيكون بعد التفريغ':'')}
     </div>`;
   }
+  if(started&&!closed)h+=opsHTML();
   const list=[...rs].reverse();
   if(ST.shop)h+=`<button class="rq siopen" data-act="go-shopitems"><span class="tchip si">⚙️</span><span><b>أصناف ${esc(ST.shop)}</b><small>إظهار وإخفاء الأصناف في التحميل • بباسورد</small></span><span class="pill">${fmt(ITEMS().length)} ظاهر</span></button>`;
   h+=`<div class="mine2"><button class="rq" data-act="go-short"><span class="tchip mi">⚖️</span><span><b>العجز والزيادة</b><small>نتيجة مراجعة تسليمك</small></span></button><button class="rq" data-act="go-hist"><span class="tchip mi">🗂️</span><span><b>السجل</b><small>تحميلاتك وتفريغاتك</small></span></button></div>`;
@@ -277,6 +281,7 @@ function dUnload(){
   <div class="row"><button class="btn ghost" data-act="ujump" data-i="0">تعديل</button><button class="btn" data-act="uphase" data-v="extra">أصناف زيادة</button></div>
   <button class="btn orange wide hero" data-act="sendunload">تم التفريغ</button>`;
 }
+function confirmDel(){try{return confirm('تمسح العملية دي؟')}catch(e){return true}}
 function moneyList(kind){
   const L=(ST.money||[]).filter(m=>m.kind===kind);
   return L.length?`<ul class="exl">${L.map(e=>`<li><span>${esc(e.type)}${e.note?` <small>${esc(e.note)}</small>`:''}</span><b>${money(e.amt)}</b><button class="x" data-act="mdel" data-id="${e.id}" aria-label="امسح">×</button></li>`).join('')}</ul>`:`<p class="muted" style="margin:0">${kind==='استلام'?'مستلمتش حاجة لسه':'مفيش مصروفات لسه'}</p>`;
@@ -319,13 +324,47 @@ function dThanks(){
   const L=DV.thanks!=='unload';
   return `<div class="card ask thx ${L?'l':'u'}"><div class="logo big">✓</div><h1>شكراً يا ${esc(ST.me.name)}</h1><p>${L?'التحميل وصل للدعم، وصورة السيستم هتوصلك أول ما تترفع':'التفريغ وصل للدعم'}</p>${L&&lastLoad()?`<button class="btn wide prbtn" data-act="print" data-id="${lastLoad().id}">🖨️ اطبع التحميل</button>`:''}<button class="btn primary wide" data-act="go" data-to="home">تمام</button></div>`;
 }
+/* ===== العمليات زي الكاشير: مصروف / إيراد / تحويل محفظة ===== */
+const OPK={'مصروف':{cls:'orange',ic:'out',t:'مصروف',types:()=>EXP},'استلام':{cls:'lime',ic:'in',t:'إيراد',types:()=>RECT},'تحويل':{cls:'purple',ic:'phone',t:'تحويل محفظة',types:()=>(ST.wallets||[]).map(w=>w.l)}};
+function walletName(k){const w=(ST.wallets||[]).find(x=>x.k===k);return w?w.l:k}
+function opTotals(){
+  const mon=ST.money||[],wal={};
+  mon.filter(m=>m.kind==='تحويل').forEach(m=>{const k=m.wallet||m.type;(wal[k]=wal[k]||{l:m.type||walletName(k),amt:0,n:0});wal[k].amt=r3(wal[k].amt+m.amt);wal[k].n++});
+  return {rec:sum(mon.filter(m=>m.kind==='استلام').map(m=>m.amt)),exp:sum(mon.filter(m=>m.kind==='مصروف').map(m=>m.amt)),tr:sum(mon.filter(m=>m.kind==='تحويل').map(m=>m.amt)),wal:Object.values(wal)};
+}
+function opsHTML(){
+  const mon=ST.money||[],k=opTotals(),hasW=(ST.wallets||[]).length>0;
+  const cnt=kind=>mon.filter(m=>m.kind===kind).length;
+  const op=(kind,sub)=>`<button class="pop opt ${OPK[kind].cls}" data-act="op-open" data-k="${kind}"><span class="ic">${ICON[OPK[kind].ic]}</span><span class="plus">+</span><b>${OPK[kind].t}</b><small>${sub}</small></button>`;
+  let h=`<div class="ops ${hasW?'three':''}">
+    ${op('مصروف',cnt('مصروف')?`صرفت ${money(k.exp)}`:'لسه مفيش النهارده')}
+    ${op('استلام',cnt('استلام')?`استلمت ${money(k.rec)}`:'عهدة، فكة، تحصيل')}
+    ${hasW?op('تحويل',cnt('تحويل')?`${fmt(cnt('تحويل'))} تحويل • ${money(k.tr)}`:'من عميل، بالصورة'):''}
+  </div>`;
+  const list=[...mon].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
+  h+=`<section class="card"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li><span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span><span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
+  h+=`<section class="card"><h3>ملخص النهارده</h3><div class="bals"><div class="bal lime"><small>الإيرادات</small><b>${money(k.rec)}</b></div><div class="bal orange"><small>المصروفات</small><b>${money(k.exp)}</b></div>${k.wal.map(w=>`<div class="bal purple"><small>${esc(w.l)}</small><b>${money(w.amt)}</b><small>${fmt(w.n)} تحويل</small></div>`).join('')}</div></section>`;
+  return h;
+}
+function opPanel(){
+  const o=UI.op,K=OPK[o.kind],types=K.types(),isT=o.kind==='تحويل';
+  return `<div class="scrim" data-act="op-close"></div><div class="panel" role="dialog" aria-label="${K.t}"><div class="grab"></div><div class="row between"><h3>${K.t}</h3><button class="btn ghost" data-act="op-close">إلغاء</button></div>
+    <div class="fld"><span>${isT?'المحفظة':'النوع'}</span><div class="quick start">${types.map(t=>`<button class="chip${o.type===t?' on':''}" data-act="op-type" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+    <label class="fld big"><span>المبلغ</span><input id="opamt" inputmode="decimal" placeholder="0" value="${esc(o.amt)}"></label>
+    <label class="fld"><span>${isT?'اسم العميل (اختياري)':o.kind==='استلام'?'من مين؟ (اختياري)':'ملاحظة (اختياري)'}</span><input id="opnote" value="${esc(o.note)}"></label>
+    <div class="fld"><span>${isT?'صورة التحويل (لازم)':'صورة الإيصال (اختياري)'}</span>
+      ${o.img?`<div class="opimg"><img src="${o.img}" alt="الصورة"><button class="btn ghost" data-act="op-noimg">شيل الصورة</button></div>`:`<label class="btn wide opcam"><input type="file" id="opfile" accept="image/*" hidden>📷 ${isT?'صوّر التحويل':'صوّر الإيصال'}</label>`}</div>
+    <button class="btn primary wide" data-act="op-save">حفظ</button></div>`;
+}
 function dClose(){
-  const mon=ST.money||[],tot=sum(mon.filter(m=>m.kind==='مصروف').map(m=>m.amt)),rt=sum(mon.filter(m=>m.kind==='استلام').map(m=>m.amt));
+  const k=opTotals();
   return `${bar('تسليم الوردية')}
   <section class="card">
-    <dl style="grid-template-columns:1fr 1fr"><div><dt>استلمت</dt><dd>${money(rt)}</dd></div><div><dt>صرفت</dt><dd>${money(tot)}</dd></div></dl>
-    <button class="link" data-act="go-money" style="align-self:flex-start">عدّل المصروفات أو الاستلام</button>
-    <label class="fld"><span>سلّمت كام؟</span><input id="cout" inputmode="decimal" placeholder="0"></label>
+    <dl style="grid-template-columns:1fr 1fr"><div><dt>استلمت</dt><dd>${money(k.rec)}</dd></div><div><dt>صرفت</dt><dd>${money(k.exp)}</dd></div>
+    ${k.wal.map(w=>`<div><dt>${esc(w.l)}</dt><dd>${money(w.amt)}</dd></div>`).join('')}</dl>
+    ${k.wal.length?'<small class="muted">التحويلات بتتحسب لوحدها من عمليات «تحويل محفظة» بصورها</small>':''}
+    <button class="link" data-act="go" data-to="home" style="align-self:flex-start">عدّل العمليات من الرئيسية</button>
+    <label class="fld"><span>سلّمت كام كاش؟</span><input id="cout" inputmode="decimal" placeholder="0"></label>
   </section>
   <button class="btn primary wide hero" data-act="closeshift">سلّم</button>`;
 }
@@ -558,7 +597,19 @@ const A={
     act('sendUnload',{lines}).then(ok=>{if(ok){UW=null;saveLocal();DV.screen='thanks';DV.thanks='unload';window.scrollTo(0,0);render()}});return false},
   recadd:()=>{const a=num($('#ramt').value);if(!a||a<=0){toast('اكتب المبلغ اللي استلمته');return false}act('moneyAdd',{kind:'استلام',type:$('#rtype').value,amt:a,note:$('#rnote').value.trim()},'اتسجل الاستلام');return false},
   exadd:()=>{const a=num($('#eamt').value);if(!a||a<=0){toast('اكتب مبلغ المصروف');return false}act('moneyAdd',{kind:'مصروف',type:$('#etype').value,amt:a,note:$('#enote').value.trim()},'اتسجل المصروف');return false},
-  mdel:b=>{act('moneyDel',{id:b.dataset.id},'اتمسح');return false},
+  mdel:b=>{if(!confirmDel())return false;act('moneyDel',{id:b.dataset.id},'اتمسح');return false},
+  'op-open':b=>{UI.op={kind:b.dataset.k,type:'',amt:'',note:'',img:null};const ts=OPK[UI.op.kind].types();if(ts.length===1)UI.op.type=ts[0]},
+  'op-close':()=>{UI.op=null},
+  'op-type':b=>{UI.op.type=b.dataset.v},
+  'op-noimg':()=>{UI.op.img=null},
+  'op-save':()=>{const o=UI.op;if(!o)return false;
+    const a=num(o.amt);
+    if(!o.type){toast(o.kind==='تحويل'?'اختار المحفظة':'اختار النوع');return false}
+    if(!a||a<=0){toast('اكتب المبلغ');return false}
+    if(o.kind==='تحويل'&&!o.img){toast('صوّر التحويل الأول');return false}
+    const d={kind:o.kind,type:o.type,amt:a,note:String(o.note||'').trim(),img:o.img||''};
+    if(o.kind==='تحويل'){const w=(ST.wallets||[]).find(x=>x.l===o.type);d.wallet=w?w.k:''}
+    act('moneyAdd',d,o.kind==='تحويل'?'اتسجل التحويل':o.kind==='مصروف'?'اتسجل المصروف':'اتسجل الإيراد').then(ok=>{if(ok){UI.op=null;render()}});return false},
   closeshift:()=>{const out=num($('#cout').value);if(out==null){toast('اكتب المبلغ اللي سلّمته');return false}
     act('closeShift',{out}).then(ok=>{if(ok){DV.screen='home';toast('اتسلّمت الوردية ووصلت للمحاسب');render()}});return false},
   nreply:b=>{const t=($('#nr-'+b.dataset.n)||{}).value||'';act('reply',{id:b.dataset.n,v:b.dataset.v,text:t.trim()},'الرد وصل للدعم');return false},
@@ -800,6 +851,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('focusin',e=>{const t=e.target;if(KP&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!t.readOnly)kpClose()});
 document.addEventListener('input',e=>{
   const t=e.target;
+  if(UI.op&&(t.id==='opamt'||t.id==='opnote')){UI.op[t.id==='opamt'?'amt':'note']=t.value;return}
   if(t.classList&&t.classList.contains('qin')){
     qinApply(t);return}
   if(t.id==='siq'){DV.si.q=t.value;$('#silist').innerHTML=siRows();return}
@@ -822,6 +874,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.si!=null&&DV.si){DV.si.list[+t.dataset.si].show=t.checked;DV.si.dirty=true;t.closest('.sirow').classList.toggle('on',t.checked);const h=$('#sihead');if(h)h.innerHTML=siHead();return}if(!t.files||!t.files[0])return;
   if(t.id==='scanfile')onScanFile(t.files[0]);
+  else if(t.id==='opfile'&&UI.op)downscale(t.files[0],1200,img=>{if(UI.op){UI.op.img=img;render()}});
   else if(t.id==='avfile')downscale(t.files[0],300,img=>act('photo',{img},'الصورة اتحطت'));
   else if(t.id==='shotfile')downscale(t.files[0],1200,img=>act('s_shot',{id:SP.sel,img},'الصورة اترفعت'));
 });
@@ -853,7 +906,7 @@ async function poll(){
   else if(a.done>b.done){toast('الدعم رفع صورة السيستم');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
-  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!UI.pin&&!UI.print&&!KP)render();
+  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!UI.pin&&!UI.print&&!UI.op&&!KP)render();
 }
 setInterval(poll,20000);
 
