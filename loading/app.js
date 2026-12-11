@@ -40,7 +40,10 @@ let LASTNAME='';try{LASTNAME=localStorage.getItem('mdq-lu-last')||''}catch(e){}
 let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}catch(e){}
 let ST=null,BUSY=false,TAB=null;
 let CART={},UW=null;
-const UI={skins:false};
+const UI={skins:false,share:false};
+const SHARE_URL='https://ekotb55-code.github.io/modaqqeq-dashboard/loading/';
+// كيو آر للينك التطبيق (مكتبة qrcode.js محفوظة جنب التطبيق، فبتشتغل من غير نت)
+function qrSvg(t){try{const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount(),m=2;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;return `<svg viewBox="0 0 ${n+m*2} ${n+m*2}" shape-rendering="crispEdges" role="img" aria-label="كيو آر لينك التطبيق"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`}catch(e){return ''}}
 const DV={screen:'home',search:'',sheet:null,req:null,zoom:null,thanks:'load'};
 const SP={sel:null,filter:'all',noteFor:null};
 const AC={sys:{}};
@@ -98,7 +101,8 @@ function render(){
 }
 function drawOverlays(){
   const sb=$('#skinbox');
-  if(UI.skins){sb.innerHTML=`<div class="scrim" data-act="closeskins"></div><div class="panel" role="dialog" aria-label="اختار الثيم"><div class="grab"></div><div class="row between"><h3>اختار الثيم</h3><button class="btn ghost" data-act="closeskins">تمام</button></div><div class="skins">${SKINS.map(k=>`<button class="skin ${k.id===SKIN?'on':''}" data-act="skinpick" data-id="${k.id}"><span class="sw">${k.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${k.n}</b></button>`).join('')}</div></div>`;sb.hidden=false}
+  if(UI.share){sb.innerHTML=`<div class="scrim" data-act="closeshare"></div><div class="panel" role="dialog" aria-label="شارك التطبيق"><div class="grab"></div><div class="row between"><h3>شارك التطبيق</h3><button class="btn ghost" data-act="closeshare">تمام</button></div><p class="sharehint">المندوب الجديد يصوّر الكود ده بكاميرا موبايله، والتطبيق يفتح معاه على طول</p><div class="shareqr">${qrSvg(SHARE_URL)}</div><div class="sharelink">${esc(SHARE_URL)}</div><div class="row end"><button class="btn ghost" data-act="sharecopy">انسخ اللينك</button><button class="btn primary" data-act="sharesend">شارك</button></div><p class="sharehint">علشان يبقى زي التطبيق على الموبايل: افتح اللينك، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»</p></div>`;sb.hidden=false}
+  else if(UI.skins){sb.innerHTML=`<div class="scrim" data-act="closeskins"></div><div class="panel" role="dialog" aria-label="اختار الثيم"><div class="grab"></div><div class="row between"><h3>اختار الثيم</h3><button class="btn ghost" data-act="closeskins">تمام</button></div><div class="skins">${SKINS.map(k=>`<button class="skin ${k.id===SKIN?'on':''}" data-act="skinpick" data-id="${k.id}"><span class="sw">${k.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${k.n}</b></button>`).join('')}</div></div>`;sb.hidden=false}
   else{sb.hidden=true;sb.innerHTML=''}
   const z=$('#zoom');
   if(DV.zoom){z.innerHTML=`<div class="zoom" data-act="unzoom"><img alt="صورة السيستم" data-img="${DV.zoom}"></div>`;z.hidden=false;hydrateImgs()}else{z.hidden=true;z.innerHTML=''}
@@ -455,6 +459,13 @@ const A={
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
   skins:()=>{UI.skins=true},
   closeskins:()=>{UI.skins=false},
+  share:()=>{UI.skins=false;UI.share=true},
+  closeshare:()=>{UI.share=false},
+  sharecopy:()=>{const ok=()=>toast('اتنسخ اللينك');const old=()=>{const t=document.createElement('textarea');t.value=SHARE_URL;document.body.appendChild(t);t.select();let r=false;try{r=document.execCommand('copy')}catch(e){}t.remove();r?ok():toast('ما عرفناش ننسخ - علّم على اللينك وانسخه بإيدك')};
+    try{navigator.clipboard.writeText(SHARE_URL).then(ok,old)}catch(e){old()}return false},
+  sharesend:()=>{const txt='ده تطبيق مدقق للتحميل والتفريغ - افتحه وادخل بالاسم والرقم السري بتوعك:';
+    if(navigator.share){navigator.share({title:'مدقق • التحميل والتفريغ',text:txt,url:SHARE_URL}).catch(()=>{})}
+    else{location.href='https://wa.me/?text='+encodeURIComponent(txt+'\n'+SHARE_URL)}return false},
   skinpick:b=>{SKIN=b.dataset.id;try{localStorage.setItem('modaqqeq-skin',SKIN)}catch(e){}applySkin();toast('الثيم: '+SKINS.find(k=>k.id===SKIN).n)}
 };
 
@@ -525,7 +536,7 @@ async function poll(){
   else if(a.done>b.done){toast('الدعم رفع صورة السيستم');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
-  if(!typing()&&!DV.sheet&&!UI.skins)render();
+  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share)render();
 }
 setInterval(poll,20000);
 
