@@ -188,7 +188,7 @@ function loginView(){
 function bar(title,to='home'){return `<div class="bar"><button class="back" data-act="go" data-to="${to}" aria-label="رجوع">→</button><h2>${title}</h2></div>`}
 function driverView(){
   const s=DV.screen;
-  const h=s==='load'?dLoad():s==='loadreview'?dLoadReview():s==='unload'?dUnload():s==='close'?dClose():s==='money'?dMoney():s==='thanks'?dThanks():s==='shopitems'?dShopItems():s==='req'&&reqById(DV.req)?dReq():dHome();
+  const h=s==='load'?dLoad():s==='loadreview'?dLoadReview():s==='unload'?dUnload():s==='close'?dClose():s==='money'?dMoney():s==='thanks'?dThanks():s==='shopitems'?dShopItems():s==='short'?dShort():s==='hist'?dHist():s==='hreq'&&histReq()?dHReq():s==='req'&&reqById(DV.req)?dReq():dHome();
   return `<div class="phone">${h}</div>`;
 }
 function dHome(){
@@ -218,6 +218,7 @@ function dHome(){
   }
   const list=[...rs].reverse();
   if(ST.shop)h+=`<button class="rq siopen" data-act="go-shopitems"><span class="tchip si">⚙️</span><span><b>أصناف ${esc(ST.shop)}</b><small>إظهار وإخفاء الأصناف في التحميل • بباسورد</small></span><span class="pill">${fmt(ITEMS().length)} ظاهر</span></button>`;
+  h+=`<div class="mine2"><button class="rq" data-act="go-short"><span class="tchip mi">⚖️</span><span><b>العجز والزيادة</b><small>نتيجة مراجعة تسليمك</small></span></button><button class="rq" data-act="go-hist"><span class="tchip mi">🗂️</span><span><b>السجل</b><small>تحميلاتك وتفريغاتك</small></span></button></div>`;
   h+=`<h3>طلبات النهارده</h3><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   return h;
 }
@@ -338,6 +339,51 @@ function dReq(){
   ${r.notes.length?`<h3>ملاحظات الدعم</h3>`+r.notes.map(n=>`<div class="note"><div class="nhead"><b>${esc(n.by||'الدعم')}</b> على <b>${esc(n.item)}</b><small>${fmtT(n.t)}</small></div><p>${esc(n.text)}</p>
    ${n.reply?`<div class="rep"><span class="pill ${n.reply==='عجز'?'bad':n.reply==='غلط وهراجع'?'warn':'ok'}">ردك: ${esc(n.reply)}</span>${esc(n.rtext)}</div>`
    :`<input id="nr-${n.id}" placeholder="اكتب توضيح (اختياري)"><div class="quick">${REPLIES.map(x=>`<button class="chip" data-act="nreply" data-n="${n.id}" data-v="${x}">${x}</button>`).join('')}</div>`}</div>`).join(''):''}`;
+}
+
+/* ===== العجز والزيادة + السجل (بتوع المندوب بس، من غير المبيعات) ===== */
+const HIST_DAYS=30;
+function histLoad(force){
+  const H=DV.hist||(DV.hist={data:null,at:0,err:'',busy:false});
+  if(H.busy||(!force&&H.data&&Date.now()-H.at<60000))return;
+  H.busy=true;H.err='';
+  post('history',{days:HIST_DAYS}).then(r=>{H.data=r.hist;H.at=Date.now()})
+    .catch(e=>{H.err=/مش معروفة/.test(e.message)?'الشاشة دي لسه بتتجهز على السيرفر، جرّب كمان شوية':e.message})
+    .finally(()=>{H.busy=false;if(['short','hist','hreq'].includes(DV.screen))render()});
+}
+function histWait(title){
+  const H=DV.hist||{};
+  if(H.data)return '';
+  return `${bar(title)}<section class="card c">${H.err?`<p>${esc(H.err)}</p><button class="btn primary wide" data-act="hist-retry">حاول تاني</button>`:'<p class="muted">بيحمّل…</p>'}</section>`;
+}
+const histReq=()=>DV.hist&&DV.hist.data&&DV.hist.data.reqs.find(r=>r.id===DV.hreq);
+function diffTag(c){return c.pending||c.diff==null?'<span class="pill warn">تحت المراجعة</span>':c.diff===0?'<span class="pill ok">مظبوط ✓</span>':c.diff<0?`<span class="pill bad">عجز ${money(-c.diff)}</span>`:`<span class="pill ok">زيادة ${money(c.diff)}</span>`}
+function dShort(){
+  const w=histWait('العجز والزيادة');if(w)return w;
+  const H=DV.hist.data,tot=H.shortTotal||0;
+  const cl=[...H.closings].sort((a,b)=>(b.date+' '+b.t).localeCompare(a.date+' '+a.t));
+  const sh=[...H.short].reverse();
+  return `${bar('العجز والزيادة')}
+  <section class="card c shtot ${tot>0?'has':''}"><small>العجز المسجل عليك</small><b>${tot>0?money(tot):'مفيش عجز ✓'}</b><small>${tot>0?'من مراجعة المحاسب لتسليماتك':'كل تسليماتك اللي اتراجعت مظبوطة'}</small></section>
+  <h3>تسليماتك آخر ${fmt(H.days)} يوم</h3>
+  <div class="reqs">${cl.length?cl.map(c=>`<div class="rq"><span class="tchip mi">🚚</span><span><b>${fmtD(c.date)}</b><small>${esc(c.truck)} • سلّمت ${fmtT(c.t)}</small></span>${diffTag(c)}</div>`).join(''):'<p class="muted">مفيش تسليمات في الفترة دي</p>'}</div>
+  ${sh.length?`<h3>العجز المسجل</h3><div class="reqs">${sh.map(s=>`<div class="rq"><span class="tchip mi">⚖️</span><span><b>${money(s.amount)}</b><small>${fmtD(s.date)}${s.note?' • '+esc(s.note):''}</small></span><span class="pill ${s.status==='مؤكد'?'bad':'warn'}">${s.status==='مؤكد'?'مؤكد':'قيد التأكيد'}</span></div>`).join('')}</div>`:''}
+  <p class="muted" style="text-align:center;font-size:.85rem">لو عندك اعتراض على أي رقم كلّم المحاسب</p>`;
+}
+function dHist(){
+  const w=histWait('السجل');if(w)return w;
+  const H=DV.hist.data,by={};
+  H.reqs.forEach(r=>{(by[r.date]=by[r.date]||[]).push(r)});
+  const days=Object.keys(by).sort().reverse();
+  return `${bar('السجل')}<p class="muted" style="margin:0">تحميلاتك وتفريغاتك آخر ${fmt(H.days)} يوم</p>
+  ${days.length?days.map(d=>`<h3>${fmtD(d)}</h3><div class="reqs">${by[d].sort((a,b)=>String(a.t).localeCompare(String(b.t))).map(r=>`<button class="rq" data-act="hist-req" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b><small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف${r.notes?' • فيه ملاحظات':''}</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join('')}</div>`).join(''):'<section class="card c"><p class="muted">مفيش طلبات في الفترة دي</p></section>'}`;
+}
+function dHReq(){
+  const r=histReq(),isL=r.type==='load';
+  const rows=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td></tr>`).join('');
+  return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no),'hist')}<p class="muted" style="margin:0">${fmtD(r.date)} • ${fmtT(r.t)} • ${esc(r.truck)}</p>${trackHTML(r)}
+  <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th></tr></thead><tbody>${rows||`<tr><td colspan="2" class="muted">مفيش أصناف رجعت</td></tr>`}</tbody></table></div></div>
+  <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`:`<div class="ph">${r.status==='done'?'مفيش صورة':'لسه الدعم ماخلصش الطلب ده'}</div>`}</div></div>`;
 }
 
 /* شاشة الكمية */
@@ -465,6 +511,10 @@ const A={
   'go-close':()=>{DV.screen='close';window.scrollTo(0,0)},
   'go-money':()=>{DV.screen='money';window.scrollTo(0,0)},
   'go-shopitems':()=>{DV.si=null;DV.screen='shopitems';window.scrollTo(0,0)},
+  'go-short':()=>{DV.screen='short';histLoad();window.scrollTo(0,0)},
+  'go-hist':()=>{DV.screen='hist';histLoad();window.scrollTo(0,0)},
+  'hist-req':b=>{DV.hreq=b.dataset.id;DV.screen='hreq';window.scrollTo(0,0)},
+  'hist-retry':()=>{histLoad(true)},
   'si-open':()=>{const pw=enDigits(($('#sipw')||{}).value||'').trim();if(!pw){toast('اكتب باسورد الأصناف');return false}
     if(BUSY)return false;BUSY=true;$('#busy').hidden=false;
     post('shopItems',{pw}).then(r=>{DV.si={pw,list:r.list,q:'',f:'all',dirty:false};render()}).catch(e=>toast(e.message)).finally(()=>{BUSY=false;$('#busy').hidden=true});return false},

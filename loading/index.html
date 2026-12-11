@@ -413,6 +413,14 @@ img{max-width:100%}
 .sw:checked{background:var(--lime)}
 .sw:checked::after{inset-inline-start:23px}
 .chip.on{background:var(--dark);color:#fff}
+.mine2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mine2 .rq{grid-template-columns:auto 1fr}
+.tchip.mi{background:var(--sunk);color:var(--ink);font-size:1rem;padding:4px 9px}
+.shtot{text-align:center;align-items:center;gap:4px;background:color-mix(in srgb,var(--ok) 12%,var(--surface))}
+.shtot b{font-size:2rem;font-variant-numeric:tabular-nums;color:var(--ok)}
+.shtot.has{background:color-mix(in srgb,var(--bad) 12%,var(--surface))}
+.shtot.has b{color:var(--bad)}
+.shtot small{color:var(--muted)}
 
 .logoimg{width:44px;height:44px;border-radius:12px;background:#fff;flex:none;box-shadow:var(--shadow)}
 .logoimg.big{width:96px;height:96px;border-radius:24px;margin-inline:auto;display:block}
@@ -438,7 +446,7 @@ img{max-width:100%}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
