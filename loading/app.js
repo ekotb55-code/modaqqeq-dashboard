@@ -40,7 +40,7 @@ let LASTNAME='';try{LASTNAME=localStorage.getItem('mdq-lu-last')||''}catch(e){}
 let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}catch(e){}
 let ST=null,BUSY=false,TAB=null;
 let CART={},UW=null;
-const UI={skins:false,share:false,set:false};
+const UI={skins:false,share:false,set:false,pin:false,print:null};
 // الكتابة في خانات الكمية: لوحة أرقام التطبيق (زي الجرد) أو كيبورد الموبايل - بتتحفظ على الموبايل
 let KPM='app';try{KPM=localStorage.getItem('mdq-lu-kp')||'app'}catch(e){}
 const kpOn=()=>KPM==='app';
@@ -52,6 +52,8 @@ const KPRO=()=>kpOn()?' readonly inputmode="none"':' inputmode="decimal"';
 const SVG_PAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/></svg>';
 const SVG_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>';
 const SVG_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>';
+const SVG_KEY='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2"/><path d="m16 7 3 3"/><path d="m14 9 2 2"/></svg>';
+let PRPREV='';
 const SVG_KEYS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 13h.01M11 13h.01M15 13h.01M8 16.5h8"/></svg>';
 const SHARE_URL='https://ekotb55-code.github.io/modaqqeq-dashboard/loading/';
 // كيو آر للينك التطبيق (مكتبة qrcode.js محفوظة جنب التطبيق، فبتشتغل من غير نت)
@@ -114,9 +116,21 @@ function drawOverlays(){
   const sb=$('#skinbox');
   if(UI.set){const sk=SKINS.find(k=>k.id===SKIN);sb.innerHTML=`<div class="scrim" data-act="closeset"></div><div class="panel" role="dialog" aria-label="الإعدادات"><div class="grab"></div><div class="row between"><h3>الإعدادات</h3><button class="btn ghost" data-act="closeset">تمام</button></div>
     <div class="setsec"><b>الكتابة في خانات الكمية</b><div class="segs"><button class="seg ${kpOn()?'on':''}" data-act="kpmode" data-v="app">لوحة أرقام التطبيق</button><button class="seg ${kpOn()?'':'on'}" data-act="kpmode" data-v="phone">كيبورد الموبايل</button></div><small>${kpOn()?'لوحة كبيرة زي الجرد، فيها × و + للحساب وزرار «التالي»':'الكيبورد العادي بتاع الموبايل'}</small></div>
+    <div class="setsec"><b>الطباعة</b><div class="segs"><button class="seg ${PRM==='ble'?'on':''}" data-act="prm" data-v="ble">بلوتوث مباشر</button><button class="seg ${PRM==='rawbt'?'on':''}" data-act="prm" data-v="rawbt">تطبيق RawBT</button></div><div class="segs"><button class="seg ${PRW===58?'on':''}" data-act="prw" data-v="58">ورق 58 مم</button><button class="seg ${PRW===80?'on':''}" data-act="prw" data-v="80">ورق 80 مم</button></div><small>${PRM==='rawbt'?'لو البرنتر مش بيظهر في كروم: نزّل تطبيق RawBT من جوجل بلاي ووصّل البرنتر بيه':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prforget">اختار برنتر تاني</button>':'أول ما تطبع هتختار البرنتر من قايمة البلوتوث'}</small></div>
+    ${CRED&&ST&&ST.me&&ST.me.role==='مندوب'?`<button class="setrow" data-act="pinopen"><span class="ic">${SVG_KEY}</span><span><b>غيّر الرقم السري</b><small>الرقم اللي بتدخل بيه التطبيق</small></span><span class="go">‹</span></button>`:''}
     <button class="setrow" data-act="skins"><span class="ic">${SVG_PAL}</span><span><b>الثيم</b><small>${esc(sk?sk.n:'')}</small></span><span class="go">‹</span></button>
     <button class="setrow" data-act="share"><span class="ic">${SVG_SHARE}</span><span><b>شارك التطبيق</b><small>كيو آر ولينك للمندوب الجديد</small></span><span class="go">‹</span></button>
     ${CRED?`<button class="setrow danger" data-act="logout"><span class="ic">${SVG_OUT}</span><span><b>خروج</b><small>${ST&&ST.me?esc(ST.me.name):''}</small></span></button>`:''}</div>`;sb.hidden=false}
+  else if(UI.pin){sb.innerHTML=`<div class="scrim" data-act="pinclose"></div><div class="panel" role="dialog" aria-label="غيّر الرقم السري"><div class="grab"></div><div class="row between"><h3>غيّر الرقم السري</h3><button class="btn ghost" data-act="pinclose">إلغاء</button></div>
+    <label class="fld"><span>الرقم السري الحالي</span><input id="pin0" type="password" inputmode="numeric" autocomplete="off"></label>
+    <label class="fld"><span>الرقم السري الجديد (من 4 لـ 8 أرقام)</span><input id="pin1" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <label class="fld"><span>اكتب الجديد تاني</span><input id="pin2" type="password" inputmode="numeric" autocomplete="new-password"></label>
+    <button class="btn primary wide" data-act="pinsave">حفظ</button></div>`;sb.hidden=false}
+  else if(UI.print){const r=reqById(UI.print);sb.innerHTML=`<div class="scrim" data-act="prclose"></div><div class="panel" role="dialog" aria-label="طباعة"><div class="grab"></div><div class="row between"><h3>طباعة ${r&&r.type==='unload'?'التفريغ':'التحميل'} ${r?'رقم '+fmt(r.no):''}</h3><button class="btn ghost" data-act="prclose">تمام</button></div>
+    <div id="prprev" class="prprev">${PRPREV||'<p class="muted c">بيجهز الورقة…</p>'}</div>
+    ${PR.msg?`<p class="sharehint"><b>${esc(PR.msg)}</b></p>`:''}
+    <div class="row end"><button class="btn ghost" data-act="prshare" ${PR.busy?'disabled':''}>شارك كصورة</button><button class="btn primary" data-act="prgo" ${PR.busy?'disabled':''}>🖨️ اطبع</button></div>
+    <p class="sharehint">${PRM==='rawbt'?'الطباعة عن طريق تطبيق RawBT':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prpick">برنتر تاني</button>':'أول مرة: هتطلعلك قايمة البلوتوث، اختار البرنتر منها'}</p></div>`;sb.hidden=false;if(!PRPREV)prPreview().then(()=>{const b=$('#prprev');if(b)PRPREV=b.innerHTML})}
   else if(UI.share){sb.innerHTML=`<div class="scrim" data-act="closeshare"></div><div class="panel" role="dialog" aria-label="شارك التطبيق"><div class="grab"></div><div class="row between"><h3>شارك التطبيق</h3><button class="btn ghost" data-act="closeshare">تمام</button></div><p class="sharehint">المندوب الجديد يصوّر الكود ده بكاميرا موبايله، والتطبيق يفتح معاه على طول</p><div class="shareqr">${qrSvg(SHARE_URL)}</div><div class="sharelink">${esc(SHARE_URL)}</div><div class="row end"><button class="btn ghost" data-act="sharecopy">انسخ اللينك</button><button class="btn primary" data-act="sharesend">شارك</button></div><p class="sharehint">علشان يبقى زي التطبيق على الموبايل: افتح اللينك، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»</p></div>`;sb.hidden=false}
   else if(UI.skins){sb.innerHTML=`<div class="scrim" data-act="closeskins"></div><div class="panel" role="dialog" aria-label="اختار الثيم"><div class="grab"></div><div class="row between"><h3>اختار الثيم</h3><button class="btn ghost" data-act="closeskins">تمام</button></div><div class="skins">${SKINS.map(k=>`<button class="skin ${k.id===SKIN?'on':''}" data-act="skinpick" data-id="${k.id}"><span class="sw">${k.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${k.n}</b></button>`).join('')}</div></div>`;sb.hidden=false}
   else{sb.hidden=true;sb.innerHTML=''}
@@ -259,9 +273,10 @@ function dShopItems(){
     <div id="silist" class="ilist">${siRows()}</div>
     <div class="foot"><span>بيتطبق على كل مناديب المحل</span><button class="btn primary" data-act="si-save">حفظ</button></div>`;
 }
+function lastLoad(){const l=(ST.reqs||[]).filter(r=>r.type==='load');return l.length?l.reduce((a,b)=>(+b.no>+a.no?b:a)):null}
 function dThanks(){
   const L=DV.thanks!=='unload';
-  return `<div class="card ask thx ${L?'l':'u'}"><div class="logo big">✓</div><h1>شكراً يا ${esc(ST.me.name)}</h1><p>${L?'التحميل وصل للدعم، وصورة السيستم هتوصلك أول ما تترفع':'التفريغ وصل للدعم'}</p><button class="btn primary wide" data-act="go" data-to="home">تمام</button></div>`;
+  return `<div class="card ask thx ${L?'l':'u'}"><div class="logo big">✓</div><h1>شكراً يا ${esc(ST.me.name)}</h1><p>${L?'التحميل وصل للدعم، وصورة السيستم هتوصلك أول ما تترفع':'التفريغ وصل للدعم'}</p>${L&&lastLoad()?`<button class="btn wide prbtn" data-act="print" data-id="${lastLoad().id}">🖨️ اطبع التحميل</button>`:''}<button class="btn primary wide" data-act="go" data-to="home">تمام</button></div>`;
 }
 function dClose(){
   const mon=ST.money||[],tot=sum(mon.filter(m=>m.kind==='مصروف').map(m=>m.amt)),rt=sum(mon.filter(m=>m.kind==='استلام').map(m=>m.amt));
@@ -277,7 +292,7 @@ function trackHTML(r){const i=SIDX[r.status],tm=[r.t,r.recvT,r.doneT];return `<d
 function dReq(){
   const r=reqById(DV.req),isL=r.type==='load',flag=new Set(r.notes.filter(n=>!n.reply).map(n=>n.item));
   const mine=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>`<tr class="${flag.has(l.n)?'flag':''}"><td>${esc(l.n)}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td></tr>`).join('');
-  return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no))}${trackHTML(r)}
+  return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no))}${trackHTML(r)}${isL?`<button class="btn wide prbtn" data-act="print" data-id="${r.id}">🖨️ اطبع التحميل</button>`:''}
   <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th></tr></thead><tbody>${mine}</tbody></table></div></div>
   <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`:`<div class="ph">مستني الدعم يرفع صورة السيستم</div>`}</div></div>
   ${r.notes.length?`<h3>ملاحظات الدعم</h3>`+r.notes.map(n=>`<div class="note"><div class="nhead"><b>${esc(n.by||'الدعم')}</b> على <b>${esc(n.item)}</b><small>${fmtT(n.t)}</small></div><p>${esc(n.text)}</p>
@@ -396,7 +411,7 @@ const A={
     act('login').then(ok=>{if(ok){try{localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED))}catch(e){}loadLocal();DV.screen='home';render();toast('أهلاً يا '+ST.me.name)}else{CRED=null;ST=null;render()}});
     return false;
   },
-  logout:()=>{UI.set=false;kpClose();CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(e){}DV.screen='home';TAB=null},
+  logout:()=>{UI.set=false;UI.pin=false;UI.print=null;kpClose();CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(e){}DV.screen='home';TAB=null},
   refresh:()=>{act('state',{},'اتحدّث');return false},
   go:b=>{DV.screen=b.dataset.to;window.scrollTo(0,0)},
   why:b=>toast(b.dataset.why),
@@ -474,6 +489,23 @@ const A={
   'a-shconf':b=>{act('a_shconf',{id:b.dataset.id},'العجز اتأكد');return false},
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
   settings:()=>{kpClose();UI.set=true},
+  prm:b=>{PRM=b.dataset.v;prSave()},
+  prw:b=>{PRW=+b.dataset.v;PRPREV='';prSave()},
+  prforget:()=>{PR.dev=null;PR.ch=null;PRID='';PRNAME='';prSave();toast('هتختار البرنتر أول ما تطبع')},
+  print:b=>{kpClose();UI.print=b.dataset.id;PRPREV='';PR.msg=''},
+  prclose:()=>{if(PR.busy)return false;UI.print=null},
+  prgo:()=>{prPrint(false);return false},
+  prpick:()=>{prPrint(true);return false},
+  prshare:()=>{prShare();return false},
+  pinopen:()=>{UI.set=false;UI.pin=true;setTimeout(()=>{const i=$('#pin0');if(i)i.focus()},60)},
+  pinclose:()=>{UI.pin=false},
+  pinsave:()=>{
+    const a=enDigits($('#pin0').value).trim(),b1=enDigits($('#pin1').value).trim(),b2=enDigits($('#pin2').value).trim();
+    if(a!==String(CRED.pin)){toast('الرقم السري الحالي غلط');return false}
+    if(!/^\d{4,8}$/.test(b1)){toast('الرقم الجديد لازم يبقى أرقام بس، من 4 لـ 8 أرقام');return false}
+    if(b1!==b2){toast('الرقم الجديد مش زي اللي كتبته تاني');return false}
+    if(b1===a){toast('الرقم الجديد زي القديم - اختار رقم تاني');return false}
+    act('setPin',{pin:b1}).then(ok=>{if(ok){CRED={name:CRED.name,pin:b1};try{localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED))}catch(e){}UI.pin=false;toast('اتغيّر الرقم السري ✅');render()}});return false},
   closeset:()=>{UI.set=false},
   kpmode:b=>{KPM=b.dataset.v;try{localStorage.setItem('mdq-lu-kp',KPM)}catch(e){}kpClose();toast(kpOn()?'هتكتب بلوحة أرقام التطبيق':'هتكتب بكيبورد الموبايل')},
   skins:()=>{UI.set=false;UI.skins=true},
@@ -493,6 +525,106 @@ document.addEventListener('click',e=>{
   const f=A[b.dataset.act];if(!f)return;
   if(f(b)!==false)render();
 });
+
+/* ===== طباعة التحميل على برنتر بلوتوث =====
+   الورقة بتترسم كصورة (علشان العربي يطلع مظبوط على أي برنتر حراري) وبتتبعت بأوامر ESC/POS.
+   الطريقة: بلوتوث مباشر من كروم (Web Bluetooth) أو تطبيق RawBT للبرنترات اللي ما بيظهروش في كروم. */
+let PRM='ble',PRW=58,PRID='',PRNAME='';
+try{PRM=localStorage.getItem('mdq-lu-prm')||'ble';PRW=+localStorage.getItem('mdq-lu-prw')||58;PRID=localStorage.getItem('mdq-lu-prid')||'';PRNAME=localStorage.getItem('mdq-lu-prname')||''}catch(e){}
+const PR={dev:null,ch:null,busy:false,msg:''};
+const PR_SVCS=['000018f0-0000-1000-8000-00805f9b34fb','e7810a71-73ae-499d-8c15-faa9aef0c3f2','49535343-fe7d-4ae5-8fa9-9fafd205e455','0000ff00-0000-1000-8000-00805f9b34fb','0000ffe0-0000-1000-8000-00805f9b34fb','0000fee7-0000-1000-8000-00805f9b34fb','0000ae30-0000-1000-8000-00805f9b34fb','0000af30-0000-1000-8000-00805f9b34fb','0000ff12-0000-1000-8000-00805f9b34fb'];
+const prSave=()=>{try{localStorage.setItem('mdq-lu-prm',PRM);localStorage.setItem('mdq-lu-prw',String(PRW));localStorage.setItem('mdq-lu-prid',PRID);localStorage.setItem('mdq-lu-prname',PRNAME)}catch(e){}};
+let PRLOGO=null;
+function prLogo(){return PRLOGO||(PRLOGO=fetch('../icon-192.png').then(r=>r.ok?r.blob():null).then(b=>b?createImageBitmap(b):null).catch(()=>null))}
+function prWrap(ctx,t,w){const out=[];let line='';String(t).split(/\s+/).forEach(wd=>{const tr=line?line+' '+wd:wd;if(ctx.measureText(tr).width<=w||!line)line=tr;else{out.push(line);line=wd}});if(line)out.push(line);return out}
+// رسم الورقة
+async function prCanvas(r){
+  try{await document.fonts.ready}catch(e){}
+  const W=PRW===80?576:384,P=10,F='"IBM Plex Sans Arabic",Tahoma,sans-serif',S=W/384;
+  const c=document.createElement('canvas');c.width=W;c.height=4000;const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#000';x.direction='rtl';x.textBaseline='top';
+  let y=6;const logo=await prLogo();
+  if(logo){const L=Math.round(70*S);x.drawImage(logo,(W-L)/2,y,L,L);y+=L+4}
+  const ctr=(t,sz,wt)=>{x.font=`${wt||700} ${Math.round(sz*S)}px ${F}`;x.textAlign='center';x.fillText(t,W/2,y);y+=Math.round(sz*S*1.35)};
+  ctr('مدقق • التحميل والتفريغ',20,700);
+  ctr((r.type==='load'?'تحميل':'تفريغ')+' رقم '+r.no,30,700);
+  const line=(th)=>{x.fillRect(P,y,W-2*P,th||2);y+=(th||2)+8};
+  line();
+  const kv=(k,v)=>{x.font=`500 ${Math.round(20*S)}px ${F}`;x.textAlign='right';x.fillText(k,W-P,y);x.font=`700 ${Math.round(20*S)}px ${F}`;x.textAlign='left';x.fillText(String(v||'—'),P,y);y+=Math.round(28*S)};
+  kv('المحل',ST.shop||ST.me.shop||'');kv('المندوب',ST.me.name);kv('العربية',ST.me.truck);kv('التاريخ',(r.date||'')+' '+(r.t||''));
+  line();
+  x.font=`700 ${Math.round(21*S)}px ${F}`;x.textAlign='right';x.fillText('الصنف',W-P,y);x.textAlign='left';x.fillText('الكمية',P,y);y+=Math.round(30*S);line(1);
+  const qW=Math.round(120*S);
+  const rows=r.type==='load'?r.lines.map(l=>({n:l.n,q:l.qty,u:l.u||unit(IT(l.n))})):r.lines.filter(l=>l.ret>0).map(l=>({n:l.n,q:l.ret,u:l.u||unit(IT(l.n))}));
+  rows.forEach(o=>{
+    x.font=`600 ${Math.round(22*S)}px ${F}`;x.textAlign='right';
+    const ls=prWrap(x,o.n,W-2*P-qW-8);const y0=y;ls.forEach(t=>{x.fillText(t,W-P,y);y+=Math.round(29*S)});
+    x.font=`700 ${Math.round(24*S)}px ${F}`;x.textAlign='left';x.direction='ltr';x.fillText(String(o.q),P,y0);x.direction='rtl';
+    x.font=`500 ${Math.round(16*S)}px ${F}`;x.textAlign='left';x.fillText(o.u||'',P+x.measureText(String(o.q)).width+Math.round(30*S),y0+Math.round(6*S));
+    y+=4;x.fillRect(P,y,W-2*P,1);y+=8;
+  });
+  y+=4;ctr('عدد الأصناف: '+rows.length,22,700);
+  y+=Math.round(18*S);x.font=`500 ${Math.round(19*S)}px ${F}`;x.textAlign='right';x.fillText('توقيع المندوب: ....................',W-P,y);y+=Math.round(40*S);
+  const out=document.createElement('canvas');out.width=W;out.height=Math.ceil((y+10)/8)*8;out.getContext('2d').drawImage(c,0,0);return out;
+}
+// تحويل الصورة لأوامر ESC/POS (أبيض وأسود)
+function prBytes(cv){
+  const W=cv.width,H=cv.height,d=cv.getContext('2d').getImageData(0,0,W,H).data,bw=W/8,parts=[[0x1B,0x40]];
+  for(let y0=0;y0<H;y0+=240){
+    const h=Math.min(240,H-y0),buf=new Uint8Array(8+bw*h);buf.set([0x1D,0x76,0x30,0,bw&255,bw>>8,h&255,h>>8]);
+    for(let y=0;y<h;y++)for(let xb=0;xb<bw;xb++){let b=0;for(let k=0;k<8;k++){const i=((y0+y)*W+xb*8+k)*4;if((d[i]*.3+d[i+1]*.59+d[i+2]*.11)<150&&d[i+3]>100)b|=0x80>>k}buf[8+y*bw+xb]=b}
+    parts.push(buf);
+  }
+  parts.push([0x1B,0x64,4]);
+  const len=parts.reduce((a,p)=>a+p.length,0),all=new Uint8Array(len);let o=0;parts.forEach(p=>{all.set(p,o);o+=p.length});return all;
+}
+async function prConnect(pick){
+  if(!navigator.bluetooth)throw new Error(/iPhone|iPad/.test(navigator.userAgent)?'الآيفون مش بيدعم الطباعة بالبلوتوث من المتصفح - استخدم «شارك كصورة» واطبعها من تطبيق البرنتر':'المتصفح ده مش بيدعم البلوتوث - افتح التطبيق من كروم، أو غيّر طريقة الطباعة لـ RawBT من الإعدادات');
+  let dev=pick?null:PR.dev;
+  if(!dev&&!pick&&PRID&&navigator.bluetooth.getDevices){try{dev=(await navigator.bluetooth.getDevices()).find(d=>d.id===PRID)||null}catch(e){}}
+  if(!dev){
+    try{dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:PR_SVCS})}
+    catch(e){if(e&&e.name==='NotFoundError')throw new Error('ما اخترتش برنتر');throw new Error('مش قادرين نفتح البلوتوث - اتأكد إن البلوتوث والموقع شغالين في الموبايل')}
+    PR.ch=null;
+  }
+  PR.dev=dev;PRID=dev.id;PRNAME=dev.name||'برنتر';prSave();
+  if(PR.ch&&dev.gatt.connected)return PR.ch;
+  let g;try{g=await dev.gatt.connect()}catch(e){throw new Error('مش قادرين نوصل للبرنتر «'+PRNAME+'» - اتأكد إنه شغال وقريب')}
+  let ch=null;
+  try{for(const s of await g.getPrimaryServices()){for(const c of await s.getCharacteristics()){if(c.properties.writeWithoutResponse||c.properties.write){ch=c;break}}if(ch)break}}catch(e){}
+  if(!ch)throw new Error('البرنتر ده مش بيدعم الطباعة من المتصفح - غيّر طريقة الطباعة لـ RawBT من الإعدادات');
+  PR.ch=ch;return ch;
+}
+async function prSend(ch,bytes){
+  const fast=ch.properties.writeWithoutResponse&&ch.writeValueWithoutResponse,n=fast?180:100;
+  for(let i=0;i<bytes.length;i+=n){
+    const part=bytes.slice(i,i+n);
+    if(fast){await ch.writeValueWithoutResponse(part);await new Promise(r=>setTimeout(r,18))}
+    else await (ch.writeValueWithResponse?ch.writeValueWithResponse(part):ch.writeValue(part));
+  }
+}
+function prB64(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(s)}
+async function prPrint(pick){
+  if(PR.busy)return;const r=reqById(UI.print);if(!r)return;
+  PR.busy=true;PR.msg='بيجهز الورقة…';drawOverlays();
+  try{
+    const bytes=prBytes(await prCanvas(r));
+    if(PRM==='rawbt'){location.href='intent:base64,'+prB64(bytes)+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';PR.msg='اتبعت لتطبيق RawBT';}
+    else{PR.msg='بيوصل للبرنتر…';drawOverlays();const ch=await prConnect(pick);PR.msg='بيطبع على «'+PRNAME+'»…';drawOverlays();await prSend(ch,bytes);PR.msg='';toast('اتطبع ✅')}
+  }catch(e){PR.msg='';PR.ch=null;toast(e.message||'الطباعة ما نجحتش، جرّب تاني')}
+  finally{PR.busy=false;drawOverlays()}
+}
+async function prShare(){
+  const r=reqById(UI.print);if(!r)return;
+  const cv=await prCanvas(r);
+  cv.toBlob(async b=>{
+    const f=new File([b],(r.type==='load'?'تحميل':'تفريغ')+'-'+r.no+'.png',{type:'image/png'});
+    try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'ورقة '+(r.type==='load'?'التحميل':'التفريغ')});return}}catch(e){if(e&&e.name==='AbortError')return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+  },'image/png');
+}
+async function prPreview(){const r=reqById(UI.print),box=$('#prprev');if(!r||!box)return;const cv=await prCanvas(r);const b=$('#prprev');if(b)b.innerHTML=`<img alt="شكل الورقة" src="${cv.toDataURL('image/png')}">`}
+
 /* ===== خانة الكمية: تحفظ الرقم (أو ناتج الحساب) في التحميل أو الزيادة ===== */
 function qinApply(t){
   const store=DV.screen==='load'?CART:UW&&UW.extra;if(!store)return;
@@ -625,7 +757,7 @@ async function poll(){
   else if(a.done>b.done){toast('الدعم رفع صورة السيستم');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
-  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!KP)render();
+  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!UI.pin&&!UI.print&&!KP)render();
 }
 setInterval(poll,20000);
 

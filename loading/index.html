@@ -181,6 +181,9 @@ input:focus,select:focus{border-color:var(--blue);outline:none}
 .kpg .ent{grid-column:3/5;grid-row:4/6;background:var(--blue);color:#fff;font-size:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .kpg .ent svg{width:30px;height:30px}
 body.kpopen .foot{visibility:hidden}
+.prprev{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;max-height:46vh;overflow:auto;display:flex;justify-content:center}
+.prprev img{width:min(300px,100%);height:auto;image-rendering:pixelated}
+.prbtn{background:var(--surface);border:2px solid var(--line);color:var(--ink);font-weight:800}
 .shareqr{align-self:center;background:#fff;border-radius:22px;padding:14px;box-shadow:var(--shadow);width:min(260px,72vw)}
 .shareqr svg{display:block;width:100%;height:auto}
 .sharelink{direction:ltr;text-align:center;font-size:13px;color:var(--muted);word-break:break-all;user-select:all}
@@ -428,7 +431,7 @@ img{max-width:100%}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
