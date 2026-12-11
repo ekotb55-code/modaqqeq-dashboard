@@ -40,7 +40,19 @@ let LASTNAME='';try{LASTNAME=localStorage.getItem('mdq-lu-last')||''}catch(e){}
 let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}catch(e){}
 let ST=null,BUSY=false,TAB=null;
 let CART={},UW=null;
-const UI={skins:false,share:false};
+const UI={skins:false,share:false,set:false};
+// الكتابة في خانات الكمية: لوحة أرقام التطبيق (زي الجرد) أو كيبورد الموبايل - بتتحفظ على الموبايل
+let KPM='app';try{KPM=localStorage.getItem('mdq-lu-kp')||'app'}catch(e){}
+const kpOn=()=>KPM==='app';
+let KP=null; // الخانة المفتوحة على اللوحة: {q:اسم الصنف} أو {u:1} لخانة التفريغ
+// حساب زي الجرد: 12×6+3 = 75
+function evalExpr(s){s=enDigits(s).replace(/[٫,]/g,'.').replace(/[x*]/gi,'×').replace(/\s/g,'');if(!s)return null;let tot=0;for(const term of s.split('+')){if(!term)return null;let p=1;for(const f of term.split('×')){if(!/^(\d+\.?\d*|\.\d+)$/.test(f))return null;p*=parseFloat(f)}tot+=p}return r3(tot)}
+const isExpr=s=>/[+×*x]/i.test(String(s||''));
+const KPRO=()=>kpOn()?' readonly inputmode="none"':' inputmode="decimal"';
+const SVG_PAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.9 2-2 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.1-4-7.5-9-7.5Z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="14.5" cy="7" r="1.2"/></svg>';
+const SVG_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>';
+const SVG_OUT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 16l-4-4 4-4"/><path d="M6 12h10"/></svg>';
+const SVG_KEYS='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 9h.01M11 9h.01M15 9h.01M7 13h.01M11 13h.01M15 13h.01M8 16.5h8"/></svg>';
 const SHARE_URL='https://ekotb55-code.github.io/modaqqeq-dashboard/loading/';
 // كيو آر للينك التطبيق (مكتبة qrcode.js محفوظة جنب التطبيق، فبتشتغل من غير نت)
 function qrSvg(t){try{const q=qrcode(0,'M');q.addData(t);q.make();const n=q.getModuleCount(),m=2;let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c+m} ${r+m}h1v1h-1z`;return `<svg viewBox="0 0 ${n+m*2} ${n+m*2}" shape-rendering="crispEdges" role="img" aria-label="كيو آر لينك التطبيق"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#111"/></svg>`}catch(e){return ''}}
@@ -90,18 +102,22 @@ function piecesTxt(p){return p&&p.length>1?`<small>${p.map(fmt).join(' + ')}</sm
 
 /* ===== الرسم ===== */
 function render(){
-  if(!ST){$('#tabs').innerHTML='';$('#outbtn').hidden=true;$('#view').innerHTML=loginView();drawOverlays();return}
+  if(!ST){$('#tabs').innerHTML='';$('#view').innerHTML=loginView();drawOverlays();kpSync();return}
   const tabs=tabsFor();if(!tabs.includes(TAB))TAB=tabs[0];
   $('#tabs').innerHTML=tabs.length>1
     ?tabs.map(t=>{const n=badgeN(t);return `<button class="tab" role="tab" aria-selected="${t===TAB}" data-act="tab" data-tab="${t}">${TABNAME[t]}${n?` <span class="badge">${fmt(n)}</span>`:''}</button>`}).join('')
     :`<span class="tab" aria-selected="true">${esc(ST.me.name)}${badgeN(tabs[0])?` <span class="badge">${fmt(badgeN(tabs[0]))}</span>`:''}</span>`;
-  $('#outbtn').hidden=false;
   $('#view').innerHTML=ST.me.role==='مندوب'?driverView():`<div class="phone"><div class="card c" style="margin-top:30px"><div class="logo big">م</div><h2>أهلاً يا ${esc(ST.me.name)}</h2><p class="muted">التطبيق ده للمناديب بس.<br>طلبات التحميل والتفريغ بتظهر في <b>داش بورد الدعم</b>، وتسليم المناديب بيظهر في <b>تطبيق الورديات</b> عند المحاسب.</p></div></div>`;
-  hydrateImgs();drawOverlays();
+  hydrateImgs();drawOverlays();kpSync();
 }
 function drawOverlays(){
   const sb=$('#skinbox');
-  if(UI.share){sb.innerHTML=`<div class="scrim" data-act="closeshare"></div><div class="panel" role="dialog" aria-label="شارك التطبيق"><div class="grab"></div><div class="row between"><h3>شارك التطبيق</h3><button class="btn ghost" data-act="closeshare">تمام</button></div><p class="sharehint">المندوب الجديد يصوّر الكود ده بكاميرا موبايله، والتطبيق يفتح معاه على طول</p><div class="shareqr">${qrSvg(SHARE_URL)}</div><div class="sharelink">${esc(SHARE_URL)}</div><div class="row end"><button class="btn ghost" data-act="sharecopy">انسخ اللينك</button><button class="btn primary" data-act="sharesend">شارك</button></div><p class="sharehint">علشان يبقى زي التطبيق على الموبايل: افتح اللينك، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»</p></div>`;sb.hidden=false}
+  if(UI.set){const sk=SKINS.find(k=>k.id===SKIN);sb.innerHTML=`<div class="scrim" data-act="closeset"></div><div class="panel" role="dialog" aria-label="الإعدادات"><div class="grab"></div><div class="row between"><h3>الإعدادات</h3><button class="btn ghost" data-act="closeset">تمام</button></div>
+    <div class="setsec"><b>الكتابة في خانات الكمية</b><div class="segs"><button class="seg ${kpOn()?'on':''}" data-act="kpmode" data-v="app">لوحة أرقام التطبيق</button><button class="seg ${kpOn()?'':'on'}" data-act="kpmode" data-v="phone">كيبورد الموبايل</button></div><small>${kpOn()?'لوحة كبيرة زي الجرد، فيها × و + للحساب وزرار «التالي»':'الكيبورد العادي بتاع الموبايل'}</small></div>
+    <button class="setrow" data-act="skins"><span class="ic">${SVG_PAL}</span><span><b>الثيم</b><small>${esc(sk?sk.n:'')}</small></span><span class="go">‹</span></button>
+    <button class="setrow" data-act="share"><span class="ic">${SVG_SHARE}</span><span><b>شارك التطبيق</b><small>كيو آر ولينك للمندوب الجديد</small></span><span class="go">‹</span></button>
+    ${CRED?`<button class="setrow danger" data-act="logout"><span class="ic">${SVG_OUT}</span><span><b>خروج</b><small>${ST&&ST.me?esc(ST.me.name):''}</small></span></button>`:''}</div>`;sb.hidden=false}
+  else if(UI.share){sb.innerHTML=`<div class="scrim" data-act="closeshare"></div><div class="panel" role="dialog" aria-label="شارك التطبيق"><div class="grab"></div><div class="row between"><h3>شارك التطبيق</h3><button class="btn ghost" data-act="closeshare">تمام</button></div><p class="sharehint">المندوب الجديد يصوّر الكود ده بكاميرا موبايله، والتطبيق يفتح معاه على طول</p><div class="shareqr">${qrSvg(SHARE_URL)}</div><div class="sharelink">${esc(SHARE_URL)}</div><div class="row end"><button class="btn ghost" data-act="sharecopy">انسخ اللينك</button><button class="btn primary" data-act="sharesend">شارك</button></div><p class="sharehint">علشان يبقى زي التطبيق على الموبايل: افتح اللينك، ومن قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية»</p></div>`;sb.hidden=false}
   else if(UI.skins){sb.innerHTML=`<div class="scrim" data-act="closeskins"></div><div class="panel" role="dialog" aria-label="اختار الثيم"><div class="grab"></div><div class="row between"><h3>اختار الثيم</h3><button class="btn ghost" data-act="closeskins">تمام</button></div><div class="skins">${SKINS.map(k=>`<button class="skin ${k.id===SKIN?'on':''}" data-act="skinpick" data-id="${k.id}"><span class="sw">${k.c.map(x=>`<i style="background:${x}"></i>`).join('')}</span><b>${k.n}</b></button>`).join('')}</div></div>`;sb.hidden=false}
   else{sb.hidden=true;sb.innerHTML=''}
   const z=$('#zoom');
@@ -156,7 +172,7 @@ function itemRows(q,store,exclude){
   const list=ITEMS().filter(it=>!(exclude&&exclude.includes(it.n))&&(!nq||norm(it.n).includes(nq)||(it.bc&&it.bc.includes(nq))));
   if(!ITEMS().length)return '<p class="muted c" style="padding:16px">مفيش أصناف في شيت «الأصناف»</p>';
   if(!list.length)return '<p class="muted c" style="padding:16px">مفيش صنف بالاسم ده</p>';
-  return list.map(it=>{const has=store[it.n],v=has?has.qty:'';return `<div class="irow ${has?'in':''}"><span class="nm">${esc(it.n)}${it.c?`<small>${esc(it.c)}</small>`:''}</span><span class="un">${esc(unit(it))}</span>${it.w?`<button class="pcsb" data-act="pick" data-id="${esc(it.n)}" title="اجمع القطع بالوزن">قطع</button>`:''}<input class="qin" inputmode="decimal" enterkeyhint="next" autocomplete="off" data-qn="${esc(it.n)}" value="${v}" placeholder="0" aria-label="كمية ${esc(it.n)}"></div>`}).join('');
+  return list.map(it=>{const has=store[it.n],v=has?has.qty:'';return `<div class="irow ${has?'in':''}"><span class="nm">${esc(it.n)}${it.c?`<small>${esc(it.c)}</small>`:''}</span><span class="un">${esc(unit(it))}</span>${it.w?`<button class="pcsb" data-act="pick" data-id="${esc(it.n)}" title="اجمع القطع بالوزن">قطع</button>`:''}<input class="qin"${KPRO()} enterkeyhint="next" autocomplete="off" data-qn="${esc(it.n)}" value="${v}" placeholder="0" aria-label="كمية ${esc(it.n)}"></div>`}).join('');
 }
 function dLoad(){
   const n=(ST.reqs||[]).filter(r=>r.type==='load').length+1,cnt=Object.keys(CART).length;
@@ -182,7 +198,7 @@ function dUnload(){
     return `${bar('التفريغ')}<div class="prog"><div style="width:${u.i/u.list.length*100}%"></div></div>
     <p class="muted c" style="margin:0">الصنف ${fmt(u.i+1)} من ${fmt(u.list.length)} من اللي حمّلته النهارده</p>
     <div class="ucard"><div class="unm">${esc(n)}</div><div class="uld">حمّلت <b>${fmt(ld)}</b> ${unit(it)}</div>
-    <label class="fld big"><span>رجعت بكام؟</span><input id="uret" inputmode="decimal" value="${v??''}" placeholder="اكتب الكمية" autocomplete="off"></label>
+    <label class="fld big"><span>رجعت بكام؟</span><input id="uret"${KPRO()} value="${v??''}" placeholder="اكتب الكمية" autocomplete="off"></label>
     <div class="quick"><button class="chip" data-act="uq" data-v="0">رجع صفر</button><button class="chip" data-act="uq" data-v="all">رجع زي ما هو</button></div>
     <div id="uwarn" class="warn" hidden></div></div>
     <div class="row between"><button class="btn ghost" data-act="uprev" ${u.i?'':'disabled'}>السابق</button><button class="btn orange" data-act="unext">${u.i===u.list.length-1?'خلصت':'التالي'}</button></div>
@@ -271,7 +287,7 @@ function dReq(){
 
 /* شاشة الكمية */
 const sheetStore=mode=>mode==='load'?CART:UW.extra;
-function openSheet(n,mode){const cur=sheetStore(mode)[n],it=IT(n);DV.sheet={n,mode,qty:cur?cur.qty:(it.w?0:1),pieces:cur&&cur.pieces?[...cur.pieces]:[]};drawSheet()}
+function openSheet(n,mode){kpClose();const cur=sheetStore(mode)[n],it=IT(n);DV.sheet={n,mode,qty:cur?cur.qty:(it.w?0:1),pieces:cur&&cur.pieces?[...cur.pieces]:[]};drawSheet()}
 function drawSheet(){
   const el=$('#sheet');if(!DV.sheet){el.hidden=true;el.innerHTML='';return}
   const sh=DV.sheet,it=IT(sh.n),has=sheetStore(sh.mode)[sh.n];
@@ -380,7 +396,7 @@ const A={
     act('login').then(ok=>{if(ok){try{localStorage.setItem('mdq-lu-cred',JSON.stringify(CRED))}catch(e){}loadLocal();DV.screen='home';render();toast('أهلاً يا '+ST.me.name)}else{CRED=null;ST=null;render()}});
     return false;
   },
-  logout:()=>{CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(e){}DV.screen='home';TAB=null},
+  logout:()=>{UI.set=false;kpClose();CRED=null;ST=null;try{localStorage.removeItem('mdq-lu-cred')}catch(e){}DV.screen='home';TAB=null},
   refresh:()=>{act('state',{},'اتحدّث');return false},
   go:b=>{DV.screen=b.dataset.to;window.scrollTo(0,0)},
   why:b=>toast(b.dataset.why),
@@ -418,7 +434,7 @@ const A={
     act('sendLoad',{lines}).then(ok=>{if(ok){CART={};DV.search='';saveLocal();DV.screen='thanks';DV.thanks='load';window.scrollTo(0,0);render()}});return false},
   uq:b=>{const n=UW.list[UW.i];$('#uret').value=b.dataset.v==='all'?UW.loaded[n]:0;return A.unext()},
   unext:()=>{
-    const u=UW,n=u.list[u.i],v=num($('#uret').value);
+    const u=UW,n=u.list[u.i],v=evalExpr($('#uret').value);
     if(v==null||v<0){toast('اكتب الكمية الراجعة، ولو مفيش اكتب صفر');return false}
     if(v>u.loaded[n]&&!u.warned[n]){u.warned[n]=1;const w=$('#uwarn');w.textContent='الراجع أكبر من اللي حمّلته. اتأكد ودوس تاني لو الرقم صح';w.hidden=false;return false}
     u.ret[n]=v;
@@ -457,9 +473,12 @@ const A={
     act('a_ok',{id:c.id,sys:s},'اتأكد التسليم').then(ok=>{if(ok)delete AC.sys[c.id]});return false},
   'a-shconf':b=>{act('a_shconf',{id:b.dataset.id},'العجز اتأكد');return false},
   'a-close':()=>{const out=num(AC.aout);if(out==null){toast('اكتب المبلغ اللي سلّمته للإدارة');return false}act('a_close',{exp:num(AC.aexp)||0,out},'اتقفلت وردية المحاسب');return false},
-  skins:()=>{UI.skins=true},
+  settings:()=>{kpClose();UI.set=true},
+  closeset:()=>{UI.set=false},
+  kpmode:b=>{KPM=b.dataset.v;try{localStorage.setItem('mdq-lu-kp',KPM)}catch(e){}kpClose();toast(kpOn()?'هتكتب بلوحة أرقام التطبيق':'هتكتب بكيبورد الموبايل')},
+  skins:()=>{UI.set=false;UI.skins=true},
   closeskins:()=>{UI.skins=false},
-  share:()=>{UI.skins=false;UI.share=true},
+  share:()=>{UI.set=false;UI.skins=false;UI.share=true},
   closeshare:()=>{UI.share=false},
   sharecopy:()=>{const ok=()=>toast('اتنسخ اللينك');const old=()=>{const t=document.createElement('textarea');t.value=SHARE_URL;document.body.appendChild(t);t.select();let r=false;try{r=document.execCommand('copy')}catch(e){}t.remove();r?ok():toast('ما عرفناش ننسخ - علّم على اللينك وانسخه بإيدك')};
     try{navigator.clipboard.writeText(SHARE_URL).then(ok,old)}catch(e){old()}return false},
@@ -474,17 +493,87 @@ document.addEventListener('click',e=>{
   const f=A[b.dataset.act];if(!f)return;
   if(f(b)!==false)render();
 });
+/* ===== خانة الكمية: تحفظ الرقم (أو ناتج الحساب) في التحميل أو الزيادة ===== */
+function qinApply(t){
+  const store=DV.screen==='load'?CART:UW&&UW.extra;if(!store)return;
+  const n=t.dataset.qn,v=evalExpr(t.value);
+  if(v!=null&&v>0){const old=store[n];store[n]={qty:v,pieces:old&&old.pieces&&r3(sum(old.pieces))===v?old.pieces:null}}else delete store[n];
+  const row=t.closest('.irow');if(row)row.classList.toggle('in',!!store[n]);
+  const cnt=Object.keys(store).length,fc=$('#footcnt'),fb=$('#footbtn');
+  if(fc)fc.textContent=DV.screen==='load'?(cnt?fmt(cnt)+' صنف في التحميل':'لسه مفيش أصناف'):(cnt?fmt(cnt)+' صنف زيادة':'اكتب كمية الصنف اللي رجع');
+  if(fb)fb.disabled=!cnt;
+  clearTimeout(saveLocal.t);saveLocal.t=setTimeout(saveLocal,400);
+}
+/* ===== لوحة أرقام التطبيق (نفس فكرة لوحة الجرد في التطبيق المجمع) ===== */
+function kpEl(){if(!KP)return null;if(KP.u)return $('#uret');return [...document.querySelectorAll('.qin')].find(x=>x.dataset.qn===KP.q)||null}
+function kpDraw(){
+  const box=$('#kp'),el=kpEl();if(!KP||!el){box.hidden=true;box.innerHTML='';return}
+  const s=el.value,res=isExpr(s)?evalExpr(s):null;
+  const name=KP.u?UW.list[UW.i]:KP.q;
+  const k=(lbl,v,c)=>`<button type="button" class="${c||''}" data-k="${v}">${lbl}</button>`;
+  box.innerHTML=`<div class="kpin"><div class="kphead"><span class="kpnm">${esc(name||'')}</span><span class="kpval">${esc(s||'0')}${res!=null?` <b>= ${res}</b>`:''}</span></div><div class="kpg">
+  ${k('مسح','back','red')}${k('3','3')}${k('2','2')}${k('1','1')}
+  ${k('×','×','op')}${k('6','6')}${k('5','5')}${k('4','4')}
+  ${k('+','+','op')}${k('9','9')}${k('8','8')}${k('7','7')}
+  ${k('.','.','op')}${k('0','0')}<button type="button" class="ent" data-k="next"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="m9 11-4 4 4 4"/></svg>${KP.u&&UW.i===UW.list.length-1?'خلصت':'التالي'}</button>
+  ${k('C','clear','red')}${k('رجوع','close','red')}</div></div>`;
+  box.hidden=false;
+  document.querySelector('main').style.paddingBottom=(box.offsetHeight+24)+'px';
+}
+function kpOpen(spec){
+  document.querySelectorAll('.kpon').forEach(x=>x.classList.remove('kpon'));
+  KP=Object.assign({fresh:true},spec);const el=kpEl();if(!el){kpClose();return}
+  el.classList.add('kpon');document.body.classList.add('kpopen');kpDraw();
+  setTimeout(()=>{try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){}},30);
+}
+function kpFinish(el){if(!el||!isExpr(el.value))return;const v=evalExpr(el.value);el.value=v==null?'':String(v);if(el.classList.contains('qin'))qinApply(el)}
+function kpClose(){
+  const el=kpEl();kpFinish(el);if(el)el.classList.remove('kpon');
+  KP=null;document.body.classList.remove('kpopen');const box=$('#kp');box.hidden=true;box.innerHTML='';
+  const m=document.querySelector('main');if(m)m.style.paddingBottom='';
+}
+// بعد أي رسم للشاشة: نرجّع تلوين الخانة المفتوحة، ولو الخانة اختفت نقفل اللوحة
+function kpSync(){if(!KP)return;if(!kpOn()){kpClose();return}const el=kpEl();if(!el){kpClose();return}el.classList.add('kpon');document.body.classList.add('kpopen');kpDraw()}
+function kpKey(k){
+  const el=kpEl();if(!el){kpClose();return}
+  if(k==='close'){kpClose();return}
+  if(k==='next'){kpNext();return}
+  let s=el.value||'';
+  if(k==='back')s=s.slice(0,-1);
+  else if(k==='clear')s='';
+  else if(k==='×'||k==='+'){if(!s||/[×+.]$/.test(s))return;s+=k}
+  else if(k==='.'){const last=s.split(/[×+]/).pop();if(KP.fresh){s='0.'}else{if(last.includes('.'))return;s+=last===''?'0.':'.'}}
+  else{if(KP.fresh)s='';if(s.length>=24)return;s+=k}
+  KP.fresh=false;el.value=s;
+  if(el.classList.contains('qin'))qinApply(el);
+  kpDraw();
+}
+function kpNext(){
+  const el=kpEl();if(!el){kpClose();return}
+  kpFinish(el);
+  if(KP.u){
+    if(A.unext()===false){kpDraw();return}
+    render();
+    if(DV.screen==='unload'&&UW&&UW.phase==='walk'&&$('#uret'))kpOpen({u:1});else kpClose();
+    return;
+  }
+  const all=[...document.querySelectorAll('.qin')],i=all.indexOf(el);
+  if(all[i+1])kpOpen({q:all[i+1].dataset.qn});else{kpClose();toast('ده آخر صنف في القايمة')}
+}
+// اللوحة بتشتغل بالضغط (من غير ما الخانة تفقد التحديد)
+$('#kp').addEventListener('pointerdown',e=>{if(e.target.closest('[data-k]'))e.preventDefault()});
+$('#kp').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}kpKey(b.dataset.k)});
+// الضغط على خانة كمية بيفتح اللوحة، والضغط على خانة تانية (زي البحث) بيقفلها
+document.addEventListener('click',e=>{
+  if(!kpOn())return;const t=e.target;
+  if(t.classList&&t.classList.contains('qin')){kpOpen({q:t.dataset.qn});return}
+  if(t.id==='uret'){kpOpen({u:1});return}
+},true);
+document.addEventListener('focusin',e=>{const t=e.target;if(KP&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!t.readOnly)kpClose()});
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.classList&&t.classList.contains('qin')){
-    const store=DV.screen==='load'?CART:UW&&UW.extra;if(!store)return;
-    const n=t.dataset.qn,v=num(t.value);
-    if(v!=null&&v>0){const old=store[n];store[n]={qty:v,pieces:old&&old.pieces&&r3(sum(old.pieces))===v?old.pieces:null}}else delete store[n];
-    t.closest('.irow').classList.toggle('in',!!store[n]);
-    const cnt=Object.keys(store).length,fc=$('#footcnt'),fb=$('#footbtn');
-    if(fc)fc.textContent=DV.screen==='load'?(cnt?fmt(cnt)+' صنف في التحميل':'لسه مفيش أصناف'):(cnt?fmt(cnt)+' صنف زيادة':'اكتب كمية الصنف اللي رجع');
-    if(fb)fb.disabled=!cnt;
-    clearTimeout(saveLocal.t);saveLocal.t=setTimeout(saveLocal,400);return}
+    qinApply(t);return}
   if(t.id==='siq'){DV.si.q=t.value;$('#silist').innerHTML=siRows();return}
   if(t.id==='lsearch'){DV.search=t.value;$('#list').innerHTML=itemRows(DV.search,CART)}
   else if(t.id==='xsearch'){UW.search=t.value;$('#list').innerHTML=itemRows(UW.search,UW.extra,UW.list)}
@@ -536,7 +625,7 @@ async function poll(){
   else if(a.done>b.done){toast('الدعم رفع صورة السيستم');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
-  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share)render();
+  if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!KP)render();
 }
 setInterval(poll,20000);
 
