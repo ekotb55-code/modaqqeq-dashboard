@@ -44,6 +44,7 @@ let SKIN='modaqqeq';try{SKIN=localStorage.getItem('modaqqeq-skin')||'modaqqeq'}c
 let ST=null,BUSY=false,TAB=null;
 let CART={},UW=null;
 const UI={skins:false,share:false,set:false,pin:false,print:null,op:null};
+const CUST={list:null,busy:false};
 // الكتابة في خانات الكمية: لوحة أرقام التطبيق (زي الجرد) أو كيبورد الموبايل - بتتحفظ على الموبايل
 let KPM='app';try{KPM=localStorage.getItem('mdq-lu-kp')||'app'}catch(e){}
 const kpOn=()=>KPM==='app';
@@ -124,6 +125,7 @@ function drawOverlays(){
     <div class="setsec"><b>الطباعة</b><div class="segs"><button class="seg ${PRM==='ble'?'on':''}" data-act="prm" data-v="ble">بلوتوث مباشر</button><button class="seg ${PRM==='rawbt'?'on':''}" data-act="prm" data-v="rawbt">تطبيق RawBT</button></div><div class="segs"><button class="seg ${PRW===58?'on':''}" data-act="prw" data-v="58">ورق 58 مم</button><button class="seg ${PRW===80?'on':''}" data-act="prw" data-v="80">ورق 80 مم</button></div><small>${PRM==='rawbt'?'لو البرنتر مش بيظهر في كروم: نزّل تطبيق RawBT من جوجل بلاي ووصّل البرنتر بيه':PRNAME?'البرنتر: '+esc(PRNAME)+' • <button class="link" data-act="prforget">اختار برنتر تاني</button>':'أول ما تطبع هتختار البرنتر من قايمة البلوتوث'}</small></div>
     <div class="setsec"><b>صوت الانترو</b><div class="segs"><button class="seg ${SND?'on':''}" data-act="snd" data-v="on">🔊 شغّال</button><button class="seg ${SND?'':'on'}" data-act="snd" data-v="off">🔇 مقفول</button></div><small>صوت العربية وهي داخلة وبتفرمل وبتزمّر لما التطبيق يتفتح</small></div>
     ${CRED&&REMEMBER?`<div class="setsec"><div class="row between"><b>الدخول بالبصمة</b>${bioGet()?'<button class="btn ghost" data-act="biooff">اقفلها</button>':`<button class="btn primary" data-act="bioon" ${BIOOK===false?'disabled':''}>شغّلها</button>`}</div><small>${bioGet()?'شغالة: التطبيق بيطلب بصمتك لما يتفتح أو ترجعله بعد 5 دقايق':BIOOK===false?'الموبايل ده مفيهوش بصمة أو قفل شاشة متسجل':'التطبيق يطلب بصمتك (أو وشك) لما يتفتح'}</small></div>`:''}
+    ${CRED&&ST&&ST.me&&ST.me.role==='مندوب'&&ST.shop?`<button class="setrow" data-act="set-shopitems"><span class="ic">⚙️</span><span><b>أصناف ${esc(ST.shop)}</b><small>إظهار وإخفاء الأصناف في التحميل • بباسورد</small></span><span class="go">‹</span></button>`:''}
     ${CRED&&ST&&ST.me&&ST.me.role==='مندوب'?`<button class="setrow" data-act="pinopen"><span class="ic">${SVG_KEY}</span><span><b>غيّر الرقم السري</b><small>الرقم اللي بتدخل بيه التطبيق</small></span><span class="go">‹</span></button>`:''}
     <button class="setrow" data-act="skins"><span class="ic">${SVG_PAL}</span><span><b>الثيم</b><small>${esc(sk?sk.n:'')}</small></span><span class="go">‹</span></button>
     <button class="setrow" data-act="share"><span class="ic">${SVG_SHARE}</span><span><b>شارك التطبيق</b><small>كيو آر ولينك للمندوب الجديد</small></span><span class="go">‹</span></button>
@@ -223,12 +225,14 @@ function dHome(){
     h+=`<div class="tiles">
       ${tl('load','lime','newload','load','تحميل',loads.length?`${fmt(loads.length)} تحميلة النهارده`:'بالباركود أو من القائمة',un?'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده':'')}
       ${tl('unload','orange','go-unload','unload','تفريغ',un?'اتبعت للدعم':'آخر اليوم، مرة واحدة',!loads.length?'لازم تحمّل الأول':un?'التفريغ اتبعت للدعم':'')}
+    </div>`;
+    h+=opsTiles();
+    h+=`<div class="tiles">
       ${tl('close','ink wide2','go-close','hand','تسليم','آخر اليوم بعد التفريغ',!un?'التسليم بيكون بعد التفريغ':'')}
     </div>`;
+    h+=opsList();
   }
-  if(started&&!closed)h+=opsHTML();
   const list=[...rs].reverse();
-  if(ST.shop)h+=`<button class="rq siopen" data-act="go-shopitems"><span class="tchip si">⚙️</span><span><b>أصناف ${esc(ST.shop)}</b><small>إظهار وإخفاء الأصناف في التحميل • بباسورد</small></span><span class="pill">${fmt(ITEMS().length)} ظاهر</span></button>`;
   h+=`<div class="mine2"><button class="rq" data-act="go-short"><span class="tchip mi">⚖️</span><span><b>العجز والزيادة</b><small>نتيجة مراجعة تسليمك</small></span></button><button class="rq" data-act="go-hist"><span class="tchip mi">🗂️</span><span><b>السجل</b><small>تحميلاتك وتفريغاتك</small></span></button></div>`;
   h+=`<h3>طلبات النهارده</h3><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   return h;
@@ -339,7 +343,7 @@ function opTotals(){
   mon.filter(m=>m.kind==='تحويل').forEach(m=>{const k=m.wallet||m.type;(wal[k]=wal[k]||{l:m.type||walletName(k),amt:0,n:0});wal[k].amt=r3(wal[k].amt+m.amt);wal[k].n++});
   return {rec:sum(mon.filter(m=>m.kind==='استلام').map(m=>m.amt)),exp:sum(mon.filter(m=>m.kind==='مصروف').map(m=>m.amt)),tr:sum(mon.filter(m=>m.kind==='تحويل').map(m=>m.amt)),wal:Object.values(wal)};
 }
-function opsHTML(){
+function opsTiles(){
   const mon=ST.money||[],k=opTotals(),hasW=(ST.wallets||[]).length>0;
   const cnt=kind=>mon.filter(m=>m.kind===kind).length;
   const op=(kind,sub)=>`<button class="pop opt ${OPK[kind].cls}" data-act="op-open" data-k="${kind}"><span class="ic">${ICON[OPK[kind].ic]}</span><span class="plus">+</span><b>${OPK[kind].t}</b><small>${sub}</small></button>`;
@@ -348,17 +352,35 @@ function opsHTML(){
     ${op('استلام',cnt('استلام')?`استلمت ${money(k.rec)}`:'عهدة، فكة، تحصيل')}
     ${hasW?op('تحويل',cnt('تحويل')?`${fmt(cnt('تحويل'))} تحويل • ${money(k.tr)}`:'من عميل، بالصورة'):''}
   </div>`;
+  return h;
+}
+function opsList(){
+  const mon=ST.money||[],k=opTotals();
+  let h='';
   const list=[...mon].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
   h+=`<section class="card"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li><span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span><span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
   h+=`<section class="card"><h3>ملخص النهارده</h3><div class="bals"><div class="bal lime"><small>الإيرادات</small><b>${money(k.rec)}</b></div><div class="bal orange"><small>المصروفات</small><b>${money(k.exp)}</b></div>${k.wal.map(w=>`<div class="bal purple"><small>${esc(w.l)}</small><b>${money(w.amt)}</b><small>${fmt(w.n)} تحويل</small></div>`).join('')}</div></section>`;
   return h;
 }
+// أسماء العملاء: كل اسم اتكتب في «تحويل محفظة» من سواقين نفس الفرع بيظهر كاقتراح
+function custLoad(){
+  if(CUST.list||CUST.busy)return;CUST.busy=true;
+  post('customers',{}).then(r=>{CUST.list=r.list||[];const b=$('#opsug');if(b&&UI.op)b.innerHTML=custSug(UI.op.note)}).catch(()=>{}).finally(()=>{CUST.busy=false});
+}
+function custSug(q){
+  const L=CUST.list||[],nq=norm(String(q||'').trim());
+  if(!nq)return '';
+  const hits=L.filter(n=>norm(n).includes(nq)&&norm(n)!==nq).slice(0,6);
+  return hits.map(n=>`<button class="chip" data-act="op-cust" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+}
+function custRemember(n){n=String(n||'').replace(/\s+/g,' ').trim();if(!n||!CUST.list)return;if(!CUST.list.some(x=>norm(x)===norm(n)))CUST.list.unshift(n)}
 function opPanel(){
   const o=UI.op,K=OPK[o.kind],types=K.types(),isT=o.kind==='تحويل';
   return `<div class="scrim" data-act="op-close"></div><div class="panel" role="dialog" aria-label="${K.t}"><div class="grab"></div><div class="row between"><h3>${K.t}</h3><button class="btn ghost" data-act="op-close">إلغاء</button></div>
     <div class="fld"><span>${isT?'المحفظة':'النوع'}</span><div class="quick start">${types.map(t=>`<button class="chip${o.type===t?' on':''}" data-act="op-type" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
     <label class="fld big"><span>المبلغ</span><input id="opamt" inputmode="decimal" placeholder="0" value="${esc(o.amt)}"></label>
-    <label class="fld"><span>${isT?'اسم العميل (اختياري)':o.kind==='استلام'?'من مين؟ (اختياري)':'ملاحظة (اختياري)'}</span><input id="opnote" value="${esc(o.note)}"></label>
+    <label class="fld"><span>${isT?'اسم العميل (اختياري)':o.kind==='استلام'?'من مين؟ (اختياري)':'ملاحظة (اختياري)'}</span><input id="opnote" value="${esc(o.note)}" autocomplete="off"${isT?' placeholder="اكتب أول حرفين وهتطلعلك الأسماء"':''}></label>
+    ${isT?`<div id="opsug" class="quick start">${custSug(o.note)}</div>`:''}
     <div class="fld"><span>${isT?'صورة التحويل (لازم)':'صورة الإيصال (اختياري)'}</span>
       ${o.img?`<div class="opimg"><img src="${o.img}" alt="الصورة"><button class="btn ghost" data-act="op-noimg">شيل الصورة</button></div>`:`<label class="btn wide opcam"><input type="file" id="opfile" accept="image/*" hidden>📷 ${isT?'صوّر التحويل':'صوّر الإيصال'}</label>`}</div>
     <button class="btn primary wide" data-act="op-save">حفظ</button></div>`;
@@ -557,6 +579,7 @@ const A={
   'go-close':()=>{DV.screen='close';window.scrollTo(0,0)},
   'go-money':()=>{DV.screen='money';window.scrollTo(0,0)},
   'go-shopitems':()=>{DV.si=null;DV.screen='shopitems';window.scrollTo(0,0)},
+  'set-shopitems':()=>{UI.set=false;DV.si=null;DV.screen='shopitems';window.scrollTo(0,0)},
   'go-short':()=>{DV.screen='short';histLoad();window.scrollTo(0,0)},
   'go-hist':()=>{DV.screen='hist';histLoad();window.scrollTo(0,0)},
   'hist-req':b=>{DV.hreq=b.dataset.id;DV.screen='hreq';window.scrollTo(0,0)},
@@ -605,7 +628,8 @@ const A={
   recadd:()=>{const a=num($('#ramt').value);if(!a||a<=0){toast('اكتب المبلغ اللي استلمته');return false}act('moneyAdd',{kind:'استلام',type:$('#rtype').value,amt:a,note:$('#rnote').value.trim()},'اتسجل الاستلام');return false},
   exadd:()=>{const a=num($('#eamt').value);if(!a||a<=0){toast('اكتب مبلغ المصروف');return false}act('moneyAdd',{kind:'مصروف',type:$('#etype').value,amt:a,note:$('#enote').value.trim()},'اتسجل المصروف');return false},
   mdel:b=>{if(!confirmDel())return false;act('moneyDel',{id:b.dataset.id},'اتمسح');return false},
-  'op-open':b=>{UI.op={kind:b.dataset.k,type:'',amt:'',note:'',img:null};const ts=OPK[UI.op.kind].types();if(ts.length===1)UI.op.type=ts[0]},
+  'op-open':b=>{UI.op={kind:b.dataset.k,type:'',amt:'',note:'',img:null};const ts=OPK[UI.op.kind].types();if(ts.length===1)UI.op.type=ts[0];if(UI.op.kind==='تحويل')custLoad()},
+  'op-cust':b=>{if(UI.op)UI.op.note=b.dataset.v},
   'op-close':()=>{UI.op=null},
   'op-type':b=>{UI.op.type=b.dataset.v},
   'op-noimg':()=>{UI.op.img=null},
@@ -616,7 +640,7 @@ const A={
     if(o.kind==='تحويل'&&!o.img){toast('صوّر التحويل الأول');return false}
     const d={kind:o.kind,type:o.type,amt:a,note:String(o.note||'').trim(),img:o.img||''};
     if(o.kind==='تحويل'){const w=(ST.wallets||[]).find(x=>x.l===o.type);d.wallet=w?w.k:''}
-    act('moneyAdd',d,o.kind==='تحويل'?'اتسجل التحويل':o.kind==='مصروف'?'اتسجل المصروف':'اتسجل الإيراد').then(ok=>{if(ok){UI.op=null;render()}});return false},
+    act('moneyAdd',d,o.kind==='تحويل'?'اتسجل التحويل':o.kind==='مصروف'?'اتسجل المصروف':'اتسجل الإيراد').then(ok=>{if(ok){if(o.kind==='تحويل')custRemember(d.note);UI.op=null;render()}});return false},
   closeshift:()=>{const out=num($('#cout').value);if(out==null){toast('اكتب المبلغ اللي سلّمته');return false}
     act('closeShift',{out}).then(ok=>{if(ok){DV.screen='home';toast('اتسلّمت الوردية ووصلت للمحاسب');render()}});return false},
   nreply:b=>{const t=($('#nr-'+b.dataset.n)||{}).value||'';act('reply',{id:b.dataset.n,v:b.dataset.v,text:t.trim()},'الرد وصل للدعم');return false},
@@ -899,7 +923,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('focusin',e=>{const t=e.target;if(KP&&/^(INPUT|TEXTAREA)$/.test(t.tagName)&&!t.readOnly)kpClose()});
 document.addEventListener('input',e=>{
   const t=e.target;
-  if(UI.op&&(t.id==='opamt'||t.id==='opnote')){UI.op[t.id==='opamt'?'amt':'note']=t.value;return}
+  if(UI.op&&(t.id==='opamt'||t.id==='opnote')){UI.op[t.id==='opamt'?'amt':'note']=t.value;if(t.id==='opnote'){const b=$('#opsug');if(b)b.innerHTML=custSug(t.value)}return}
   if(t.classList&&t.classList.contains('qin')){
     qinApply(t);return}
   if(t.id==='siq'){DV.si.q=t.value;$('#silist').innerHTML=siRows();return}
