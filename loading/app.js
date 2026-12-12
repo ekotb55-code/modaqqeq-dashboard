@@ -223,7 +223,7 @@ function dHome(){
   const items=new Set(loads.flatMap(r=>r.lines.map(l=>l.n))).size;
   const mon=ST.money||[],recT=sum(mon.filter(m=>m.kind==='استلام').map(m=>m.amt)),expT=sum(mon.filter(m=>m.kind==='مصروف').map(m=>m.amt));
   const started=!!dy,closed=!!(dy&&dy.closed);
-  const steps=[['بداية اليوم',started],['التحميل'+(loads.length?` ${fmt(loads.length)}`:''),loads.length>0],['التفريغ',!!(dy&&dy.unload)],['التسليم',closed]];
+  const steps=[['بداية اليوم',started],['التحميل'+(loads.length?` ${fmt(loads.length)}`:''),loads.length>0],['التفريغ',!!un],['التسليم',closed]];
   const cur=steps.findIndex(s=>!s[1]);
   const greet=new Date().getHours()<12?'صباح الفل':'مساء الفل';
   let h=`<section class="hero"><div class="hero-top"><label class="av" title="غيّر الصورة">${d.photo?`<img data-img="${d.photo}" alt="صورة ${esc(d.name)}">`:PERSON}<input type="file" id="avfile" accept="image/*" hidden><span class="cam">+</span></label><div class="hi"><h1>${greet} يا ${esc(d.name)}</h1><p>${esc(d.truck)}${started?' • بدأ '+fmtT(dy.startT):''} • ${today()}</p></div></div>
@@ -280,7 +280,7 @@ function dLoadReview(){
 let FXC={},FXL={k:'',v:{}};
 const fxOn=()=>!!(ST&&ST.fx&&ST.fx.mode==='factory');
 const fxO=()=>ST&&ST.fx&&ST.fx.order||null;
-function fxWhy(){const o=fxO(),dy=ST.day;if(!dy||dy.closed)return 'ابدأ اليوم الأول';if(!o)return 'مفيش طلب من المصنع - اطلب الأول من كارت «طلب المصنع»';if(o.status==='طلب'||o.status==='بيتوزع')return 'المصنع لسه ما وزّعش نصيبك';if(o.status==='مستني المصنع')return 'التحميل مستني رد المصنع على الفرق';return ''}
+function fxWhy(){const o=fxO(),dy=ST.day;if(!dy||dy.closed)return 'ابدأ اليوم الأول';if(dy.unload&&(ST.reqs||[]).some(r=>r.id===dy.unload))return 'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده';if(!o)return 'مفيش طلب من المصنع - اطلب الأول من كارت «طلب المصنع»';if(o.status==='طلب'||o.status==='بيتوزع')return 'المصنع لسه ما وزّعش نصيبك';if(o.status==='مستني المصنع')return 'التحميل مستني رد المصنع على الفرق';return ''}
 const fxU=n=>{const it=IT(n);return it.u||'قطعة'};
 const FX_LBL={'طلب':'وصل للمصنع','بيتوزع':'المصنع بيوزّع','اتوزع':'نصيبك جاهز','إعادة عد':'اعد العد','مستني المصنع':'مستني رد المصنع'};
 const FX_CLS={'طلب':'warn','بيتوزع':'warn','اتوزع':'ok','إعادة عد':'bad','مستني المصنع':'warn'};
