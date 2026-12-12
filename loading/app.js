@@ -231,7 +231,10 @@ function dHome(){
   <div class="hstats"><button type="button" data-act="go-hist"><i class="go">‹</i><small>حمّلت</small><b>${fmt(items)}</b><small>صنف</small></button><button type="button" data-act="go-hist"><i class="go">‹</i><small>التحميلات</small><b>${fmt(loads.length)}</b><small>مرة</small></button><button type="button" data-act="go-ops"><i class="go">‹</i><small>المصروفات</small><b>${fmt(expT)}</b><small>جنيه</small></button></div>
   ${started&&!closed?'':`<button class="hcta" data-act="startday">${closed?'ابدأ وردية جديدة':'ابدأ اليوم'}<i>←</i></button>`}</section>`;
   if(pn.length)h+=`<button class="alert" data-act="openreq" data-id="${pn[0].r.id}"><i>!</i>الدعم سايبلك ${fmt(pn.length)} ملاحظة محتاجة رد</button>`;
+  const list=[...rs].reverse();
+  const reqsH=`<div class="sech"><h3>متابعة طلباتك مع الدعم</h3><button class="seclink" data-act="go-hist">السجل كله ‹</button></div><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   if(fxOn())h+=fxCard();
+  h+=reqsH;
   if(closed)h+=`<div class="done-banner">اليوم اتقفل، والتسليم وصل للمحاسب</div>`;
   else if(started){
     const nxt=!loads.length?'load':!un?'unload':'close';
@@ -246,9 +249,7 @@ function dHome(){
     </div>`;
     h+=opsList();
   }
-  const list=[...rs].reverse();
   h+=`<div class="mine2"><button class="rq" data-act="go-short"><span class="tchip mi">⚖️</span><span><b>العجز والزيادة</b><small>نتيجة مراجعة تسليمك</small></span></button><button class="rq" data-act="go-hist"><span class="tchip mi">🗂️</span><span><b>السجل</b><small>تحميلاتك وتفريغاتك</small></span></button></div>`;
-  h+=`<h3>طلبات النهارده</h3><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   return h;
 }
 function itemRows(q,store,exclude,fx){

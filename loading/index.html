@@ -457,6 +457,8 @@ img{max-width:100%}
 .sw:checked{background:var(--lime)}
 .sw:checked::after{inset-inline-start:23px}
 .chip.on{background:var(--dark);color:#fff}
+.sech{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px}
+.seclink{border:0;background:none;color:var(--blue);font:700 .88rem var(--f-body);cursor:pointer;padding:6px 2px}
 .mine2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mine2 .rq{grid-template-columns:auto 1fr}
 .tchip.mi{background:var(--sunk);color:var(--ink);font-size:1rem;padding:4px 9px}
@@ -639,7 +641,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=20"></script>
+<script src="app.js?v=21"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
