@@ -1419,11 +1419,26 @@ function vbadge(v) { return srOpen(v) ? '<span class="badge b-sr">👀 مستن�
 // مقارنة الأسماء من غير مسافات وهمزات
 function nmNorm(x) { return String(x || '').replace(/[ىی]/g, 'ي').replace(/ة/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[\s*×x]+/gi, '').trim().toLowerCase(); }
 function posSaleOf(p) { return p && p.found && !p.nameDiff && p.posSale !== null && p.posSale !== undefined && p.posSale !== '' && Number(p.posSale) > 0 ? Number(p.posSale) : null; }
-function posLineOf(n) { return pos && cur && pos.id === cur.invoice.id && pos.lines ? pos.lines.find(x => x.n === n) || null : null; }
+// بيانات الرفع لازم تبقى لنفس أصناف الفاتورة دلوقتي (نفس العدد ونفس الاسم والباركود لكل رقم سطر)
+// 13/12: فاتورة 50326 - الفرع عدّلها وبعتها تاني فالأصناف اترقّمت من جديد، ونتيجة كل صنف ظهرت قصاد الصنف اللي بعده
+const posSyncMemo = { p: null, c: null, ok: true };
+function posInSync() {
+  if (!pos || !cur || pos.id !== cur.invoice.id || !pos.lines || !cur.lines) return false;
+  if (posSyncMemo.p === pos.lines && posSyncMemo.c === cur.lines) return posSyncMemo.ok;
+  const m = {};
+  pos.lines.forEach(x => { m[String(x.n)] = x; });
+  const ok = pos.lines.length === cur.lines.length && cur.lines.every(l => {
+    const p = m[String(l.n)];
+    return p && nmNorm(p.name) === nmNorm(l.name) && String(p.barcode || '') === String(l.barcode || '');
+  });
+  Object.assign(posSyncMemo, { p: pos.lines, c: cur.lines, ok });
+  return ok;
+}
+function posLineOf(n) { return posInSync() && !pos.stale ? pos.lines.find(x => x.n === n) || null : null; }
 // الأصناف اللي أسعارها مش منطقية: {n: [{s: مختصر للجدول, l: بالتفصيل}]}
 function srFlags(L) {
   const out = {}, pl = {};
-  if (pos && cur && pos.id === cur.invoice.id && pos.lines) pos.lines.forEach(x => { pl[x.n] = x; });
+  if (posInSync() && !pos.stale) pos.lines.forEach(x => { pl[x.n] = x; });
   (L || []).forEach(l => {
     // الفرع (أبو سمرة) داس «نعم» في التطبيق على نفس سعر الشراء ده: مش «مش منطقي» (لا زيادة ولا بيع أقل من الشراء)
     const ok = lskOf(l);
@@ -2468,7 +2483,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '08/12 - 2';
+const DASH_BUILD = '13/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -2677,7 +2692,13 @@ async function posLoad(id, refresh) {
   if (!box) return;
   if (!refresh && posOff[id]) return;
   // الشاشة بتترسم تاني كل شوية: نرسم من اللي عندنا من غير ما ندخل البرنامج تاني
-  if (!refresh && pos && pos.id === id && !pos.stale) { box.classList.remove('hidden'); posRender(); return; }
+  if (!refresh && pos && pos.id === id && !pos.stale) {
+    if (posInSync()) { box.classList.remove('hidden'); posRender(); return; }
+    pos.stale = true; // الأصناف اتغيّرت من ساعة ما اتدوّر عليها: نجيبها تاني من غير ما نعرض النتايج القديمة
+    renderLines();
+    box.classList.remove('hidden');
+    box.innerHTML = '<h3>🔗 رفع الفاتورة على البرنامج</h3><div class="empty"><span class="spin"></span> أصناف الفاتورة اتغيّرت - بنطابقها مع البرنامج تاني...</div>';
+  }
   if (!pos || pos.id !== id) {
     box.classList.remove('hidden');
     box.innerHTML = '<h3>🔗 رفع الفاتورة على البرنامج</h3><div class="empty"><span class="spin"></span> بندوّر على الأصناف في البرنامج... (أول مرة ممكن تاخد دقيقة)</div>';
@@ -2833,6 +2854,7 @@ async function posRun(action, data) {
     posBusy = false; posRender();
     if ($('posErr')) $('posErr').textContent = msg(e);
     toast(msg(e));
+    if (/أصناف الفاتورة اتغيّرت/.test(msg(e))) { pos.stale = true; posLoad(pos.id); }
     throw e;
   }
 }
@@ -2861,7 +2883,7 @@ async function posPush() {
   const src = (cur && cur.invoice.id === pos.id && cur.lines) ? cur.lines : pos.lines;
   const tot = Math.round(src.reduce((s, l) => s + (Number(l.total) || 0), 0) * 100) / 100;
   const old = Math.round(pos.lines.reduce((s, l) => s + (Number(l.total) || 0), 0) * 100) / 100;
-  if (pos.stale || src.length !== pos.lines.length || Math.abs(old - tot) > 0.01) {
+  if (pos.stale || !posInSync() || src.length !== pos.lines.length || Math.abs(old - tot) > 0.01) {
     toast('الأصناف اتعدّلت - بنجهّز الرفع تاني بالأرقام الجديدة، استنى ثانية وجرّب');
     pos.stale = true; posLoad(pos.id); return;
   }
