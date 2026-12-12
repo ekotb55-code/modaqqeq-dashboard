@@ -337,6 +337,23 @@ function dThanks(){
 }
 /* ===== العمليات زي الكاشير: مصروف / إيراد / تحويل محفظة ===== */
 const OPK={'مصروف':{cls:'orange',ic:'out',t:'مصروف',types:()=>EXP},'استلام':{cls:'lime',ic:'in',t:'إيراد',types:()=>RECT},'تحويل':{cls:'purple',ic:'phone',t:'تحويل محفظة',types:()=>(ST.wallets||[]).map(w=>w.l)}};
+
+/* شارة لكل محفظة (لون وأيقونة واسم) - بتظهر في اختيار المحفظة وفي عمليات النهارده والملخص */
+const WIC={
+  bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10 6h4"/><circle cx="12" cy="13" r="3"/></svg>',
+  bank:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10 12 4l9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>'
+};
+const WBRANDS=[
+  {re:/انستا|إنستا|insta/i,c:'#6A2C91',ic:'bolt'},
+  {re:/فودافون|vodafone/i,c:'#E60000',ic:'phone'},
+  {re:/اتصالات|etisalat/i,c:'#0FA14B',ic:'phone'},
+  {re:/اورنج|أورنج|اورانج|orange/i,c:'#FF7900',ic:'phone'},
+  {re:/وي باي|we ?pay/i,c:'#4B2A85',ic:'phone'},
+  {re:/بنك|bank/i,c:'#1F4E8C',ic:'bank'}
+];
+function wBrand(l){return WBRANDS.find(b=>b.re.test(String(l||'')))||{c:'#5E6B7D',ic:'phone'}}
+function wBadge(l,big){const b=wBrand(l);return `<span class="wb${big?' big':''}" style="background:${b.c}">${WIC[b.ic]}</span>`}
 function walletName(k){const w=(ST.wallets||[]).find(x=>x.k===k);return w?w.l:k}
 function opTotals(){
   const mon=ST.money||[],wal={};
@@ -358,8 +375,8 @@ function opsList(){
   const mon=ST.money||[],k=opTotals();
   let h='';
   const list=[...mon].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
-  h+=`<section class="card"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li><span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span><span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
-  h+=`<section class="card"><h3>ملخص النهارده</h3><div class="bals"><div class="bal lime"><small>الإيرادات</small><b>${money(k.rec)}</b></div><div class="bal orange"><small>المصروفات</small><b>${money(k.exp)}</b></div>${k.wal.map(w=>`<div class="bal purple"><small>${esc(w.l)}</small><b>${money(w.amt)}</b><small>${fmt(w.n)} تحويل</small></div>`).join('')}</div></section>`;
+  h+=`<section class="card"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li>${m.kind==='تحويل'?wBadge(m.type,true):`<span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span>`}<span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
+  h+=`<section class="card"><h3>ملخص النهارده</h3><div class="bals"><div class="bal lime"><small>الإيرادات</small><b>${money(k.rec)}</b></div><div class="bal orange"><small>المصروفات</small><b>${money(k.exp)}</b></div>${k.wal.map(w=>`<div class="bal purple" style="background:${wBrand(w.l).c};color:#fff"><small>${wBadge(w.l)}${esc(w.l)}</small><b>${money(w.amt)}</b><small>${fmt(w.n)} تحويل</small></div>`).join('')}</div></section>`;
   return h;
 }
 // أسماء العملاء: كل اسم اتكتب في «تحويل محفظة» من سواقين نفس الفرع بيظهر كاقتراح
@@ -377,12 +394,12 @@ function custRemember(n){n=String(n||'').replace(/\s+/g,' ').trim();if(!n||!CUST
 function opPanel(){
   const o=UI.op,K=OPK[o.kind],types=K.types(),isT=o.kind==='تحويل';
   return `<div class="scrim" data-act="op-close"></div><div class="panel" role="dialog" aria-label="${K.t}"><div class="grab"></div><div class="row between"><h3>${K.t}</h3><button class="btn ghost" data-act="op-close">إلغاء</button></div>
-    <div class="fld"><span>${isT?'المحفظة':'النوع'}</span><div class="quick start">${types.map(t=>`<button class="chip${o.type===t?' on':''}" data-act="op-type" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>
+    <div class="fld"><span>${isT?'المحفظة':'النوع'}</span><div class="quick start">${types.map(t=>`<button class="chip${isT?' wchip':''}${o.type===t?' on':''}" data-act="op-type" data-v="${esc(t)}">${isT?wBadge(t):''}${esc(t)}</button>`).join('')}</div></div>
     <label class="fld big"><span>المبلغ</span><input id="opamt" inputmode="decimal" placeholder="0" value="${esc(o.amt)}"></label>
     <label class="fld"><span>${isT?'اسم العميل (اختياري)':o.kind==='استلام'?'من مين؟ (اختياري)':'ملاحظة (اختياري)'}</span><input id="opnote" value="${esc(o.note)}" autocomplete="off"${isT?' placeholder="اكتب أول حرفين وهتطلعلك الأسماء"':''}></label>
     ${isT?`<div id="opsug" class="quick start">${custSug(o.note)}</div>`:''}
     <div class="fld"><span>${isT?'صورة التحويل (لازم)':'صورة الإيصال (اختياري)'}</span>
-      ${o.img?`<div class="opimg"><img src="${o.img}" alt="الصورة"><button class="btn ghost" data-act="op-noimg">شيل الصورة</button></div>`:`<label class="btn wide opcam"><input type="file" id="opfile" accept="image/*" hidden>📷 ${isT?'صوّر التحويل':'صوّر الإيصال'}</label>`}</div>
+      ${o.img?`<div class="opimg"><img src="${o.img}" alt="الصورة"><button class="btn ghost" data-act="op-noimg">شيل الصورة</button></div>`:`<label class="btn wide opcam"><input type="file" id="opfile" accept="image/*" capture="environment" hidden>📷 ${isT?'صوّر التحويل':'صوّر الإيصال'}</label><label class="oppick"><input type="file" id="opfile2" accept="image/*" hidden>${isT?'أو اختار سكرين شوت من الموبايل':'أو اختار صورة من الموبايل'}</label>`}</div>
     <button class="btn primary wide" data-act="op-save">حفظ</button></div>`;
 }
 function dClose(){
@@ -946,7 +963,7 @@ document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset&&t.dataset.si!=null&&DV.si){DV.si.list[+t.dataset.si].show=t.checked;DV.si.dirty=true;t.closest('.sirow').classList.toggle('on',t.checked);const h=$('#sihead');if(h)h.innerHTML=siHead();return}if(!t.files||!t.files[0])return;
   if(t.id==='scanfile')onScanFile(t.files[0]);
-  else if(t.id==='opfile'&&UI.op)downscale(t.files[0],1200,img=>{if(UI.op){UI.op.img=img;render()}});
+  else if((t.id==='opfile'||t.id==='opfile2')&&UI.op)downscale(t.files[0],1200,img=>{if(UI.op){UI.op.img=img;render()}});
   else if(t.id==='avfile')downscale(t.files[0],300,img=>act('photo',{img},'الصورة اتحطت'));
   else if(t.id==='shotfile')downscale(t.files[0],1200,img=>act('s_shot',{id:SP.sel,img},'الصورة اترفعت'));
 });

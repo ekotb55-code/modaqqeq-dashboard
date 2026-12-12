@@ -443,6 +443,12 @@ img{max-width:100%}
 .opl li:last-child{border-bottom:0}
 .oc{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--on-pop);background:var(--sunk)}
 .oc svg{width:18px;height:18px}
+.wb{width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;color:#fff;vertical-align:middle;margin-inline-end:6px;flex:none;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.wb svg{width:16px;height:16px}
+.wb.big{width:36px;height:36px;border-radius:50%;margin:0}
+.wb.big svg{width:19px;height:19px}
+.wchip{display:inline-flex;align-items:center;padding:6px 14px 6px 8px}
+.oppick{display:block;text-align:center;margin-top:8px;font-weight:700;font-size:.85rem;color:var(--muted);text-decoration:underline;cursor:pointer}
 .oc.orange{background:var(--orange)}.oc.lime{background:var(--lime)}.oc.purple{background:var(--purple)}
 .ot{flex:1;min-width:0}
 .ot small{display:block;color:var(--muted);font-size:.75rem}
@@ -595,7 +601,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
