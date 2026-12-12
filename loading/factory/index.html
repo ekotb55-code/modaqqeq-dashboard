@@ -202,8 +202,12 @@ const lineOf=(o,n)=>(o.lines||[]).find(l=>l.n===n);
 function setState(s){
   const prevWait=ST?byS('مستني المصنع').length:null;
   ST=s;LASTOK=new Date();
-  if(!DIRTY){DR={};AV={};Object.entries(FX().avail||{}).forEach(([n,v])=>{AV[n]=String(v)})}
-  byS('بيتوزع').forEach(o=>{DR[o.id]=DR[o.id]||{};(o.lines||[]).forEach(l=>{if(DR[o.id][l.n]===undefined)DR[o.id][l.n]=l.alloc===''||l.alloc==null?'':String(l.alloc)})});
+  // المتاح المحفوظ بيتاخد بس لو اتعدّل النهارده، غير كده المتاح = إجمالي الطلب (لحد ما نسحب الكمية من السيستم)
+  const todayS=new Date().toLocaleDateString('en-CA');
+  if(!DIRTY){DR={};AV={};if(String(FX().availT||'').slice(0,10)===todayS)Object.entries(FX().avail||{}).forEach(([n,v])=>{AV[n]=String(v)})}
+  // كل مندوب ياخد طلبه بالظبط كبداية، والمصنع يعدّل لو محتاج
+  byS('بيتوزع').forEach(o=>{DR[o.id]=DR[o.id]||{};(o.lines||[]).forEach(l=>{if(DR[o.id][l.n]===undefined)DR[o.id][l.n]=l.alloc===''||l.alloc==null?String(+l.req||0):String(l.alloc)})});
+  boardItems().forEach(n=>{if(AV[n]==null||String(AV[n]).trim()==='')AV[n]=String(sumReq(n))});
   Object.keys(DR).forEach(id=>{if(!byS('بيتوزع').some(o=>o.id===id))delete DR[id]});
   const w=byS('مستني المصنع').length;
   if(prevWait!=null&&w>prevWait){toast('🔔 فيه مندوب حمّل غير المجهّز ومستني ردك');try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
@@ -294,7 +298,7 @@ function boardView(O,D){
   if(O.length&&D.length)h+=`<div class="banner"><span>📝 فيه ${fmt(O.length)} طلب جديد وصل (فوق) — دوس «ابدأ التوزيع» علشان يدخل اللوحة</span></div>`;
   if(!D.length){h+=`<div class="empty">${O.length?'الطلبات اللي وصلت فوق — دوس «ابدأ التوزيع» علشان تتقفل وتظهر هنا للتوزيع':'مفيش طلبات بتتوزع دلوقتي'}</div></section>`;return h}
   const its=boardItems();
-  h+=`<p class="sub">اكتب المتاح عندك من كل صنف ودوس «وزّع» — لو المتاح أقل من الطلب بيتقسم على قد طلب كل مندوب. تقدر تعدّل أي خانة بإيدك (Enter ينزل للصنف اللي بعده)</p>
+  h+=`<p class="sub">المتاح متكتب بإجمالي الطلب، وكل مندوب واخد طلبه بالظبط. لو المتاح عندك أقل من كده غيّره ودوس «وزّع» — بيتقسم على قد طلب كل مندوب. تقدر تعدّل أي خانة بإيدك (Enter ينزل للصنف اللي بعده)</p>
   <div class="legend"><span><i style="background:var(--ok-soft);border-color:#9AD66B"></i>زي الطلب</span><span><i style="background:var(--short-soft);border-color:#FFB27A"></i>أقل من الطلب</span><span><i style="background:var(--over-soft);border-color:var(--red)"></i>أكتر من الطلب</span><span><i style="background:#fff;border-color:var(--red);border-style:dashed"></i>لسه ما اتوزعش</span></div>
   <div class="tw"><table><thead><tr><th class="nm">الصنف</th><th>المتاح</th><th>إجمالي الطلب</th><th></th>
   ${D.map(o=>`<th>${esc(o.driver)}<small>${esc(o.truck)} • ${fmt((o.lines||[]).length)} صنف</small><button class="btn sm" style="margin-top:4px" data-act="print1" data-id="${esc(o.id)}">🖨️ اطبع</button></th>`).join('')}
