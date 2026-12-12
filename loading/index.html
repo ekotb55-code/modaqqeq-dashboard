@@ -137,7 +137,11 @@ input:focus,select:focus{border-color:var(--blue);outline:none}
 .hsteps span.done{background:var(--lime);color:var(--on-pop)}
 .hsteps span.cur{background:var(--on-blue);color:var(--blue)}
 .hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.hstats div{background:rgba(255,255,255,.12);border-radius:18px;padding:10px 12px}
+.hstats>button{position:relative;border:0;color:inherit;font:inherit;text-align:start;cursor:pointer;background:rgba(255,255,255,.12);border-radius:18px;padding:10px 12px;-webkit-tap-highlight-color:transparent;transition:transform .1s,background .2s}
+.hstats>button:active{transform:scale(.96);background:rgba(255,255,255,.22)}
+.hstats .go{position:absolute;top:8px;left:10px;font-style:normal;font-weight:700;opacity:.7}
+.st-qa{background:#EDE7F6;color:#5E35B1}
+.qanote{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:#EDE7F6;color:#5E35B1;font-weight:700;font-size:.88rem}
 .hstats small{display:block;opacity:.85}
 .hstats b{font-family:var(--f-display);font-weight:400;font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .hcta{background:var(--lime);color:var(--on-pop);border:0;border-radius:999px;min-height:58px;font-weight:800;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;position:relative;z-index:1}
@@ -601,7 +605,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>

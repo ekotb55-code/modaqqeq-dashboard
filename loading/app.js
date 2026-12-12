@@ -20,9 +20,9 @@ function downscale(file,max,cb){const fr=new FileReader();fr.onload=()=>{const i
 const EXP=['سولار','كارتة ورسوم طريق','أكل','صيانة العربية','دفعة لمورد','أخرى'];
 const RECT=['عهدة أول اليوم','فكة','تحصيل من عميل','أخرى'];
 const REPLIES=['تسوية الكمية','عجز','غلط وهراجع'];
-const ST_LBL={load:{sent:'قيد التحميل',received:'الدعم استلم',done:'تم رفع الكمية'},unload:{sent:'طلب تفريغ',received:'الدعم استلم',done:'تم التفريغ'}};
-const TRACK={load:['اتبعت للدعم','الدعم استلم','تم رفع الكمية'],unload:['طلب تفريغ','الدعم استلم','تم التفريغ']};
-const SIDX={sent:0,received:1,done:2};
+const ST_LBL={load:{sent:'قيد التحميل',received:'الدعم استلم',qa:'الجودة بتراجع',done:'تم رفع الكمية'},unload:{sent:'طلب تفريغ',received:'الدعم استلم',qa:'الجودة بتراجع',done:'تم التفريغ'}};
+const TRACK={load:['اتبعت للدعم','الدعم استلم','الجودة بتراجع','تم رفع الكمية'],unload:['طلب تفريغ','الدعم استلم','الجودة بتراجع','تم التفريغ']};
+const SIDX={sent:0,received:1,qa:2,done:3};
 const TABNAME={driver:'المندوب',support:'الدعم',acc:'المحاسب'};
 const SKINS=[{id:'modaqqeq',n:'مدقق',c:['#1766E3','#B9F20D','#FF7B1C','#A57DFF']},{id:'melon',n:'بطيخ',c:['#D7263D','#7BD95A','#FF8A5B','#FFD23F']},{id:'sea',n:'بحر',c:['#0B4F6C','#3DDCC5','#FFB547','#8FD3FF']},{id:'mango',n:'مانجا',c:['#C25E00','#9BD24A','#FFC53D','#FF9F6B']},{id:'neon',n:'نيون الليل',c:['#07070F','#C6FF00','#FF3D7F','#00E5FF']},{id:'mint',n:'نعناع',c:['#0E8F6E','#9CF0C8','#FFC9A3','#C9E8FF']},{id:'berry',n:'فراولة',c:['#C2185B','#A8E6A1','#FF8FA3','#FFC4D6']},{id:'desert',n:'صحرا',c:['#7A4A2A','#E9C46A','#E76F51','#D4A373']},{id:'depot',n:'مخزن',c:['#16181C','#FFC400','#A6E22E','#FF6B1A']},{id:'pastel',n:'باستيل',c:['#5B6CD6','#C8F2C2','#FFD0B0','#D9CCFF']}];
 const PERSON='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="25" r="11" fill="#13172A"/><path d="M10 62c1-13 10-20 22-20s21 7 22 20z" fill="#13172A"/></svg>';
@@ -215,7 +215,7 @@ function dHome(){
   const greet=new Date().getHours()<12?'صباح الفل':'مساء الفل';
   let h=`<section class="hero"><div class="hero-top"><label class="av" title="غيّر الصورة">${d.photo?`<img data-img="${d.photo}" alt="صورة ${esc(d.name)}">`:PERSON}<input type="file" id="avfile" accept="image/*" hidden><span class="cam">+</span></label><div class="hi"><h1>${greet} يا ${esc(d.name)}</h1><p>${esc(d.truck)}${started?' • بدأ '+fmtT(dy.startT):''} • ${today()}</p></div><button class="link" data-act="refresh">تحديث</button></div>
   <div class="hsteps">${steps.map((s,i)=>`<span class="${s[1]?'done':i===cur?'cur':''}">${s[1]?'✓':fmt(i+1)} ${s[0]}</span>`).join('')}</div>
-  <div class="hstats"><div><small>حمّلت</small><b>${fmt(items)}</b><small>صنف</small></div><div><small>التحميلات</small><b>${fmt(loads.length)}</b><small>مرة</small></div><div><small>المصروفات</small><b>${fmt(expT)}</b><small>جنيه</small></div></div>
+  <div class="hstats"><button type="button" data-act="go-hist"><i class="go">‹</i><small>حمّلت</small><b>${fmt(items)}</b><small>صنف</small></button><button type="button" data-act="go-hist"><i class="go">‹</i><small>التحميلات</small><b>${fmt(loads.length)}</b><small>مرة</small></button><button type="button" data-act="go-ops"><i class="go">‹</i><small>المصروفات</small><b>${fmt(expT)}</b><small>جنيه</small></button></div>
   ${started&&!closed?'':`<button class="hcta" data-act="startday">${closed?'ابدأ وردية جديدة':'ابدأ اليوم'}<i>←</i></button>`}</section>`;
   if(pn.length)h+=`<button class="alert" data-act="openreq" data-id="${pn[0].r.id}"><i>!</i>الدعم سايبلك ${fmt(pn.length)} ملاحظة محتاجة رد</button>`;
   if(closed)h+=`<div class="done-banner">اليوم اتقفل، والتسليم وصل للمحاسب</div>`;
@@ -375,7 +375,7 @@ function opsList(){
   const mon=ST.money||[],k=opTotals();
   let h='';
   const list=[...mon].sort((a,b)=>String(b.t).localeCompare(String(a.t)));
-  h+=`<section class="card"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li>${m.kind==='تحويل'?wBadge(m.type,true):`<span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span>`}<span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
+  h+=`<section class="card" id="opsl"><h3>عمليات النهارده</h3>${list.length?`<ul class="opl">${list.map(m=>`<li>${m.kind==='تحويل'?wBadge(m.type,true):`<span class="oc ${OPK[m.kind]?OPK[m.kind].cls:''}">${ICON[OPK[m.kind]?OPK[m.kind].ic:'wallet']}</span>`}<span class="ot"><b>${esc(m.kind==='تحويل'?m.type:m.type)}</b><small>${OPK[m.kind]?OPK[m.kind].t:esc(m.kind)} • ${fmtT(m.t)}${m.note?' • '+esc(m.note):''}</small></span>${m.img?`<img class="othumb" data-img="${m.img}" data-act="zoomshot" data-id="${m.img}" alt="الصورة">`:''}<b class="oa ${m.kind==='مصروف'?'neg':''}">${m.kind==='مصروف'?'-':'+'}${money(m.amt)}</b><button class="x" data-act="mdel" data-id="${m.id}" aria-label="امسح العملية">×</button></li>`).join('')}</ul>`:'<p class="muted" style="margin:0">لسه مسجلتش أي عملية</p>'}</section>`;
   h+=`<section class="card"><h3>ملخص النهارده</h3><div class="bals"><div class="bal lime"><small>الإيرادات</small><b>${money(k.rec)}</b></div><div class="bal orange"><small>المصروفات</small><b>${money(k.exp)}</b></div>${k.wal.map(w=>`<div class="bal purple" style="background:${wBrand(w.l).c};color:#fff"><small>${wBadge(w.l)}${esc(w.l)}</small><b>${money(w.amt)}</b><small>${fmt(w.n)} تحويل</small></div>`).join('')}</div></section>`;
   return h;
 }
@@ -414,13 +414,13 @@ function dClose(){
   </section>
   <button class="btn primary wide hero" data-act="closeshift">سلّم</button>`;
 }
-function trackHTML(r){const i=SIDX[r.status],tm=[r.t,r.recvT,r.doneT];return `<div class="track">${TRACK[r.type].map((s,k)=>`<span class="${k<=i?'on':''}">${s}${k<=i&&tm[k]?`<small>${fmtT(tm[k])}</small>`:''}</span>`).join('')}</div>`}
+function trackHTML(r){const i=SIDX[r.status],tm=[r.t,r.recvT,r.upT,r.doneT];return `<div class="track">${TRACK[r.type].map((s,k)=>`<span class="${k<=i?'on':''}">${s}${k<=i&&tm[k]?`<small>${fmtT(tm[k])}</small>`:''}</span>`).join('')}</div>`}
 function dReq(){
   const r=reqById(DV.req),isL=r.type==='load',flag=new Set(r.notes.filter(n=>!n.reply).map(n=>n.item));
   const mine=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>`<tr class="${flag.has(l.n)?'flag':''}"><td>${esc(l.n)}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td></tr>`).join('');
   return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no))}${trackHTML(r)}${isL?`<button class="btn wide prbtn" data-act="print" data-id="${r.id}">🖨️ اطبع التحميل</button>`:''}
   <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th></tr></thead><tbody>${mine}</tbody></table></div></div>
-  <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`:`<div class="ph">مستني الدعم يرفع صورة السيستم</div>`}</div></div>
+  <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`+`${r.status==='qa'?'<p class="qanote">🔍 الجودة لسه هتراجع الطلب ده</p>':r.status==='received'&&r.shot?'<p class="qanote">الدعم لسه بيراجع الطلب</p>':''}`:`<div class="ph">مستني الدعم يرفع صورة السيستم</div>`}</div></div>
   ${r.notes.length?`<h3>ملاحظات الدعم</h3>`+r.notes.map(n=>`<div class="note"><div class="nhead"><b>${esc(n.by||'الدعم')}</b> على <b>${esc(n.item)}</b><small>${fmtT(n.t)}</small></div><p>${esc(n.text)}</p>
    ${n.reply?`<div class="rep"><span class="pill ${n.reply==='عجز'?'bad':n.reply==='غلط وهراجع'?'warn':'ok'}">ردك: ${esc(n.reply)}</span>${esc(n.rtext)}</div>`
    :`<input id="nr-${n.id}" placeholder="اكتب توضيح (اختياري)"><div class="quick">${REPLIES.map(x=>`<button class="chip" data-act="nreply" data-n="${n.id}" data-v="${x}">${x}</button>`).join('')}</div>`}</div>`).join(''):''}`;
@@ -468,7 +468,7 @@ function dHReq(){
   const rows=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>`<tr><td>${esc(l.n)}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td></tr>`).join('');
   return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no),'hist')}<p class="muted" style="margin:0">${fmtD(r.date)} • ${fmtT(r.t)} • ${esc(r.truck)}</p>${trackHTML(r)}
   <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th></tr></thead><tbody>${rows||`<tr><td colspan="2" class="muted">مفيش أصناف رجعت</td></tr>`}</tbody></table></div></div>
-  <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`:`<div class="ph">${r.status==='done'?'مفيش صورة':'لسه الدعم ماخلصش الطلب ده'}</div>`}</div></div>`;
+  <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`+`${r.status==='qa'?'<p class="qanote">🔍 الجودة لسه هتراجع الطلب ده</p>':r.status==='received'&&r.shot?'<p class="qanote">الدعم لسه بيراجع الطلب</p>':''}`:`<div class="ph">${r.status==='done'?'مفيش صورة':'لسه الدعم ماخلصش الطلب ده'}</div>`}</div></div>`;
 }
 
 /* شاشة الكمية */
@@ -599,6 +599,7 @@ const A={
   'set-shopitems':()=>{UI.set=false;DV.si=null;DV.screen='shopitems';window.scrollTo(0,0)},
   'go-short':()=>{DV.screen='short';histLoad();window.scrollTo(0,0)},
   'go-hist':()=>{DV.screen='hist';histLoad();window.scrollTo(0,0)},
+  'go-ops':()=>{const e=$('#opsl');if(e)e.scrollIntoView({behavior:'smooth',block:'start'});else toast('لسه مفيش عمليات النهارده');return false},
   'hist-req':b=>{DV.hreq=b.dataset.id;DV.screen='hreq';window.scrollTo(0,0)},
   'hist-retry':()=>{histLoad(true)},
   'si-open':()=>{const pw=enDigits(($('#sipw')||{}).value||'').trim();if(!pw){toast('اكتب باسورد الأصناف');return false}
@@ -1033,7 +1034,7 @@ const SVG_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-
 setInterval(drawNet,5000);
 
 /* ===== تحديث تلقائي كل 20 ثانية ===== */
-function snap(){if(!ST)return {};return {notes:ST.me.role==='مندوب'?pendingNotes().length:0,done:(ST.reqs||[]).filter(r=>r.status==='done').length,newReq:(ST.sreqs||[]).filter(r=>r.status==='sent').length,pend:(ST.closings||[]).filter(c=>c.status==='مستني').length}}
+function snap(){if(!ST)return {};return {notes:ST.me.role==='مندوب'?pendingNotes().length:0,done:(ST.reqs||[]).filter(r=>r.status==='done').length,shots:(ST.reqs||[]).filter(r=>r.shot).length,newReq:(ST.sreqs||[]).filter(r=>r.status==='sent').length,pend:(ST.closings||[]).filter(c=>c.status==='مستني').length}}
 const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='scanfile'};
 async function poll(){
   if(BUSY||!CRED||!ST||document.hidden)return;
@@ -1041,7 +1042,8 @@ async function poll(){
   try{await call('state')}catch(e){return}
   const a=snap();
   if(a.notes>b.notes){toast('الدعم بعتلك ملاحظة');buzz()}
-  else if(a.done>b.done){toast('الدعم رفع صورة السيستم');buzz()}
+  else if(a.shots>b.shots){toast('الدعم رفع صورة السيستم - والجودة هتراجعها');buzz()}
+  else if(a.done>b.done){toast('الجودة اعتمدت الطلب ✅');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
   if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!UI.pin&&!UI.print&&!UI.op&&!KP)render();
