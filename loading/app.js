@@ -85,7 +85,7 @@ async function post(action,data){
 async function call(action,data){const r=await post(action,data);if(r.state){ST=r.state;if(Array.isArray(ST.items)){const seen=new Set();ST.items=ST.items.filter(x=>x&&!seen.has(x.n)&&seen.add(x.n))}}return r}
 /* ===== شاشة الانتظار: العربية ماشية على الطريق لحد ما السيرفر يرد ===== */
 const BK_SVG=(()=>{try{const sv=document.querySelector('#intro .in-truck svg');return sv?sv.outerHTML.replace(/id="in(\w+)"/g,'id="bk$1"').replace(/url\(#in(\w+)\)/g,'url(#bk$1)'):''}catch(e){return ''}})();
-const BK_MSG={login:'بيدخّلك',state:'بيحدّث',startDay:'بيبدأ اليوم',sendLoad:'بيبعت التحميل للدعم',sendUnload:'بيبعت التفريغ للدعم',fxOrderSave:'بيبعت الطلب للمصنع',fxOrderCancel:'بيلغي الطلب',fxLoadConfirm:'بيأكّد التحميل',moneyAdd:'بيسجّل العملية',moneyDel:'بيمسح العملية',closeShift:'بيبعت التسليم للمحاسب',photo:'بيرفع الصورة',reply:'بيبعت الرد',setPin:'بيغيّر الرقم السري',shopItemsSet:'بيحفظ الأصناف',shopItems:'بيجيب الأصناف'};
+const BK_MSG={login:'بيدخّلك',state:'بيحدّث',startDay:'بيبدأ اليوم',sendLoad:'بيبعت التحميل للدعم',sendUnload:'بيبعت التفريغ للدعم',fxOrderSave:'بيبعت الطلب للمصنع',fxOrderCancel:'بيلغي الطلب',fxLoadConfirm:'بيأكّد التحميل',moneyAdd:'بيسجّل العملية',moneyDel:'بيمسح العملية',closeShift:'بيبعت التسليم للمحاسب',photo:'بيرفع الصورة',reply:'بيبعت الرد',setPin:'بيغيّر الرقم السري',shopItemsSet:'بيحفظ الأصناف',shopItems:'بيجيب الأصناف',fxDrvReview:'بيبعت مراجعتك للدعم'};
 let BKDOTS=null;
 function busyOn(action){
   const b=$('#busy');if(!b)return;
@@ -232,7 +232,7 @@ function dHome(){
   ${started&&!closed?'':`<button class="hcta" data-act="startday">${closed?'ابدأ وردية جديدة':'ابدأ اليوم'}<i>←</i></button>`}</section>`;
   if(pn.length)h+=`<button class="alert" data-act="openreq" data-id="${pn[0].r.id}"><i>!</i>الدعم سايبلك ${fmt(pn.length)} ملاحظة محتاجة رد</button>`;
   const list=[...rs].reverse();
-  const reqsH=`<div class="sech"><h3>متابعة طلباتك مع الدعم</h3><button class="seclink" data-act="go-hist">السجل كله ‹</button></div><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
+  const reqsH=`<div class="sech"><h3>متابعة طلباتك مع الدعم</h3><button class="seclink" data-act="go-hist">السجل كله ‹</button></div><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}${rvNeed(r)?' <span class="pill warn">راجعه</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   if(fxOn())h+=fxCard();
   h+=reqsH;
   if(closed)h+=`<div class="done-banner">اليوم اتقفل، والتسليم وصل للمحاسب</div>`;
@@ -508,12 +508,31 @@ function dClose(){
   <button class="btn primary wide hero" data-act="closeshift">سلّم</button>`;
 }
 function trackHTML(r){const i=SIDX[r.status],tm=[r.t,r.recvT,r.upT,r.doneT];return `<div class="track">${TRACK[r.type].map((s,k)=>`<span class="${k<=i?'on':''}">${s}${k<=i&&tm[k]?`<small>${fmtT(tm[k])}</small>`:''}</span>`).join('')}</div>`}
+const rvNeed=r=>!!(r&&r.shot&&(!r.drv||r.drv.shot!==r.shot));
+function rvCount(){return DV.rv?Object.values(DV.rv.notes).filter(x=>String(x||'').trim()).length:0}
+function rvBtnTxt(){const n=rvCount();return n?`📝 ابعت الملاحظات للدعم (${fmt(n)})`:'✅ كله تمام - تمت المراجعة'}
+function rvBox(r,rvOn){
+  if(!r.shot)return '';
+  const what=r.type==='load'?'تحميلك':'تفريغك';
+  if(rvOn)return `<div class="rvbox"><h3>راجع ${what} على صورة السيستم</h3><p>قارن اللي كتبته بالصورة. لو فيه صنف مش مظبوط دوس 📝 جنبه واكتب ملاحظتك، ولو كله مظبوط دوس «كله تمام»</p><button class="btn primary wide" id="rvsend" data-act="rv-send">${rvBtnTxt()}</button>${DV.rvEdit===r.id?'<button class="seclink" data-act="rv-cancel">إلغاء التعديل</button>':''}</div>`;
+  const d=r.drv,n=Object.keys(d.notes||{}).length;
+  return `<div class="rvdone ${d.ok?'ok':'warn'}"><span>${d.ok?'✅ راجعت '+what+' وكله تمام':'📝 بعت ملاحظات على '+fmt(n)+' صنف للدعم'} <small>${fmtT(d.t)}</small></span><button class="seclink" data-act="rv-edit">عدّل</button></div>`;
+}
 function dReq(){
   const r=reqById(DV.req),isL=r.type==='load',flag=new Set(r.notes.filter(n=>!n.reply).map(n=>n.item));
-  const mine=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>`<tr class="${flag.has(l.n)?'flag':''}"><td>${esc(l.n)}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td></tr>`).join('');
+  // مراجعة المندوب على صورة السيستم: متاحة أول ما الصورة تترفع (ولو الدعم غيّر الصورة يراجع تاني)
+  const rvOn=rvNeed(r)||DV.rvEdit===r.id;
+  if(rvOn&&(!DV.rv||DV.rv.id!==r.id))DV.rv={id:r.id,notes:Object.assign({},DV.rvEdit===r.id&&r.drv?r.drv.notes:{}),open:null};
+  const dn=r.drv&&!rvOn?r.drv.notes||{}:{};
+  const mine=(isL?r.lines:r.lines.filter(l=>l.ret>0)).map(l=>{
+    const v=rvOn?(DV.rv.notes[l.n]||''):'',op=rvOn&&(DV.rv.open===l.n||v);
+    return `<tr class="${flag.has(l.n)?'flag':''} ${v||dn[l.n]?'rvhas':''}"><td>${esc(l.n)}${dn[l.n]?`<small class="rvnote">📝 ${esc(dn[l.n])}</small>`:''}</td><td class="n">${fmt(isL?l.qty:l.ret)}</td>${rvOn?`<td class="rvc"><button class="rvb ${v?'on':''}" data-act="rv-item" data-id="${esc(l.n)}" aria-label="اكتب ملاحظة على ${esc(l.n)}">📝</button></td>`:''}</tr>`+
+      (op?`<tr class="rvrow"><td colspan="3"><input class="rvin" data-rv="${esc(l.n)}" value="${esc(v)}" placeholder="ملاحظتك على ${esc(l.n)}" autocomplete="off"></td></tr>`:'');
+  }).join('');
   return `${bar((isL?'تحميل':'تفريغ')+' • طلب '+fmt(r.no))}${trackHTML(r)}${isL?`<button class="btn wide prbtn" data-act="print" data-id="${r.id}">🖨️ اطبع التحميل</button>`:''}
-  <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th></tr></thead><tbody>${mine}</tbody></table></div></div>
+  <div class="cmp"><div><h3>اللي كتبته</h3><div class="tblw"><table><thead><tr><th>الصنف</th><th>${isL?'الكمية':'رجع'}</th>${rvOn?'<th></th>':''}</tr></thead><tbody>${mine}</tbody></table></div></div>
   <div><h3>صورة السيستم من الدعم</h3>${r.shot?`<img class="shot" data-img="${r.shot}" data-act="zoomshot" data-id="${r.shot}" alt="صورة السيستم">`+`${r.status==='qa'?'<p class="qanote">🔍 الجودة لسه هتراجع الطلب ده</p>':r.status==='received'&&r.shot?'<p class="qanote">الدعم لسه بيراجع الطلب</p>':''}`:`<div class="ph">مستني الدعم يرفع صورة السيستم</div>`}</div></div>
+  ${rvBox(r,rvOn)}
   ${r.notes.length?`<h3>ملاحظات الدعم</h3>`+r.notes.map(n=>`<div class="note"><div class="nhead"><b>${esc(n.by||'الدعم')}</b> على <b>${esc(n.item)}</b><small>${fmtT(n.t)}</small></div><p>${esc(n.text)}</p>
    ${n.reply?`<div class="rep"><span class="pill ${n.reply==='عجز'?'bad':n.reply==='غلط وهراجع'?'warn':'ok'}">ردك: ${esc(n.reply)}</span>${esc(n.rtext)}</div>`
    :`<input id="nr-${n.id}" placeholder="اكتب توضيح (اختياري)"><div class="quick">${REPLIES.map(x=>`<button class="chip" data-act="nreply" data-n="${n.id}" data-v="${x}">${x}</button>`).join('')}</div>`}</div>`).join(''):''}`;
@@ -778,6 +797,12 @@ const A={
     act('closeShift',{out}).then(ok=>{if(ok){DV.screen='home';toast('اتسلّمت الوردية ووصلت للمحاسب');render()}});return false},
   nreply:b=>{const t=($('#nr-'+b.dataset.n)||{}).value||'';act('reply',{id:b.dataset.n,v:b.dataset.v,text:t.trim()},'الرد وصل للدعم');return false},
   zoomshot:b=>{DV.zoom=b.dataset.id},
+  'rv-item':b=>{const n=b.dataset.id;if(!DV.rv)return false;DV.rv.open=DV.rv.open===n?null:n;render();setTimeout(()=>{const i=[...document.querySelectorAll('.rvin')].find(x=>x.dataset.rv===n);if(i)i.focus()},30);return false},
+  'rv-edit':()=>{const r=reqById(DV.req);if(!r)return false;DV.rvEdit=r.id;DV.rv=null},
+  'rv-cancel':()=>{DV.rvEdit=null;DV.rv=null},
+  'rv-send':()=>{const r=reqById(DV.req);if(!r||!DV.rv)return false;const notes={};Object.entries(DV.rv.notes).forEach(([n,t])=>{t=String(t||'').trim();if(t)notes[n]=t});
+    const has=Object.keys(notes).length;
+    act('fxDrvReview',{id:r.id,notes},has?'الملاحظات وصلت للدعم':'تمام، الدعم عرف إنك راجعت وكله مظبوط').then(ok=>{if(ok){DV.rvEdit=null;DV.rv=null;render()}});return false},
   unzoom:()=>{DV.zoom=null},
   sfilter:b=>{SP.filter=b.dataset.v},
   ssel:b=>{SP.sel=b.dataset.id;SP.noteFor=null},
@@ -1060,6 +1085,7 @@ document.addEventListener('input',e=>{
   if(UI.op&&(t.id==='opamt'||t.id==='opnote')){UI.op[t.id==='opamt'?'amt':'note']=t.value;if(t.id==='opnote'){const b=$('#opsug');if(b)b.innerHTML=custSug(t.value)}return}
   if(t.classList&&t.classList.contains('qin')){
     qinApply(t);return}
+  if(t.classList&&t.classList.contains('rvin')&&DV.rv){DV.rv.notes[t.dataset.rv]=t.value;const b=$('#rvsend');if(b)b.textContent=rvBtnTxt();const btn=[...document.querySelectorAll('.rvb')].find(x=>x.dataset.id===t.dataset.rv);if(btn)btn.classList.toggle('on',!!t.value.trim());return}
   if(t.id==='siq'){DV.si.q=t.value;$('#silist').innerHTML=siRows();return}
   if(t.id==='lsearch'){DV.search=t.value;$('#list').innerHTML=itemRows(DV.search,CART)}
   else if(t.id==='fsearch'){DV.search=t.value;$('#list').innerHTML=itemRows(DV.search,FXC,null,true)}
@@ -1159,7 +1185,7 @@ async function poll(){
   try{await call('state')}catch(e){return}
   const a=snap();
   if(a.notes>b.notes){toast('الدعم بعتلك ملاحظة');buzz()}
-  else if(a.shots>b.shots){toast('الدعم رفع صورة السيستم - والجودة هتراجعها');buzz()}
+  else if(a.shots>b.shots){toast('الدعم رفع صورة السيستم - راجع طلبك عليها');buzz()}
   else if(a.done>b.done){toast('الجودة اعتمدت الطلب ✅');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}

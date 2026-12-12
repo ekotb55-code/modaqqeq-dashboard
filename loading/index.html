@@ -316,6 +316,20 @@ tr.edit{cursor:pointer}
 .track span{flex:1;text-align:center;font-size:.75rem;padding:7px 4px;border-radius:14px;background:var(--surface);color:var(--muted);font-weight:700}
 .track span.on{background:var(--lime);color:var(--on-pop)}
 .track span small{display:block;font-weight:500}
+.rvc{width:34px;padding:2px!important}
+.rvb{width:30px;height:30px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);cursor:pointer;font-size:.9rem;padding:0;filter:grayscale(1);opacity:.75}
+.rvb.on{filter:none;opacity:1;border-color:var(--orange);background:color-mix(in srgb,var(--orange) 15%,var(--surface))}
+tr.rvhas td{background:color-mix(in srgb,var(--orange) 10%,var(--surface))}
+.rvrow td{padding:4px 6px 8px!important;background:color-mix(in srgb,var(--orange) 10%,var(--surface))}
+.rvin{width:100%;border:1.5px solid var(--orange);border-radius:9px;padding:7px 8px;font:500 .82rem var(--f-body);background:var(--surface);color:var(--ink)}
+.rvnote{display:block;color:#B85300;font-weight:600;font-size:.72rem;margin-top:2px}
+.rvbox{background:var(--surface);border:2px solid var(--orange);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow)}
+.rvbox p{margin:0;color:var(--muted);font-size:.88rem}
+.rvbox .seclink{align-self:center}
+.rvdone{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:16px;padding:10px 14px;font-weight:700}
+.rvdone small{color:var(--muted);font-weight:500;margin-inline-start:6px}
+.rvdone.ok{background:color-mix(in srgb,var(--lime) 30%,var(--surface))}
+.rvdone.warn{background:color-mix(in srgb,var(--orange) 18%,var(--surface))}
 .cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cmp>div{min-width:0;display:flex;flex-direction:column;gap:6px}
 .cmp h3{font-size:.85rem;color:var(--muted)}
@@ -641,7 +655,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=22"></script>
+<script src="app.js?v=23"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
