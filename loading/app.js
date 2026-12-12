@@ -69,8 +69,8 @@ const IMG={};
 
 function applySkin(){if(SKIN==='modaqqeq')delete document.documentElement.dataset.skin;else document.documentElement.dataset.skin=SKIN}
 const lkey=k=>'mdq-lu-'+k+'-'+(CRED?CRED.name:'');
-function saveLocal(){try{localStorage.setItem(lkey('cart'),JSON.stringify(CART));localStorage.setItem(lkey('uw'),JSON.stringify(UW))}catch(e){}}
-function loadLocal(){try{CART=JSON.parse(localStorage.getItem(lkey('cart'))||'{}')||{};UW=JSON.parse(localStorage.getItem(lkey('uw'))||'null')}catch(e){CART={};UW=null}}
+function saveLocal(){try{localStorage.setItem(lkey('fxc'),JSON.stringify(FXC));localStorage.setItem(lkey('cart'),JSON.stringify(CART));localStorage.setItem(lkey('uw'),JSON.stringify(UW))}catch(e){}}
+function loadLocal(){try{FXC=JSON.parse(localStorage.getItem(lkey('fxc'))||'{}')||{};CART=JSON.parse(localStorage.getItem(lkey('cart'))||'{}')||{};UW=JSON.parse(localStorage.getItem(lkey('uw'))||'null')}catch(e){CART={};UW=null}}
 
 /* ===== السيرفر ===== */
 const API='https://script.google.com/macros/s/AKfycbzAiM8070GNCmLGOMYDeCHdf-cCMMFFJ3GIjpzznb5znOyWwAHlYZF1eRpqpju9-RoY/exec';
@@ -201,7 +201,8 @@ function loginView(){
 function bar(title,to='home'){return `<div class="bar"><button class="back" data-act="go" data-to="${to}" aria-label="رجوع">→</button><h2>${title}</h2></div>`}
 function driverView(){
   const s=DV.screen;
-  const h=s==='load'?dLoad():s==='loadreview'?dLoadReview():s==='unload'?dUnload():s==='close'?dClose():s==='money'?dMoney():s==='thanks'?dThanks():s==='shopitems'?dShopItems():s==='short'?dShort():s==='hist'?dHist():s==='hreq'&&histReq()?dHReq():s==='req'&&reqById(DV.req)?dReq():dHome();
+  if(ST.me&&ST.me.role==='مصنع')return `<div class="phone"><div class="card c" style="margin-top:20px"><div class="logo big">🏭</div><h2 style="margin:0">حساب المصنع</h2><p>حساب المصنع بيشتغل من صفحة المصنع على الكمبيوتر (شاشة التوزيع والطباعة)</p><a class="btn primary wide" href="factory/">افتح صفحة المصنع</a><button class="btn ghost wide" data-act="logout">خروج</button></div></div>`;
+  const h=s==='fxorder'?dFxOrder():s==='fxoreview'?dFxOReview():s==='fxview'?dFxView():s==='fxload'?dFxLoad():s==='load'?dLoad():s==='loadreview'?dLoadReview():s==='unload'?dUnload():s==='close'?dClose():s==='money'?dMoney():s==='thanks'?dThanks():s==='shopitems'?dShopItems():s==='short'?dShort():s==='hist'?dHist():s==='hreq'&&histReq()?dHReq():s==='req'&&reqById(DV.req)?dReq():dHome();
   return `<div class="phone">${h}</div>`;
 }
 function dHome(){
@@ -218,12 +219,13 @@ function dHome(){
   <div class="hstats"><button type="button" data-act="go-hist"><i class="go">‹</i><small>حمّلت</small><b>${fmt(items)}</b><small>صنف</small></button><button type="button" data-act="go-hist"><i class="go">‹</i><small>التحميلات</small><b>${fmt(loads.length)}</b><small>مرة</small></button><button type="button" data-act="go-ops"><i class="go">‹</i><small>المصروفات</small><b>${fmt(expT)}</b><small>جنيه</small></button></div>
   ${started&&!closed?'':`<button class="hcta" data-act="startday">${closed?'ابدأ وردية جديدة':'ابدأ اليوم'}<i>←</i></button>`}</section>`;
   if(pn.length)h+=`<button class="alert" data-act="openreq" data-id="${pn[0].r.id}"><i>!</i>الدعم سايبلك ${fmt(pn.length)} ملاحظة محتاجة رد</button>`;
+  if(fxOn())h+=fxCard();
   if(closed)h+=`<div class="done-banner">اليوم اتقفل، والتسليم وصل للمحاسب</div>`;
   else if(started){
     const nxt=!loads.length?'load':!un?'unload':'close';
     const tl=(key,cls,act,ic,b,s,why)=>{const on=key===nxt&&!why;return `<button class="pop ${cls} ${why?'off':''} ${on?'next':''}" data-act="${why?'why':act}" data-why="${why||''}">${on?'<span class="turn">دورك دلوقتي</span>':''}<span class="ic">${ICON[ic]}</span><span class="plus">+</span><b>${b}</b><small>${s}</small></button>`};
     h+=`<div class="tiles">
-      ${tl('load','lime','newload','load','تحميل',loads.length?`${fmt(loads.length)} تحميلة النهارده`:'بالباركود أو من القائمة',un?'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده':'')}
+      ${fxOn()?tl('load','lime','fx-load','load','تحميل',loads.length?`${fmt(loads.length)} تحميلة النهارده`:'من طلب المصنع',un?'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده':fxWhy()):tl('load','lime','newload','load','تحميل',loads.length?`${fmt(loads.length)} تحميلة النهارده`:'بالباركود أو من القائمة',un?'التفريغ اتعمل خلاص، مينفعش تحميل تاني النهارده':'')}
       ${tl('unload','orange','go-unload','unload','تفريغ',un?'اتبعت للدعم':'آخر اليوم، مرة واحدة',!loads.length?'لازم تحمّل الأول':un?'التفريغ اتبعت للدعم':'')}
     </div>`;
     h+=opsTiles();
@@ -237,12 +239,12 @@ function dHome(){
   h+=`<h3>طلبات النهارده</h3><div class="reqs">${list.length?list.map(r=>`<button class="rq" data-act="openreq" data-id="${r.id}"><span class="tchip ${r.type}">${r.type==='load'?'تحميل':'تفريغ'}</span><span><b>طلب ${fmt(r.no)}</b>${r.notes.some(n=>!n.reply)?' <span class="pill warn">ملاحظة</span>':''}<small>${fmtT(r.t)} • ${fmt(r.lines.length)} صنف</small></span><span class="pill st-${r.status}">${ST_LBL[r.type][r.status]}</span></button>`).join(''):'<p class="muted">لسه مفيش طلبات</p>'}</div>`;
   return h;
 }
-function itemRows(q,store,exclude){
+function itemRows(q,store,exclude,fx){
   const nq=norm(enDigits(q).trim());
   const list=ITEMS().filter(it=>!(exclude&&exclude.includes(it.n))&&(!nq||norm(it.n).includes(nq)||(it.bc&&it.bc.includes(nq))));
   if(!ITEMS().length)return '<p class="muted c" style="padding:16px">مفيش أصناف في شيت «الأصناف»</p>';
   if(!list.length)return '<p class="muted c" style="padding:16px">مفيش صنف بالاسم ده</p>';
-  return list.map(it=>{const has=store[it.n],v=has?has.qty:'';return `<div class="irow ${has?'in':''}"><span class="nm">${esc(it.n)}${it.c?`<small>${esc(it.c)}</small>`:''}</span><span class="un">${esc(unit(it))}</span>${it.w?`<button class="pcsb" data-act="pick" data-id="${esc(it.n)}" title="اجمع القطع بالوزن">قطع</button>`:''}<input class="qin"${KPRO()} enterkeyhint="next" autocomplete="off" data-qn="${esc(it.n)}" value="${v}" placeholder="0" aria-label="كمية ${esc(it.n)}"></div>`}).join('');
+  return list.map(it=>{const has=store[it.n],v=has?has.qty:'';return `<div class="irow ${has?'in':''}"><span class="nm">${esc(it.n)}${it.c?`<small>${esc(it.c)}</small>`:''}</span><span class="un">${esc(fx?(it.u||'قطعة'):unit(it))}</span>${it.w&&!fx?`<button class="pcsb" data-act="pick" data-id="${esc(it.n)}" title="اجمع القطع بالوزن">قطع</button>`:''}<input class="qin"${KPRO()} enterkeyhint="next" autocomplete="off" data-qn="${esc(it.n)}" value="${v}" placeholder="0" aria-label="كمية ${esc(it.n)}"></div>`}).join('');
 }
 function dLoad(){
   const n=(ST.reqs||[]).filter(r=>r.type==='load').length+1,cnt=Object.keys(CART).length;
@@ -259,6 +261,84 @@ function dLoadReview(){
   <p class="muted" style="margin:0">دوس على أي صنف لو عايز تعدّله</p>
   <div class="tblw"><table><thead><tr><th>الصنف</th><th>الكمية</th></tr></thead><tbody>${e.map(([n,v])=>`<tr class="edit" data-act="pick-edit" data-id="${esc(n)}"><td>${esc(n)}${piecesTxt(v.pieces)}</td><td class="n"><b>${fmt(v.qty)}</b> ${unit(IT(n))}</td></tr>`).join('')}</tbody></table></div>
   <button class="btn primary wide hero" data-act="sendload">تم التحميل</button>`;
+}
+/* ===== التحميل بطلب من المصنع (المحلات اللي «طريقة التحميل» بتاعتها «بطلب من المصنع») =====
+   بالليل: المندوب يطلب ← المصنع يوزّع المتاح ← الصبح المندوب يأكد كل صنف (✓ أو يكتب اللي حمّله) */
+let FXC={},FXL={k:'',v:{}};
+const fxOn=()=>!!(ST&&ST.fx&&ST.fx.mode==='factory');
+const fxO=()=>ST&&ST.fx&&ST.fx.order||null;
+function fxWhy(){const o=fxO(),dy=ST.day;if(!dy||dy.closed)return 'ابدأ اليوم الأول';if(!o)return 'مفيش طلب من المصنع - اطلب الأول من كارت «طلب المصنع»';if(o.status==='طلب'||o.status==='بيتوزع')return 'المصنع لسه ما وزّعش نصيبك';if(o.status==='مستني المصنع')return 'التحميل مستني رد المصنع على الفرق';return ''}
+const fxU=n=>{const it=IT(n);return it.u||'قطعة'};
+const FX_LBL={'طلب':'وصل للمصنع','بيتوزع':'المصنع بيوزّع','اتوزع':'نصيبك جاهز','إعادة عد':'اعد العد','مستني المصنع':'مستني رد المصنع'};
+const FX_CLS={'طلب':'warn','بيتوزع':'warn','اتوزع':'ok','إعادة عد':'bad','مستني المصنع':'warn'};
+const fxSum=(L,k)=>L.reduce((a,l)=>a+(+l[k]||0),0);
+function fxCard(){
+  const o=fxO(),dy=ST.day,ready=!!(dy&&!dy.closed);
+  let h=`<section class="fxcard"><div class="fxh"><span class="fxic">🏭</span><b>طلب المصنع</b>${o?`<span class="pill ${FX_CLS[o.status]||'warn'}">${FX_LBL[o.status]||esc(o.status)}</span>`:''}</div>`;
+  if(!o)h+=`<p>اطلب الأصناف اللي محتاجها، والمصنع يجهّزلك نصيبك. تقدر تعدّل الطلب لحد ما المصنع يبدأ يوزّع</p><button class="btn primary wide" data-act="fx-new">اطلب من المصنع</button>`;
+  else{
+    const L=o.lines||[];
+    if(o.status==='طلب')h+=`<p>طلبت ${fmt(L.length)} صنف (${fmt(fxSum(L,'req'))} قطعة) • آخر تعديل ${fmtT(o.t)}<br><small>تقدر تعدّله لحد ما المصنع يبدأ يوزّع</small></p><div class="fxbtns"><button class="btn primary" data-act="fx-new">عدّل الطلب</button><button class="btn ghost" data-act="fx-view">شوف الطلب</button><button class="btn danger" data-act="fx-cancel">${UI.fxcx?'متأكد؟ دوس تاني':'الغي الطلب'}</button></div>`;
+    else if(o.status==='بيتوزع')h+=`<p>المصنع بدأ يوزّع والطلب اتقفل، وهيوصلك نصيبك أول ما يخلص</p><button class="btn ghost wide" data-act="fx-view">شوف طلبك</button>`;
+    else if(o.status==='اتوزع'||o.status==='إعادة عد'){
+      const short=L.filter(l=>(+l.alloc||0)<(+l.req||0)).length;
+      h+=`<p>طلبت ${fmt(fxSum(L,'req'))} قطعة ونصيبك <b>${fmt(fxSum(L,'alloc'))}</b> قطعة${short?` • ${fmt(short)} صنف أقل من طلبك`:''}</p>`;
+      if(o.status==='إعادة عد')h+=`<div class="warn">المصنع طالب تعيد عدّ اللي حمّلته${o.note?`: «${esc(o.note)}»`:''}</div>`;
+      h+=ready?`<button class="btn primary wide" data-act="fx-load">${o.status==='إعادة عد'?'اعد العد وأكّد':'ابدأ التحميل وأكّد كل صنف'}</button>`:`<button class="btn ghost wide" data-act="fx-view">شوف نصيبك</button><p class="hint" style="margin:0">ابدأ اليوم الأول علشان تأكّد التحميل</p>`;
+    }
+    else if(o.status==='مستني المصنع'){const d=L.filter(l=>(+l.loaded||0)!==(+l.alloc||0)).length;h+=`<p>فيه فرق في ${fmt(d)} صنف بين اللي حمّلته ونصيبك، والمصنع بيراجعه دلوقتي</p><button class="btn ghost wide" data-act="fx-view">شوف التفاصيل</button>`}
+  }
+  return h+'</section>';
+}
+function dFxOrder(){
+  const o=fxO(),cnt=Object.keys(FXC).length;
+  return `${bar(o?'تعديل طلب المصنع':'طلب من المصنع')}
+  <div class="tools"><input id="fsearch" class="search" placeholder="دوّر على صنف أو باركود…" value="${esc(DV.search)}"></div>
+  <div id="list" class="ilist">${itemRows(DV.search,FXC,null,true)}</div>
+  <p class="hint" style="margin:0">اكتب عدد القطع قدام كل صنف محتاجه (أرقام صحيحة بس)</p>
+  <div class="foot"><span id="footcnt">${cnt?fmt(cnt)+' صنف في الطلب':'لسه مفيش أصناف'}</span><button class="btn primary" id="footbtn" data-act="go" data-to="fxoreview" ${cnt?'':'disabled'}>مراجعة</button></div>`;
+}
+function dFxOReview(){
+  const e=Object.entries(FXC);if(!e.length)return dFxOrder();
+  const bad=e.filter(([n,v])=>Math.round(v.qty)!==v.qty).map(([n])=>n);
+  return `${bar('مراجعة طلب المصنع','fxorder')}
+  <div class="tblw"><table><thead><tr><th>الصنف</th><th>العدد</th></tr></thead><tbody>${e.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n"><b>${fmt(v.qty)}</b> ${esc(fxU(n))}${bad.includes(n)?' <span class="pill bad">فيه كسر</span>':''}</td></tr>`).join('')}</tbody></table></div>
+  <p class="muted" style="margin:0">الإجمالي ${fmt(e.reduce((a,[,v])=>a+v.qty,0))} قطعة</p>
+  <button class="btn primary wide hero" data-act="fx-send">${fxO()?'احفظ التعديل':'ابعت الطلب للمصنع'}</button>`;
+}
+function dFxView(){
+  const o=fxO();if(!o)return dHome();
+  const L=o.lines||[],al=['بيتوزع','طلب'].indexOf(o.status)<0,ld=o.status==='مستني المصنع';
+  return `${bar('طلب المصنع')}
+  <div class="card"><div class="fxh"><b>${fmtD(o.date)} • ${fmtT(o.t)}</b><span class="pill ${FX_CLS[o.status]||'warn'}">${FX_LBL[o.status]||esc(o.status)}</span></div>${o.note&&o.status!=='طلب'?`<div class="warn">ملاحظة المصنع: ${esc(o.note)}</div>`:''}</div>
+  <div class="tblw"><table><thead><tr><th>الصنف</th><th>طلبت</th>${al?'<th>نصيبك</th>':''}${ld?'<th>حمّلت</th>':''}</tr></thead><tbody>${L.map(l=>{const a=+l.alloc||0,dd=ld&&(+l.loaded||0)!==a;return `<tr class="${dd?'fxdif':''}"><td>${esc(l.n)}</td><td class="n">${fmt(l.req)}</td>${al?`<td class="n"><b>${fmt(a)}</b></td>`:''}${ld?`<td class="n"><b>${fmt(l.loaded)}</b></td>`:''}</tr>`}).join('')}</tbody></table></div>`;
+}
+function fxLInit(o){const k=o.id+':'+o.round;if(FXL.k!==k)FXL={k,v:{}}}
+function fxLRow(l,recount){
+  const a=+l.alloc||0;
+  if(!a)return `<div class="irow fxz"><span class="nm">${esc(l.n)}<small>طلبت ${fmt(l.req)} • مفيش نصيب النهارده</small></span></div>`;
+  const v=FXL.v[l.n],has=v!=null,dif=has&&v!==a;
+  return `<div class="irow fxr ${has?(dif?'dif':'in'):''}"><span class="nm">${esc(l.n)}<small>طلبت ${fmt(l.req)} • نصيبك <b>${fmt(a)}</b> ${esc(l.u||'قطعة')}${recount&&l.loaded!=null&&+l.loaded!==a?` • <b style="color:var(--orange)">كنت كاتب ${fmt(l.loaded)}</b>`:''}</small></span><button type="button" class="fxok" data-act="fx-ok" data-id="${esc(l.n)}" aria-label="حمّلت ${fmt(a)} زي النصيب">✓</button><input class="qin"${KPRO()} enterkeyhint="next" autocomplete="off" data-qn="${esc(l.n)}" value="${has?v:''}" placeholder="${a}" aria-label="اللي حمّلته من ${esc(l.n)}"></div>`;
+}
+function fxLCount(){const o=fxO();const L=(o&&o.lines||[]).filter(l=>+l.alloc>0);return {all:L.length,done:L.filter(l=>FXL.v[l.n]!=null).length,dif:L.filter(l=>FXL.v[l.n]!=null&&FXL.v[l.n]!==+l.alloc).length}}
+function fxLFootTxt(){const k=fxLCount();return `أكّدت ${fmt(k.done)} من ${fmt(k.all)}${k.dif?` • فرق في ${fmt(k.dif)}`:''}`}
+function dFxLoad(){
+  const o=fxO();if(!o||['اتوزع','إعادة عد'].indexOf(o.status)<0)return dFxView();
+  fxLInit(o);const rc=o.status==='إعادة عد',k=fxLCount();
+  return `${bar(rc?'إعادة عدّ طلب المصنع':'تحميل طلب المصنع')}
+  ${rc?`<div class="warn">المصنع طالب تعيد العد${o.note?`: «${esc(o.note)}»`:''}. عدّ تاني واكتب اللي حمّلته فعلاً</div>`:''}
+  <p class="hint" style="margin:0">دوس ✓ لو حمّلت نصيبك بالظبط، ولو حمّلت رقم تاني اكتبه في الخانة</p>
+  <button class="btn lime wide" data-act="fx-okall">✓ كله زي النصيب</button>
+  <div id="list" class="ilist">${(o.lines||[]).map(l=>fxLRow(l,rc)).join('')}</div>
+  <div class="foot"><span id="footcnt">${fxLFootTxt()}</span><button class="btn primary" id="footbtn" data-act="fx-confirm" ${k.done===k.all&&k.all?'':'disabled'}>تأكيد التحميل</button></div>`;
+}
+function fxLApply(t){
+  const n=t.dataset.qn,raw=String(t.value||'').trim(),v=raw===''?null:evalExpr(raw);
+  if(v==null)delete FXL.v[n];else FXL.v[n]=v;
+  const o=fxO(),l=o&&(o.lines||[]).find(x=>x.n===n),row=t.closest('.irow');
+  if(row&&l){row.classList.toggle('in',v!=null&&v===+l.alloc);row.classList.toggle('dif',v!=null&&v!==+l.alloc)}
+  const k=fxLCount(),fc=$('#footcnt'),fb=$('#footbtn');
+  if(fc)fc.textContent=fxLFootTxt();if(fb)fb.disabled=!(k.done===k.all&&k.all);
 }
 function loadedTotals(){const t={};(ST.reqs||[]).filter(r=>r.type==='load').forEach(r=>r.lines.forEach(l=>{t[l.n]=r3((t[l.n]||0)+(+l.qty||0))}));return t}
 function dUnload(){
@@ -589,6 +669,28 @@ const A={
   why:b=>toast(b.dataset.why),
   startday:()=>{act('startDay',{},'بدأت اليوم، بالتوفيق');return false},
   newload:()=>{DV.screen='load';DV.search=''},
+  'fx-new':()=>{const o=fxO();UI.fxcx=false;if(o&&o.status!=='طلب'){toast('المصنع بدأ يوزّع، والطلب اتقفل');return}
+    if(o){FXC={};(o.lines||[]).forEach(l=>{FXC[l.n]={qty:+l.req}})}
+    DV.search='';DV.screen='fxorder';window.scrollTo(0,0);saveLocal()},
+  'fx-view':()=>{UI.fxcx=false;DV.screen='fxview';window.scrollTo(0,0)},
+  'fx-load':()=>{const w=fxWhy();if(w){toast(w);return false}DV.screen='fxload';window.scrollTo(0,0)},
+  'fx-cancel':()=>{if(!UI.fxcx){UI.fxcx=true;clearTimeout(UI.fxcxT);UI.fxcxT=setTimeout(()=>{UI.fxcx=false;if(DV.screen==='home')render()},4000);return}
+    UI.fxcx=false;act('fxOrderCancel',{},'الطلب اتلغى');return false},
+  'fx-send':()=>{
+    const e=Object.entries(FXC);if(!e.length){toast('اكتب كمية لصنف واحد على الأقل');return false}
+    const bad=e.find(([n,v])=>Math.round(v.qty)!==v.qty);if(bad){toast('الكميات بالقطعة - «'+bad[0]+'» فيها كسر');return false}
+    const edit=!!fxO();
+    act('fxOrderSave',{lines:e.map(([n,v])=>({n,u:fxU(n),req:v.qty}))},edit?'الطلب اتعدّل':'الطلب وصل للمصنع، وتقدر تعدّله لحد ما يبدأ يوزّع').then(ok=>{if(ok){FXC={};DV.search='';saveLocal();DV.screen='home';NAV=[];window.scrollTo(0,0);render()}});return false},
+  'fx-ok':b=>{const n=b.dataset.id,o=fxO(),l=o&&(o.lines||[]).find(x=>x.n===n);if(!l)return false;const el=[...document.querySelectorAll('.qin')].find(x=>x.dataset.qn===n);if(el){el.value=String(+l.alloc);fxLApply(el)}return false},
+  'fx-okall':()=>{const o=fxO();if(!o)return false;(o.lines||[]).forEach(l=>{if(+l.alloc>0&&FXL.v[l.n]==null)FXL.v[l.n]=+l.alloc});kpClose()},
+  'fx-confirm':()=>{
+    const o=fxO();if(!o)return false;const L=(o.lines||[]).filter(l=>+l.alloc>0);
+    const miss=L.find(l=>FXL.v[l.n]==null);if(miss){toast('أكّد «'+miss.n+'» الأول');return false}
+    const bad=L.find(l=>Math.round(FXL.v[l.n])!==FXL.v[l.n]);if(bad){toast('الكميات بالقطعة - «'+bad.n+'» فيها كسر');return false}
+    const dif=L.filter(l=>FXL.v[l.n]!==+l.alloc).length;kpClose();
+    act('fxLoadConfirm',{lines:L.map(l=>({n:l.n,loaded:FXL.v[l.n]}))}).then(ok=>{if(!ok)return;FXL={k:'',v:{}};
+      if(dif){DV.screen='home';NAV=[];toast('فيه فرق في '+fmt(dif)+' صنف، واتبعت للمصنع يراجعه')}else{DV.screen='thanks';DV.thanks='load'}
+      window.scrollTo(0,0);render()});return false},
   'go-unload':()=>{
     if(!UW||UW.day!==ST.day.id){const t=loadedTotals();UW={day:ST.day.id,list:Object.keys(t),loaded:t,i:0,ret:{},phase:'walk',extra:{},search:'',warned:{}}}
     else{const t=loadedTotals();UW.loaded=t;Object.keys(t).forEach(n=>{if(!UW.list.includes(n))UW.list.push(n)})}
@@ -839,7 +941,7 @@ function navTrack(){
   NAVCUR=s;
 }
 function atRoot(){return !KP&&!navOverlay()&&(!ST||(LOCKED&&CRED)||navHome())}
-function syncHist(){try{const need=!atRoot(),has=!!(history.state&&history.state.lu);if(need&&!has)history.pushState({lu:1},'');else if(!need&&has){HPOP_IGNORE=true;history.back()}}catch(e){}}
+function syncHist(){try{const need=!atRoot(),has=!!(history.state&&history.state.lu);if(need&&!has)history.pushState({lu:1},'');else if(!need&&has&&!HPOP_IGNORE){HPOP_IGNORE=true;history.back()}}catch(e){}}
 function goBack(){
   if(KP){kpClose();return}
   if(UI.print){if(!PR.busy)UI.print=null;drawOverlays();return}
@@ -860,12 +962,13 @@ window.addEventListener('popstate',()=>{if(HPOP_IGNORE){HPOP_IGNORE=false;return
 
 /* ===== خانة الكمية: تحفظ الرقم (أو ناتج الحساب) في التحميل أو الزيادة ===== */
 function qinApply(t){
-  const store=DV.screen==='load'?CART:UW&&UW.extra;if(!store)return;
+  if(DV.screen==='fxload'){fxLApply(t);return}
+  const fo=DV.screen==='fxorder',store=DV.screen==='load'?CART:fo?FXC:UW&&UW.extra;if(!store)return;
   const n=t.dataset.qn,v=evalExpr(t.value);
   if(v!=null&&v>0){const old=store[n];store[n]={qty:v,pieces:old&&old.pieces&&r3(sum(old.pieces))===v?old.pieces:null}}else delete store[n];
   const row=t.closest('.irow');if(row)row.classList.toggle('in',!!store[n]);
   const cnt=Object.keys(store).length,fc=$('#footcnt'),fb=$('#footbtn');
-  if(fc)fc.textContent=DV.screen==='load'?(cnt?fmt(cnt)+' صنف في التحميل':'لسه مفيش أصناف'):(cnt?fmt(cnt)+' صنف زيادة':'اكتب كمية الصنف اللي رجع');
+  if(fc)fc.textContent=fo?(cnt?fmt(cnt)+' صنف في الطلب':'لسه مفيش أصناف'):DV.screen==='load'?(cnt?fmt(cnt)+' صنف في التحميل':'لسه مفيش أصناف'):(cnt?fmt(cnt)+' صنف زيادة':'اكتب كمية الصنف اللي رجع');
   if(fb)fb.disabled=!cnt;
   clearTimeout(saveLocal.t);saveLocal.t=setTimeout(saveLocal,400);
 }
@@ -946,6 +1049,7 @@ document.addEventListener('input',e=>{
     qinApply(t);return}
   if(t.id==='siq'){DV.si.q=t.value;$('#silist').innerHTML=siRows();return}
   if(t.id==='lsearch'){DV.search=t.value;$('#list').innerHTML=itemRows(DV.search,CART)}
+  else if(t.id==='fsearch'){DV.search=t.value;$('#list').innerHTML=itemRows(DV.search,FXC,null,true)}
   else if(t.id==='xsearch'){UW.search=t.value;$('#list').innerHTML=itemRows(UW.search,UW.extra,UW.list)}
   else if(t.dataset.sys){AC.sys[t.dataset.sys]=t.value;const c=ST.closings.find(x=>x.id===t.dataset.sys);$('#calc-'+c.id).innerHTML=calcHTML(c)}
   else if(t.dataset.acc){AC[t.dataset.acc]=t.value;const o=num(AC.aout),ex=num(AC.aexp)||0;$('#aexpv').innerHTML=money(ex);$('#adiff').innerHTML=diffPill(o==null?null:r3(o-(ST.acc.inSum-ex)))}
@@ -1034,7 +1138,7 @@ const SVG_SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="#1D2330" stroke-
 setInterval(drawNet,5000);
 
 /* ===== تحديث تلقائي كل 20 ثانية ===== */
-function snap(){if(!ST)return {};return {notes:ST.me.role==='مندوب'?pendingNotes().length:0,done:(ST.reqs||[]).filter(r=>r.status==='done').length,shots:(ST.reqs||[]).filter(r=>r.shot).length,newReq:(ST.sreqs||[]).filter(r=>r.status==='sent').length,pend:(ST.closings||[]).filter(c=>c.status==='مستني').length}}
+function snap(){if(!ST)return {};return {notes:ST.me.role==='مندوب'?pendingNotes().length:0,done:(ST.reqs||[]).filter(r=>r.status==='done').length,shots:(ST.reqs||[]).filter(r=>r.shot).length,newReq:(ST.sreqs||[]).filter(r=>r.status==='sent').length,pend:(ST.closings||[]).filter(c=>c.status==='مستني').length,fx:ST.fx&&ST.fx.order?ST.fx.order.status:''}}
 const typing=()=>{const a=document.activeElement;return a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='scanfile'};
 async function poll(){
   if(BUSY||!CRED||!ST||document.hidden)return;
@@ -1046,6 +1150,9 @@ async function poll(){
   else if(a.done>b.done){toast('الجودة اعتمدت الطلب ✅');buzz()}
   else if(a.newReq>b.newReq){toast('وصل طلب جديد');buzz()}
   else if(a.pend>b.pend){toast('وصل تسليم جديد');buzz()}
+  else if(a.fx!==b.fx&&a.fx==='اتوزع'){toast('🏭 نصيبك من المصنع جاهز');buzz()}
+  else if(a.fx!==b.fx&&a.fx==='إعادة عد'){toast('🏭 المصنع طالب تعيد العد');buzz()}
+  else if(a.fx!==b.fx&&b.fx==='مستني المصنع'&&!a.fx){toast('🏭 المصنع وافق، والتحميل راح للدعم');buzz()}
   if(!typing()&&!DV.sheet&&!UI.skins&&!UI.share&&!UI.set&&!UI.pin&&!UI.print&&!UI.op&&!KP)render();
 }
 setInterval(poll,20000);

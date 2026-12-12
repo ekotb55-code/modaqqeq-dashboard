@@ -249,6 +249,22 @@ body.kpopen .foot{visibility:hidden}
 .irow .q{background:var(--lime);color:var(--on-pop);border-radius:999px;padding:2px 11px;font-weight:800;font-variant-numeric:tabular-nums}
 .irow .add{width:30px;height:30px;border-radius:50%;background:var(--sunk);display:grid;place-items:center;color:var(--muted);font-weight:700}
 .irow.in{background:color-mix(in srgb,var(--lime) 18%,var(--surface))}
+.fxcard{background:var(--surface);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);border-inline-start:6px solid var(--purple)}
+.fxcard p{margin:0;font-weight:600}
+.fxcard p small{color:var(--muted);font-weight:500}
+.fxh{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.fxh b{flex:1;font-size:1.05rem}
+.fxic{width:38px;height:38px;border-radius:12px;background:var(--purple);display:grid;place-items:center;font-size:1.2rem;flex:none}
+.fxbtns{display:flex;flex-wrap:wrap;gap:8px}
+.fxbtns .btn{flex:1 1 auto}
+.irow .nm small{display:block;color:var(--muted);font-weight:500;font-size:.8rem}
+.irow .nm small b{color:var(--ink)}
+.fxok{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--sunk);font:800 1.2rem var(--f-body);color:var(--ink);cursor:pointer;flex:none}
+.irow.in .fxok{background:var(--lime);border-color:var(--lime);color:var(--on-pop)}
+.irow.dif{background:color-mix(in srgb,var(--orange) 18%,var(--surface))}
+.irow.dif .qin{border-color:var(--orange)}
+.irow.fxz{opacity:.55;cursor:default}
+tr.fxdif td{background:color-mix(in srgb,var(--orange) 16%,var(--surface))}
 .mode-extra .irow .q{background:var(--orange)}
 .mode-extra .irow.in{background:color-mix(in srgb,var(--orange) 16%,var(--surface))}
 .foot{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--dark);color:#fff;padding:8px;padding-inline-start:18px;border-radius:999px;box-shadow:var(--shadow);font-weight:700}
@@ -605,7 +621,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
