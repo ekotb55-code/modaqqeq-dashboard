@@ -99,6 +99,8 @@ function hydrateImgs(){document.querySelectorAll('img[data-img]').forEach(im=>{c
 const ITEMS=()=>ST&&ST.items||[];
 const IT=n=>ITEMS().find(x=>x.n===n)||{n,w:false,bc:''};
 const unit=it=>it.u||(it.w?'كيلو':'كرتونة');
+// ترتيب أي قايمة أصناف زي ترتيب أصناف المحل (ترتيب شيت الجرد)
+function byItems(arr,key){const o={};ITEMS().forEach((x,i)=>{if(o[x.n]==null)o[x.n]=i});return arr.map((x,i)=>[x,i]).sort((a,b)=>((o[key(a[0])]??1e9)-(o[key(b[0])]??1e9))||a[1]-b[1]).map(a=>a[0])}
 const allReqs=()=>[...(ST.reqs||[]),...(ST.older||[]),...(ST.sreqs||[])];
 const reqById=id=>allReqs().find(r=>r.id===id);
 const pendingNotes=()=>[...(ST.reqs||[]),...(ST.older||[])].flatMap(r=>r.notes.filter(n=>!n.reply).map(n=>({r,n})));
@@ -255,7 +257,7 @@ function dLoad(){
   <div class="foot"><span id="footcnt">${cnt?fmt(cnt)+' صنف في التحميل':'لسه مفيش أصناف'}</span><button class="btn primary" id="footbtn" data-act="go" data-to="loadreview" ${cnt?'':'disabled'}>مراجعة وإرسال</button></div>`;
 }
 function dLoadReview(){
-  const e=Object.entries(CART);
+  const e=byItems(Object.entries(CART),x=>x[0]);
   if(!e.length)return dLoad();
   return `${bar('مراجعة التحميل','load')}
   <p class="muted" style="margin:0">دوس على أي صنف لو عايز تعدّله</p>
@@ -299,7 +301,7 @@ function dFxOrder(){
   <div class="foot"><span id="footcnt">${cnt?fmt(cnt)+' صنف في الطلب':'لسه مفيش أصناف'}</span><button class="btn primary" id="footbtn" data-act="go" data-to="fxoreview" ${cnt?'':'disabled'}>مراجعة</button></div>`;
 }
 function dFxOReview(){
-  const e=Object.entries(FXC);if(!e.length)return dFxOrder();
+  const e=byItems(Object.entries(FXC),x=>x[0]);if(!e.length)return dFxOrder();
   const bad=e.filter(([n,v])=>Math.round(v.qty)!==v.qty).map(([n])=>n);
   return `${bar('مراجعة طلب المصنع','fxorder')}
   <div class="tblw"><table><thead><tr><th>الصنف</th><th>العدد</th></tr></thead><tbody>${e.map(([n,v])=>`<tr><td>${esc(n)}</td><td class="n"><b>${fmt(v.qty)}</b> ${esc(fxU(n))}${bad.includes(n)?' <span class="pill bad">فيه كسر</span>':''}</td></tr>`).join('')}</tbody></table></div>
@@ -308,7 +310,7 @@ function dFxOReview(){
 }
 function dFxView(){
   const o=fxO();if(!o)return dHome();
-  const L=o.lines||[],al=['بيتوزع','طلب'].indexOf(o.status)<0,ld=o.status==='مستني المصنع';
+  const L=byItems(o.lines||[],l=>l.n),al=['بيتوزع','طلب'].indexOf(o.status)<0,ld=o.status==='مستني المصنع';
   return `${bar('طلب المصنع')}
   <div class="card"><div class="fxh"><b>${fmtD(o.date)} • ${fmtT(o.t)}</b><span class="pill ${FX_CLS[o.status]||'warn'}">${FX_LBL[o.status]||esc(o.status)}</span></div>${o.note&&o.status!=='طلب'?`<div class="warn">ملاحظة المصنع: ${esc(o.note)}</div>`:''}</div>
   <div class="tblw"><table><thead><tr><th>الصنف</th><th>طلبت</th>${al?'<th>نصيبك</th>':''}${ld?'<th>حمّلت</th>':''}</tr></thead><tbody>${L.map(l=>{const a=+l.alloc||0,dd=ld&&(+l.loaded||0)!==a;return `<tr class="${dd?'fxdif':''}"><td>${esc(l.n)}</td><td class="n">${fmt(l.req)}</td>${al?`<td class="n"><b>${fmt(a)}</b></td>`:''}${ld?`<td class="n"><b>${fmt(l.loaded)}</b></td>`:''}</tr>`}).join('')}</tbody></table></div>`;
@@ -329,7 +331,7 @@ function dFxLoad(){
   ${rc?`<div class="warn">المصنع طالب تعيد العد${o.note?`: «${esc(o.note)}»`:''}. عدّ تاني واكتب اللي حمّلته فعلاً</div>`:''}
   <p class="hint" style="margin:0">دوس ✓ لو حمّلت نصيبك بالظبط، ولو حمّلت رقم تاني اكتبه في الخانة</p>
   <button class="btn lime wide" data-act="fx-okall">✓ كله زي النصيب</button>
-  <div id="list" class="ilist">${(o.lines||[]).map(l=>fxLRow(l,rc)).join('')}</div>
+  <div id="list" class="ilist">${byItems(o.lines||[],l=>l.n).map(l=>fxLRow(l,rc)).join('')}</div>
   <div class="foot"><span id="footcnt">${fxLFootTxt()}</span><button class="btn primary" id="footbtn" data-act="fx-confirm" ${k.done===k.all&&k.all?'':'disabled'}>تأكيد التحميل</button></div>`;
 }
 function fxLApply(t){
@@ -677,7 +679,7 @@ const A={
   'fx-cancel':()=>{if(!UI.fxcx){UI.fxcx=true;clearTimeout(UI.fxcxT);UI.fxcxT=setTimeout(()=>{UI.fxcx=false;if(DV.screen==='home')render()},4000);return}
     UI.fxcx=false;act('fxOrderCancel',{},'الطلب اتلغى');return false},
   'fx-send':()=>{
-    const e=Object.entries(FXC);if(!e.length){toast('اكتب كمية لصنف واحد على الأقل');return false}
+    const e=byItems(Object.entries(FXC),x=>x[0]);if(!e.length){toast('اكتب كمية لصنف واحد على الأقل');return false}
     const bad=e.find(([n,v])=>Math.round(v.qty)!==v.qty);if(bad){toast('الكميات بالقطعة - «'+bad[0]+'» فيها كسر');return false}
     const edit=!!fxO();
     act('fxOrderSave',{lines:e.map(([n,v])=>({n,u:fxU(n),req:v.qty}))},edit?'الطلب اتعدّل':'الطلب وصل للمصنع، وتقدر تعدّله لحد ما يبدأ يوزّع').then(ok=>{if(ok){FXC={};DV.search='';saveLocal();DV.screen='home';NAV=[];window.scrollTo(0,0);render()}});return false},
@@ -692,7 +694,7 @@ const A={
       if(dif){DV.screen='home';NAV=[];toast('فيه فرق في '+fmt(dif)+' صنف، واتبعت للمصنع يراجعه')}else{DV.screen='thanks';DV.thanks='load'}
       window.scrollTo(0,0);render()});return false},
   'go-unload':()=>{
-    if(!UW||UW.day!==ST.day.id){const t=loadedTotals();UW={day:ST.day.id,list:Object.keys(t),loaded:t,i:0,ret:{},phase:'walk',extra:{},search:'',warned:{}}}
+    if(!UW||UW.day!==ST.day.id){const t=loadedTotals();UW={day:ST.day.id,list:byItems(Object.keys(t),n=>n),loaded:t,i:0,ret:{},phase:'walk',extra:{},search:'',warned:{}}}
     else{const t=loadedTotals();UW.loaded=t;Object.keys(t).forEach(n=>{if(!UW.list.includes(n))UW.list.push(n)})}
     saveLocal();DV.screen='unload'},
   'go-close':()=>{DV.screen='close';window.scrollTo(0,0)},
@@ -725,7 +727,7 @@ const A={
     if(!q||q<=0){toast(it.w?'ضيف قطعة واحدة على الأقل':'اكتب كمية أكبر من صفر');return false}
     sheetStore(sh.mode)[sh.n]={qty:q,pieces:it.w?sh.pieces:null};DV.sheet=null;drawSheet();saveLocal()},
   sendload:()=>{
-    const lines=Object.entries(CART).map(([n,v])=>({n,u:unit(IT(n)),qty:v.qty,pieces:v.pieces}));
+    const lines=byItems(Object.entries(CART),x=>x[0]).map(([n,v])=>({n,u:unit(IT(n)),qty:v.qty,pieces:v.pieces}));
     act('sendLoad',{lines}).then(ok=>{if(ok){CART={};DV.search='';saveLocal();DV.screen='thanks';DV.thanks='load';window.scrollTo(0,0);render()}});return false},
   uq:b=>{const n=UW.list[UW.i];$('#uret').value=b.dataset.v==='all'?UW.loaded[n]:0;return A.unext()},
   unext:()=>{

@@ -198,6 +198,8 @@ async function call(action,data,okMsg){
 const FX=()=>ST&&ST.fx||{orders:[],items:[],avail:{}};
 const ords=()=>FX().orders||[];
 const byS=(...s)=>ords().filter(o=>s.includes(o.status));
+// ترتيب الأصناف زي ترتيب أصناف المحل (ترتيب شيت الجرد)
+function srt(L){const o={};(FX().items||[]).forEach((x,i)=>{if(o[x.n]==null)o[x.n]=i});return (L||[]).map((x,i)=>[x,i]).sort((a,b)=>((o[a[0].n]??1e9)-(o[b[0].n]??1e9))||a[1]-b[1]).map(a=>a[0])}
 const lineOf=(o,n)=>(o.lines||[]).find(l=>l.n===n);
 function setState(s){
   const prevWait=ST?byS('مستني المصنع').length:null;
@@ -272,7 +274,7 @@ function loginView(){
 function waitView(W){
   return `<section id="wait"><h2>🔔 محتاج ردك <span class="cnt">${fmt(W.length)}</span></h2><p class="sub">المندوب حمّل كمية غير اللي جهّزتها. وافق لو الكلام مظبوط، أو اطلب منه يعدّ تاني، ولو الخلاف فضل بعد إعادة العد ابعته للدعم</p>
   <div class="wgrid">${W.map(o=>{
-    const L=(o.lines||[]).filter(l=>+l.alloc>0||+l.loaded>0),dl=L.filter(l=>(+l.loaded||0)!==(+l.alloc||0));
+    const L=srt(o.lines).filter(l=>+l.alloc>0||+l.loaded>0),dl=L.filter(l=>(+l.loaded||0)!==(+l.alloc||0));
     return `<div class="wcard"><h3>${esc(o.driver)} <span class="muted" style="font-size:.85rem">${esc(o.truck)}</span><span class="pill warn">أكّد ${fmtT(o.confT)}</span>${o.round?`<span class="pill bad">بعد إعادة العد${o.round>1?' ('+fmt(o.round)+')':''}</span>`:''}</h3>
     <div class="tw" style="max-height:none"><table><thead><tr><th class="nm">الصنف</th><th>المجهّز</th><th>حمّل</th><th>الفرق</th></tr></thead><tbody>${dl.map(l=>{const d=(+l.loaded||0)-(+l.alloc||0);return `<tr><td class="nm">${esc(l.n)}</td><td>${fmt(l.alloc)}</td><td><b>${fmt(l.loaded)}</b></td><td class="dif">${d<0?'ناقص '+fmt(-d):'زيادة '+fmt(d)}</td></tr>`}).join('')}</tbody></table></div>
     <p class="muted" style="margin:0;font-size:.85rem">${fmt(L.length-dl.length)} صنف تاني مظبوط زي المجهّز</p>
@@ -286,7 +288,7 @@ function openView(O){
   const ord=(FX().items||[]).map(x=>x.n),names=Object.keys(tot).sort((a,b)=>{const i=ord.indexOf(a),j=ord.indexOf(b);return (i<0?1e9:i)-(j<0?1e9:j)});
   return `<section id="open"><h2>📥 الطلبات اللي وصلت <span class="cnt">${fmt(O.length)}</span></h2>
   <p class="sub">دي طلبات المناديب زي ما بعتوها. المندوب لسه يقدر يعدّل طلبه لحد ما تدوس «ابدأ التوزيع» تحت</p>
-  <div class="ogrid">${O.map(o=>{const L=o.lines||[];return `<div class="ocard"><div class="oh"><b>${esc(o.driver)}</b><span class="muted">${esc(o.truck||'')}</span><span class="sp"></span><span class="pill warn">بعت ${fmtD(o.date)} ${fmtT(o.t)}</span></div>
+  <div class="ogrid">${O.map(o=>{const L=srt(o.lines);return `<div class="ocard"><div class="oh"><b>${esc(o.driver)}</b><span class="muted">${esc(o.truck||'')}</span><span class="sp"></span><span class="pill warn">بعت ${fmtD(o.date)} ${fmtT(o.t)}</span></div>
     <div class="tw" style="max-height:340px"><table><thead><tr><th class="nm">الصنف</th><th>العدد</th></tr></thead><tbody>${L.map(l=>`<tr><td class="nm">${esc(l.n)}</td><td><b>${fmt(l.req)}</b> <small class="muted">${esc(l.u||'قطعة')}</small></td></tr>`).join('')}</tbody>
     <tfoot><tr><td class="nm">${fmt(L.length)} صنف</td><td>${fmt(L.reduce((a,l)=>a+(+l.req||0),0))}</td></tr></tfoot></table></div>
     <button class="btn sm" data-act="print1" data-id="${esc(o.id)}">🖨️ اطبع الطلب</button></div>`}).join('')}</div>
@@ -327,7 +329,7 @@ function sentView(S){
 
 /* ===== ورقة التجهيز ===== */
 function sheetHTML(o){
-  const dist=o.status==='بيتوزع',L=(o.lines||[]).map(l=>({n:l.n,u:l.u||'قطعة',req:+l.req||0,a:dist?intOf(val(o.id,l.n)):(l.alloc===''||l.alloc==null?null:+l.alloc)}));
+  const dist=o.status==='بيتوزع',L=srt(o.lines).map(l=>({n:l.n,u:l.u||'قطعة',req:+l.req||0,a:dist?intOf(val(o.id,l.n)):(l.alloc===''||l.alloc==null?null:+l.alloc)}));
   const ta=L.reduce((s,l)=>s+(l.a>0?l.a:0),0),tr=L.reduce((s,l)=>s+l.req,0);
   const now=new Date();
   return `<div class="ps"><div class="ph"><h2>إذن تجهيز تحميل</h2><img src="${LOGO}" alt="مدقق"></div>
