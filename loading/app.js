@@ -83,11 +83,21 @@ async function post(action,data){
   return j;
 }
 async function call(action,data){const r=await post(action,data);if(r.state){ST=r.state;if(Array.isArray(ST.items)){const seen=new Set();ST.items=ST.items.filter(x=>x&&!seen.has(x.n)&&seen.add(x.n))}}return r}
+/* ===== شاشة الانتظار: العربية ماشية على الطريق لحد ما السيرفر يرد ===== */
+const BK_SVG=(()=>{try{const sv=document.querySelector('#intro .in-truck svg');return sv?sv.outerHTML.replace(/id="in(\w+)"/g,'id="bk$1"').replace(/url\(#in(\w+)\)/g,'url(#bk$1)'):''}catch(e){return ''}})();
+const BK_MSG={login:'بيدخّلك',state:'بيحدّث',startDay:'بيبدأ اليوم',sendLoad:'بيبعت التحميل للدعم',sendUnload:'بيبعت التفريغ للدعم',fxOrderSave:'بيبعت الطلب للمصنع',fxOrderCancel:'بيلغي الطلب',fxLoadConfirm:'بيأكّد التحميل',moneyAdd:'بيسجّل العملية',moneyDel:'بيمسح العملية',closeShift:'بيبعت التسليم للمحاسب',photo:'بيرفع الصورة',reply:'بيبعت الرد',setPin:'بيغيّر الرقم السري',shopItemsSet:'بيحفظ الأصناف',shopItems:'بيجيب الأصناف'};
+let BKDOTS=null;
+function busyOn(action){
+  const b=$('#busy');if(!b)return;
+  b.innerHTML=`<div class="bkcard"><div class="bkscene"><div class="bkroad"></div>${BK_SVG?`<div class="bktruck">${BK_SVG}</div>`:''}</div><p class="bkmsg">${esc(BK_MSG[action]||'لحظة واحدة')}<i></i></p><p class="bksub">ثواني ويخلص، متقفلش التطبيق</p></div>`;
+  b.hidden=false;let n=0;clearInterval(BKDOTS);BKDOTS=setInterval(()=>{const i=b.querySelector('.bkmsg i');if(i)i.textContent='.'.repeat(n=(n+1)%4)},350);
+}
+function busyOff(){const b=$('#busy');if(!b)return;b.hidden=true;b.innerHTML='';clearInterval(BKDOTS)}
 async function act(action,data,okMsg){
-  if(BUSY)return false;BUSY=true;$('#busy').hidden=false;
+  if(BUSY)return false;BUSY=true;busyOn(action);
   try{await call(action,data);if(okMsg)toast(okMsg);return true}
   catch(e){toast(e.message);return false}
-  finally{BUSY=false;$('#busy').hidden=true;render()}
+  finally{BUSY=false;busyOff();render()}
 }
 function loadImg(id){
   if(!id||IMG[id])return;IMG[id]='…';
@@ -707,8 +717,8 @@ const A={
   'hist-req':b=>{DV.hreq=b.dataset.id;DV.screen='hreq';window.scrollTo(0,0)},
   'hist-retry':()=>{histLoad(true)},
   'si-open':()=>{const pw=enDigits(($('#sipw')||{}).value||'').trim();if(!pw){toast('اكتب باسورد الأصناف');return false}
-    if(BUSY)return false;BUSY=true;$('#busy').hidden=false;
-    post('shopItems',{pw}).then(r=>{DV.si={pw,list:r.list,q:'',f:'all',dirty:false};render()}).catch(e=>toast(e.message)).finally(()=>{BUSY=false;$('#busy').hidden=true});return false},
+    if(BUSY)return false;BUSY=true;busyOn('shopItems');
+    post('shopItems',{pw}).then(r=>{DV.si={pw,list:r.list,q:'',f:'all',dirty:false};render()}).catch(e=>toast(e.message)).finally(()=>{BUSY=false;busyOff()});return false},
   'si-f':b=>{DV.si.f=b.dataset.v},
   'si-all':b=>{const on=b.dataset.v==='1';siFiltered().forEach(x=>{DV.si.list[x.i].show=on});DV.si.dirty=true},
   'si-save':()=>{const hidden=DV.si.list.filter(x=>!x.show).map(x=>x.n);act('shopItemsSet',{pw:DV.si.pw,hidden},'اتحفظت أصناف المحل').then(ok=>{if(ok){DV.si=null;DV.screen='home';render()}});return false},

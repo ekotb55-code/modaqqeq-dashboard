@@ -126,8 +126,25 @@ td.na{color:#C3CAD8}
 
 .empty{padding:20px;text-align:center;color:var(--muted)}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 20px;border-radius:999px;font-weight:700;z-index:50;box-shadow:var(--shadow)}
-#busy{position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--lime));z-index:60;animation:bz 1s linear infinite}
-@keyframes bz{0%{opacity:.4}50%{opacity:1}100%{opacity:.4}}
+/* شاشة الانتظار: العربية ماشية على الطريق لحد ما السيرفر يرد */
+#busy{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:rgba(16,26,51,.35);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:bkin .15s ease-out}
+@keyframes bkin{from{opacity:0}}
+.bkcard{width:min(88vw,380px);background:#fff;border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:22px 18px 18px;text-align:center}
+.bkscene{position:relative;height:104px;border-radius:18px;overflow:hidden;background:linear-gradient(#FFF3C9,#FFE08A 58%,#F3C24F 58%)}
+.bkroad{position:absolute;left:0;right:0;bottom:0;height:36px;background:#3B4556;overflow:hidden}
+.bkroad:after{content:"";position:absolute;top:15px;left:-64px;right:-64px;height:5px;background:repeating-linear-gradient(90deg,#fff 0 24px,transparent 24px 44px);animation:bklane .45s linear infinite}
+@keyframes bklane{to{transform:translateX(44px)}}
+.bktruck{position:absolute;bottom:15px;right:0;width:126px;animation:bkdrive 2.4s linear infinite}
+.bktruck svg{display:block;width:100%;height:auto;overflow:visible}
+.bktruck .tk-wheel{animation:bkspin .35s linear infinite}
+.bktruck .tk-body{transform-origin:250px 230px;animation:bkbump .3s ease-in-out infinite alternate}
+@keyframes bkspin{to{transform:rotate(-360deg)}}
+@keyframes bkdrive{from{transform:translateX(140px)}to{transform:translateX(calc(-1 * min(88vw,380px)))}}
+@keyframes bkbump{to{transform:translateY(-3px)}}
+.bkmsg{margin:14px 0 2px;font-weight:800;font-size:1.15rem}
+.bkmsg i{display:inline-block;width:1.2em;text-align:start;font-style:normal}
+.bksub{margin:0;color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){.bktruck{animation-duration:5s}.bkroad:after,.bktruck .tk-body{animation:none}}
 [hidden]{display:none!important}
 
 /* الطباعة */
@@ -160,7 +177,7 @@ td.na{color:#C3CAD8}
 <div class="wrap" id="app"></div>
 <div id="print"></div>
 <div id="toast" hidden></div>
-<div id="busy" hidden></div>
+<div id="busy" hidden role="status" aria-live="polite"></div>
 <script>
 'use strict';
 const API='https://script.google.com/macros/s/AKfycbzAiM8070GNCmLGOMYDeCHdf-cCMMFFJ3GIjpzznb5znOyWwAHlYZF1eRpqpju9-RoY/exec';
@@ -187,11 +204,20 @@ async function post(action,data){
   if(!j||!j.ok)throw new Error(j&&j.err||'حصلت مشكلة، جرّب تاني');
   return j;
 }
+const BK_SVG='<svg viewBox="-4 55 512 250"> <defs> <linearGradient id="bkcabG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3D8EF2"/><stop offset=".5" stop-color="#1F6FE0"/><stop offset="1" stop-color="#1352B5"/></linearGradient> <linearGradient id="bkboxG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F2F5F9"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E9EEF5"/></linearGradient> <linearGradient id="bkglassG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E3F1FF"/><stop offset="1" stop-color="#7EAEDD"/></linearGradient> <radialGradient id="bkrimG" cx=".45" cy=".4" r=".6"><stop offset="0" stop-color="#F4F6F9"/><stop offset="1" stop-color="#A3AEBC"/></radialGradient> </defs> <g class="tk-body"> <rect x="262" y="62" width="238" height="158" rx="3" fill="url(#bkboxG)" stroke="#97A3B3" stroke-width="2.5"/> <rect x="262" y="62" width="238" height="7" fill="#D5DCE5"/> <rect x="262" y="212" width="238" height="8" fill="#C9D1DB"/> <path d="M266 66 V216 M496 66 V216" stroke="#C3CCD7" stroke-width="3"/> <rect x="438" y="196" width="7" height="12" rx="2" fill="#7D8899"/> <image style="mix-blend-mode:multiply" href="../../icon-192.png" x="330" y="84" width="102" height="84" preserveAspectRatio="xMidYMid meet"/> <text x="381" y="192" text-anchor="middle" font-family="Lalezar, \'IBM Plex Sans Arabic\', Tahoma, sans-serif" font-size="21" fill="#1766E3">مدقق • التحميل والتفريغ</text> <path d="M262 76 H236 Q218 76 216 94 L214 118 Q213 132 228 132 H262 Z" fill="#F4F6F9" stroke="#97A3B3" stroke-width="2.5"/> <path d="M226 88 H258 M224 98 H258 M223 108 H258 M222 118 H258" stroke="#C3CCD7" stroke-width="3" stroke-linecap="round"/> <path d="M240 132 L246 139 M254 132 L254 139" stroke="#7D8899" stroke-width="3"/> <path d="M256 220 H500 V246 H419 A40 22 0 0 0 337 246 H256 Z" fill="url(#bkcabG)" stroke="#0E3A80" stroke-width="2"/> <rect x="494" y="222" width="7" height="16" rx="2" fill="#E53935"/> <path d="M262 246 H335 M419 246 H470" stroke="#1D2330" stroke-width="10"/> <rect x="468" y="248" width="30" height="14" rx="3" fill="#4A5566"/> <path d="M6 262 L2 238 Q1 222 4 206 Q6 196 12 192 L32 186 L120 174 L160 147 Q165 142 172 141 L244 138 Q254 138 255 146 L258 264 Q258 268 252 268 H110 A44 44 0 0 0 22 262 Z" fill="url(#bkcabG)" stroke="#0E3A80" stroke-width="2.5" stroke-linejoin="round"/> <path d="M24 262 A44 44 0 0 1 108 264" fill="none" stroke="#0E3A80" stroke-width="5"/> <path d="M130 188 L166 152 Q170 148 176 148 L236 146 Q241 146 241 151 V188 Z" fill="url(#bkglassG)" stroke="#0E3A80" stroke-width="2"/> <path d="M162 158 L142 180" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round" opacity=".55"/> <path d="M196 148 V188" stroke="#0E3A80" stroke-width="2"/> <path d="M122 186 V262 M246 146 V262" stroke="#0E3A80" stroke-width="1.6" opacity=".55"/> <rect x="214" y="200" width="18" height="5" rx="2.5" fill="#0E3A80"/> <path d="M128 172 h-10 a4 4 0 0 0 -4 4 v8 a4 4 0 0 0 4 4 h12z" fill="#1557BD" stroke="#0E3A80" stroke-width="2"/> <path d="M64 200 Q150 196 236 214" fill="none" stroke="#FFFFFF" stroke-width="4" opacity=".8"/> <path d="M70 207 Q150 203 226 219" fill="none" stroke="#FFC531" stroke-width="3"/> <path class="tk-lamp" d="M5 204 Q8 194 18 192 L34 189 Q36 197 30 202 Z" fill="#FFF1B3" stroke="#0E3A80" stroke-width="2"/> <path d="M0 232 H24 Q28 232 28 236 V256 Q28 262 22 262 H6 Q2 262 1 256 Z" fill="#C9D1DC" stroke="#6B7686" stroke-width="2"/> </g> <g class="tk-wheel" style="transform-origin:65px 268px"><circle cx="65" cy="268" r="33" fill="#22272F"/><circle cx="65" cy="268" r="19" fill="url(#bkrimG)" stroke="#6B7686" stroke-width="2"/><g fill="#6B7686"><circle cx="65" cy="257" r="3.2"/><circle cx="76" cy="268" r="3.2"/><circle cx="65" cy="279" r="3.2"/><circle cx="54" cy="268" r="3.2"/></g><circle cx="65" cy="268" r="5" fill="#4A5566"/></g> <g class="tk-wheel" style="transform-origin:377px 268px"><circle cx="377" cy="268" r="34" fill="#22272F"/><circle cx="377" cy="268" r="19" fill="url(#bkrimG)" stroke="#6B7686" stroke-width="2"/><g fill="#6B7686"><circle cx="377" cy="257" r="3.2"/><circle cx="388" cy="268" r="3.2"/><circle cx="377" cy="279" r="3.2"/><circle cx="366" cy="268" r="3.2"/></g><circle cx="377" cy="268" r="5" fill="#4A5566"/></g> </svg>';
+const BK_MSG={login:'بيدخّلك',state:'بيحدّث',fxStart:'بيقفل الطلبات',fxSave:'بيحفظ التوزيع',fxAgree:'بيبعت التحميل للدعم',fxRecount:'بيبعت للمندوب يعدّ تاني',fxDispute:'بيبعت الخلاف للدعم'};
+let BKDOTS=null;
+function busyOn(action,data){
+  const b=$('#busy');const m=action==='fxSave'&&data&&data.publish?'بيبعت النصيب للمناديب':(BK_MSG[action]||'لحظة واحدة');
+  b.innerHTML=`<div class="bkcard"><div class="bkscene"><div class="bkroad"></div><div class="bktruck">${BK_SVG}</div></div><p class="bkmsg">${esc(m)}<i></i></p><p class="bksub">ثواني ويخلص، متقفلش الصفحة</p></div>`;
+  b.hidden=false;let n=0;clearInterval(BKDOTS);BKDOTS=setInterval(()=>{const i=b.querySelector('.bkmsg i');if(i)i.textContent='.'.repeat(n=(n+1)%4)},350);
+}
+function busyOff(){const b=$('#busy');b.hidden=true;b.innerHTML='';clearInterval(BKDOTS)}
 async function call(action,data,okMsg){
-  if(BUSY)return false;BUSY=true;$('#busy').hidden=false;
+  if(BUSY)return false;BUSY=true;busyOn(action,data);
   try{const r=await post(action,data);if(r.state)setState(r.state);if(okMsg)toast(okMsg);return true}
   catch(e){toast(e.message);return false}
-  finally{BUSY=false;$('#busy').hidden=true;render()}
+  finally{BUSY=false;busyOff();render()}
 }
 
 /* ===== البيانات ===== */

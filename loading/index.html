@@ -416,8 +416,24 @@ details ul{margin:6px 0 0;padding-inline-start:18px;font-size:.88rem}
 @media (max-width:420px){.tab{padding:7px 10px}.who{grid-template-columns:1fr}.exadd{grid-template-columns:1fr}.pop b{font-size:1.7rem}.hstats b{font-size:1.4rem}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
-.busy{position:fixed;top:0;left:0;right:0;height:4px;z-index:60;background:linear-gradient(90deg,var(--lime),var(--blue),var(--orange),var(--lime));background-size:300% 100%;animation:busy 1.2s linear infinite}
-@keyframes busy{to{background-position:300% 0}}
+/* شاشة الانتظار: طريق والعربية ماشية عليه لحد ما العملية تخلص */
+.busy{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:rgba(16,26,51,.38);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:bkin .15s ease-out}
+@keyframes bkin{from{opacity:0}}
+.bkcard{width:min(88vw,340px);background:var(--surface);border-radius:26px;box-shadow:0 20px 50px rgba(0,0,0,.3);padding:22px 18px 18px;text-align:center;color:var(--ink)}
+.bkscene{position:relative;height:96px;border-radius:18px;overflow:hidden;background:linear-gradient(#FFF3C9,#FFE08A 58%,#F3C24F 58%)}
+.bkroad{position:absolute;left:0;right:0;bottom:0;height:34px;background:#3B4556;overflow:hidden}
+.bkroad:after{content:"";position:absolute;top:14px;left:-64px;right:-64px;height:5px;background:repeating-linear-gradient(90deg,#fff 0 24px,transparent 24px 44px);animation:bklane .45s linear infinite}
+@keyframes bklane{to{transform:translateX(44px)}}
+.bktruck{position:absolute;bottom:14px;right:0;width:118px;animation:bkdrive 2.4s linear infinite}
+.bktruck svg{display:block;width:100%;height:auto;overflow:visible}
+.bktruck .tk-wheel{animation:inspin .35s linear infinite}
+.bktruck .tk-body{transform-origin:250px 230px;animation:bkbump .3s ease-in-out infinite alternate}
+@keyframes bkdrive{from{transform:translateX(130px)}to{transform:translateX(calc(-1 * min(88vw,340px)))}}
+@keyframes bkbump{to{transform:translateY(-3px)}}
+.bkmsg{margin:14px 0 2px;font-weight:800;font-size:1.1rem}
+.bkmsg i{display:inline-block;width:1.2em;text-align:start;font-style:normal}
+.bksub{margin:0;color:var(--muted);font-size:.85rem}
+@media (prefers-reduced-motion:reduce){.bktruck{animation-duration:5s}.bkroad:after,.bktruck .tk-body{animation:none}}
 span.tab{cursor:default}
 .filters button[data-act="refresh"]{margin-inline-start:auto;color:var(--blue)}
 img{max-width:100%}
@@ -611,7 +627,7 @@ body.nohead header.top{display:none}
       <button class="skinbtn" data-act="settings" aria-label="الإعدادات" title="الإعدادات"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></button>
     </div>
   </header>
-  <div id="busy" class="busy" hidden></div>
+  <div id="busy" class="busy" hidden role="status" aria-live="polite"></div>
   <main id="view"></main>
 </div>
 <div id="sheet" dir="rtl" hidden></div>
@@ -621,7 +637,7 @@ body.nohead header.top{display:none}
 <div id="toast" dir="rtl" role="status" hidden></div>
 <input type="file" id="scanfile" accept="image/*" capture="environment" hidden>
 <script src="qrcode.js?v=1"></script>
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body>
 </html>
