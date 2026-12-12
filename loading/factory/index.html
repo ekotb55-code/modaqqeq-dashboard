@@ -98,6 +98,12 @@ tbody tr:hover td.nm{background:#F7F9FD}
 .rest.pos{color:var(--green)}
 .rest.short{color:var(--orange)}
 td.na{color:#C3CAD8}
+.ogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.ocard{border:2px solid #CFE0FB;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px;min-width:0;background:#FAFCFF}
+.ocard .oh{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ocard .oh b{font-size:1.1rem}
+.ocard .sp{flex:1}
+.ocard .btn{align-self:flex-start}
 .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .acts .sp{flex:1}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:.82rem;color:var(--muted);margin-bottom:10px}
@@ -242,6 +248,7 @@ function render(){
   ${kpisView(W,O,D,S)}
   ${FX().mode!=='factory'?`<div class="warnbox">المحل «${esc(FX().shop)}» لسه مش متحوّل لطريقة «بطلب من المصنع» في شيت «المحلات» — المناديب مش هيشوفوا طلب المصنع لحد ما يتحوّل</div>`:''}
   ${W.length?waitView(W):''}
+  ${openView(O)}
   ${boardView(O,D)}
   ${sentView(S)}`;
   if(keep){const el=document.querySelector(`[data-k="${CSS.escape(keep)}"]`);if(el){el.focus();try{el.select()}catch(e){}}}
@@ -250,7 +257,7 @@ function kpisView(W,O,D,S){
   const nS=S.filter(o=>o.status!=='اتحمل').length,nL=S.length-nS;
   return `<div class="kpis">
   <a class="kpi wait ${W.length?'hot':'calm'}" href="${W.length?'#wait':'#board'}"><span class="ki">🔔</span><span class="kt"><span>محتاج ردك</span><small>${W.length?'مندوب حمّل غير المجهّز ومستنيك':'مفيش حاجة مستنياك'}</small></span><b>${fmt(W.length)}</b></a>
-  <a class="kpi open" href="#board"><span class="ki">📝</span><span class="kt"><span>طلبات مفتوحة</span><small>${fmt(O.length)} لسه بيتعدّل • ${fmt(D.length)} بيتوزع</small></span><b>${fmt(O.length+D.length)}</b></a>
+  <a class="kpi open" href="${O.length?'#open':'#board'}"><span class="ki">📝</span><span class="kt"><span>طلبات مفتوحة</span><small>${fmt(O.length)} لسه بيتعدّل • ${fmt(D.length)} بيتوزع</small></span><b>${fmt(O.length+D.length)}</b></a>
   <a class="kpi sent" href="#sent"><span class="ki">🚚</span><span class="kt"><span>اتبعت للمناديب</span><small>${fmt(nS)} مستني التحميل • ${fmt(nL)} اتحمل</small></span><b>${fmt(S.length)}</b></a></div>`;
 }
 function loginView(){
@@ -269,10 +276,23 @@ function waitView(W){
     <input type="text" data-k="note-${esc(o.id)}" data-note="${esc(o.id)}" placeholder="ملاحظة للمندوب (اختياري) — مثلاً: الكرتونة فيها ٢٤ مش ٢٠" value="${esc(NOTE[o.id]||'')}">
     <div class="acts" style="margin:0"><button class="btn lime" data-act="agree" data-id="${esc(o.id)}">${ARM==='agree:'+o.id?'متأكد؟ دوس تاني':'✓ موافق - ابعته للدعم'}</button><button class="btn" data-act="recount" data-id="${esc(o.id)}">↻ اطلب إعادة عدّ</button>${o.round?`<button class="btn danger" data-act="dispute" data-id="${esc(o.id)}">${ARM==='dispute:'+o.id?'متأكد؟ دوس تاني':'⚠️ خلاف - ابعت للدعم'}</button>`:''}</div></div>`}).join('')}</div></section>`;
 }
+function openView(O){
+  if(!O.length)return '';
+  const tot={};O.forEach(o=>(o.lines||[]).forEach(l=>{tot[l.n]=(tot[l.n]||0)+(+l.req||0)}));
+  const ord=(FX().items||[]).map(x=>x.n),names=Object.keys(tot).sort((a,b)=>{const i=ord.indexOf(a),j=ord.indexOf(b);return (i<0?1e9:i)-(j<0?1e9:j)});
+  return `<section id="open"><h2>📥 الطلبات اللي وصلت <span class="cnt">${fmt(O.length)}</span></h2>
+  <p class="sub">دي طلبات المناديب زي ما بعتوها. المندوب لسه يقدر يعدّل طلبه لحد ما تدوس «ابدأ التوزيع» تحت</p>
+  <div class="ogrid">${O.map(o=>{const L=o.lines||[];return `<div class="ocard"><div class="oh"><b>${esc(o.driver)}</b><span class="muted">${esc(o.truck||'')}</span><span class="sp"></span><span class="pill warn">بعت ${fmtD(o.date)} ${fmtT(o.t)}</span></div>
+    <div class="tw" style="max-height:340px"><table><thead><tr><th class="nm">الصنف</th><th>العدد</th></tr></thead><tbody>${L.map(l=>`<tr><td class="nm">${esc(l.n)}</td><td><b>${fmt(l.req)}</b> <small class="muted">${esc(l.u||'قطعة')}</small></td></tr>`).join('')}</tbody>
+    <tfoot><tr><td class="nm">${fmt(L.length)} صنف</td><td>${fmt(L.reduce((a,l)=>a+(+l.req||0),0))}</td></tr></tfoot></table></div>
+    <button class="btn sm" data-act="print1" data-id="${esc(o.id)}">🖨️ اطبع الطلب</button></div>`}).join('')}</div>
+  ${O.length>1?`<h3 style="margin:16px 0 8px">إجمالي كل الطلبات</h3><div class="tw" style="max-height:340px"><table><thead><tr><th class="nm">الصنف</th>${O.map(o=>`<th>${esc(o.driver)}</th>`).join('')}<th>الإجمالي</th></tr></thead><tbody>${names.map(n=>`<tr><td class="nm">${esc(n)}</td>${O.map(o=>{const l=(o.lines||[]).find(x=>x.n===n);return l?`<td>${fmt(l.req)}</td>`:'<td class="na">—</td>'}).join('')}<td><b>${fmt(tot[n])}</b></td></tr>`).join('')}</tbody></table></div>`:''}
+  <div class="acts"><span class="sp"></span><button class="btn dark big" data-act="start">${ARM==='start'?'متأكد؟ الطلبات هتتقفل':'🔒 ابدأ التوزيع (اقفل الطلبات)'}</button></div></section>`;
+}
 function boardView(O,D){
   let h=`<section id="board"><h2>📦 التوزيع <span class="cnt">${fmt(D.length)} مندوب</span>${DIRTY?'<span class="dirty" style="font:700 .9rem var(--f-body)">• فيه تعديلات مش محفوظة</span>':''}</h2>`;
-  if(O.length)h+=`<div class="banner"><span>📝 ${fmt(O.length)} طلب لسه مفتوح والمندوب يقدر يعدّله: ${O.map(o=>`<b>${esc(o.driver)}</b> <span class="muted">(${fmt((o.lines||[]).length)} صنف • ${fmtT(o.t)})</span>`).join('، ')}</span><span class="sp"></span><button class="btn dark" data-act="start">${ARM==='start'?'متأكد؟ الطلبات هتتقفل':'🔒 ابدأ التوزيع (اقفل الطلبات)'}</button></div>`;
-  if(!D.length){h+=`<div class="empty">${O.length?'دوس «ابدأ التوزيع» علشان الطلبات تتقفل وتظهر هنا للتوزيع':'مفيش طلبات بتتوزع دلوقتي'}</div></section>`;return h}
+  if(O.length&&D.length)h+=`<div class="banner"><span>📝 فيه ${fmt(O.length)} طلب جديد وصل (فوق) — دوس «ابدأ التوزيع» علشان يدخل اللوحة</span></div>`;
+  if(!D.length){h+=`<div class="empty">${O.length?'الطلبات اللي وصلت فوق — دوس «ابدأ التوزيع» علشان تتقفل وتظهر هنا للتوزيع':'مفيش طلبات بتتوزع دلوقتي'}</div></section>`;return h}
   const its=boardItems();
   h+=`<p class="sub">اكتب المتاح عندك من كل صنف ودوس «وزّع» — لو المتاح أقل من الطلب بيتقسم على قد طلب كل مندوب. تقدر تعدّل أي خانة بإيدك (Enter ينزل للصنف اللي بعده)</p>
   <div class="legend"><span><i style="background:var(--ok-soft);border-color:#9AD66B"></i>زي الطلب</span><span><i style="background:var(--short-soft);border-color:#FFB27A"></i>أقل من الطلب</span><span><i style="background:var(--over-soft);border-color:var(--red)"></i>أكتر من الطلب</span><span><i style="background:#fff;border-color:var(--red);border-style:dashed"></i>لسه ما اتوزعش</span></div>
