@@ -1391,6 +1391,7 @@ function t0(v) {
   return p && v.createdAt ? new Date(new Date(v.createdAt).getTime() + p).toISOString() : v.createdAt;
 }
 const SR_PCT = 25; // سعر الشراء زاد 25% أو أكتر عن آخر مرة = تنبيه
+const SR_EGP = 7; // ... أو زاد 7 جنيه أو أكتر في القطعة (نفس التنبيه اللي في التطبيق)
 function srOpen(v) { return !!(v && v.status === ST_REJ && v.shopRev && v.shopRev.open); }
 // الفرع رد (عدّلها وبعتها تاني، أو قال دخّلها زي ما هي): يبقى مسموح تدخّلها
 function srAnswered(v) { return !!(v && v.shopRev && !v.shopRev.open && v.shopRev.reply); }
@@ -1444,9 +1445,9 @@ function srFlags(L) {
     const ok = lskOf(l);
     if (ok && Math.abs((Number(l.piecePrice) || 0) - (Number(ok.buy) || 0)) < 0.01) return;
     const why = [], buy0 = Number(l.piecePrice) || 0, buy = netBuy(buy0), dTxt = buy !== buy0 ? ' بعد خصم ' + discOf(cur.invoice) + '%' : '';
-    if (l.oldPrice > 0 && buy0 >= l.oldPrice * (1 + SR_PCT / 100)) {
-      const pc = Math.round((buy0 / l.oldPrice - 1) * 100);
-      why.push({ s: 'الشراء زاد ' + pc + '%', l: 'سعر الشراء زاد ' + pc + '% عن آخر مرة (كان ' + money(l.oldPrice) + ' وبقى ' + money(buy0) + ')' });
+    if (l.oldPrice > 0 && (buy0 >= l.oldPrice * (1 + SR_PCT / 100) - 0.001 || buy0 - l.oldPrice >= SR_EGP - 0.001)) {
+      const pc = Math.round((buy0 / l.oldPrice - 1) * 100), up = money(buy0 - l.oldPrice);
+      why.push({ s: 'الشراء زاد ' + up + ' ج (' + pc + '%)', l: 'سعر الشراء زاد ' + up + ' جنيه (' + pc + '%) عن آخر مرة (كان ' + money(l.oldPrice) + ' وبقى ' + money(buy0) + ')' });
     }
     const p = pl[l.n] || {};
     // بنقارن بالسعر الجديد لو الفرع غيّره، وإلا بسعر الصنف في البرنامج نفسه، وإلا باللي الفرع بعته
@@ -2630,7 +2631,12 @@ function lskOf(l) {
 function lskLineHtml(l) {
   const x = lskOf(l);
   if (!x) return '';
-  return '<div class="lskok" title="الموظف داس «نعم» في التطبيق بعد تنبيه إن سعر الشراء أغلى من البيع">🤝 الفرع عارف إن الشراء (' + money(x.buy) + ') أغلى من البيع (' + money(x.sale) + ') ووافق' +
+  const p = [];
+  if (Number(x.old) > 0 && Number(x.buy) > Number(x.old)) p.push('الشراء زاد من ' + money(x.old) + ' لـ ' + money(x.buy));
+  if (Number(x.sale) > 0 && Number(x.buy) > Number(x.sale)) p.push('الشراء (' + money(x.buy) + ') أغلى من البيع (' + money(x.sale) + ')');
+  const what = p.join(' و') || 'السعر';
+  if (x.sup) return '<div class="lskok" title="الدعم داس «عدّيها من غير الفرع»">✅ عدّاها الدعم من غير الفرع: ' + what + ' - ' + esc(x.sup) + '</div>';
+  return '<div class="lskok" title="الموظف داس «نعم» في التطبيق بعد التنبيه">🤝 الفرع عارف إن ' + what + ' ووافق' +
     (x.by ? ' - ' + esc(x.by) : '') + '</div>';
 }
 // تحت سعر البيع: سعر البرنامج لو مختلف، ولو الصنف اتلقى بالاسم (ممكن يكون صنف تاني)
@@ -2664,8 +2670,9 @@ function srRender(fl, canWork) {
     h = '<div class="srbox"><b>⚠️ فيه ' + n + ' صنف أسعارهم مش منطقية - لازم الفرع يراجعهم قبل ما تدخّل الفاتورة</b>' +
       li(cur.lines.filter(l => fl[l.n]).map(l => l.name + ': ' + fl[l.n].map(w => w.l).join(' • '))) +
       '<textarea id="srNote" placeholder="ملاحظة للفرع (اختياري)"></textarea><div class="err" id="srErr"></div>' +
-      '<button class="btn" id="srBtn" style="background:linear-gradient(135deg,#E0A100,#B86E00)" onclick="srSend()">↩️ رجّعها للفرع يراجع الأسعار</button>' +
-      '<br><small>التايمر هيقف لحد ما الفرع يرد، والفرع هيوصله إشعار كل 10 دقايق.</small></div>';
+      '<button class="btn" id="srBtn" style="background:linear-gradient(135deg,#E0A100,#B86E00)" onclick="srSend()">↩️ رجّعها للفرع يراجع الأسعار</button> ' +
+      '<button class="btn ghost" id="lskBtn" onclick="lskPass()" title="الأصناف دي تتعلّم إن الدعم عدّاها، والفاتورة تدخل عادي من غير ما ترجع للفرع">✅ عدّيها من غير الفرع</button>' +
+      '<br><small>التايمر هيقف لحد ما الفرع يرد، والفرع هيوصله إشعار كل 10 دقايق. أو «عدّيها من غير الفرع» لو إنت متأكد من الأسعار وهتدخّلها بنفسك.</small></div>';
   }
   box.innerHTML = h;
 }
@@ -2681,6 +2688,24 @@ async function srSend() {
   } catch (e) {
     err.textContent = /غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e);
     b.disabled = false; b.textContent = '↩️ رجّعها للفرع يراجع الأسعار';
+  }
+}
+
+// الدعم يعدّي الأصناف المعلّمة من غير ما يرجّع الفاتورة للفرع (LossOk.gs: dLskPass)
+async function lskPass() {
+  const v = cur.invoice, fl = srFlags(cur.lines), b = $('lskBtn'), err = $('srErr');
+  const L = cur.lines.filter(l => fl[l.n]);
+  if (!L.length) return;
+  if (!confirm('تعدّي ' + L.length + ' صنف من غير ما ترجّع فاتورة ' + v.supplier + ' للفرع؟\nهيتسجل إن إنت اللي عدّيتهم، والفاتورة هتدخل عادي.')) return;
+  const items = L.map(l => ({ n: l.n, barcode: l.barcode || '', name: l.name, buy: Number(l.piecePrice) || 0, sale: Number(l.oldSale) || 0, old: Number(l.oldPrice) || 0 }));
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+  try {
+    const r = await api('dLskPass', { token, id: v.id, items }, true);
+    cur.invoice.lossOk = r.lossOk || [];
+    toast('اتعدّت ✅ - تقدر تدخّل الفاتورة'); renderDetail(); loadList(true);
+  } catch (e) {
+    if (err) err.textContent = /غير معروف/.test(msg(e)) ? 'السكريبت لسه ما اتحدّثش - كلّم المدير' : msg(e);
+    b.disabled = false; b.textContent = '✅ عدّيها من غير الفرع';
   }
 }
 
