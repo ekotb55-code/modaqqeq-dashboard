@@ -45,10 +45,24 @@ button,input{font:inherit}
 .top img{height:40px}
 .top h1{font:400 1.5rem var(--f-display);margin:0;flex:1}
 .top h1 small{font:600 .9rem var(--f-body);color:var(--muted);margin-inline-start:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{background:var(--sunk);border-radius:999px;padding:4px 12px;font-weight:700;font-size:.85rem;text-decoration:none;color:var(--ink)}
-.chip b{color:var(--blue)}
-.chip.hot{background:var(--orange);color:#fff}.chip.hot b{color:#fff}
+/* كروت الأرقام */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px}
+@media (max-width:820px){.kpis{grid-template-columns:1fr}}
+.kpi{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;border-radius:22px;padding:20px 22px;text-decoration:none;color:#fff;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s;min-width:0}
+.kpi:hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(16,26,51,.08),0 18px 36px rgba(16,26,51,.16)}
+.kpi::after{content:"";position:absolute;inset-inline-start:-40px;bottom:-60px;width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,.12)}
+.kpi .ki{width:62px;height:62px;border-radius:18px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-size:1.9rem;flex:none}
+.kpi .kt{flex:1;min-width:0;position:relative;z-index:1}
+.kpi .kt span{display:block;font-weight:700;font-size:1.05rem;opacity:.95}
+.kpi .kt small{display:block;font-size:.85rem;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi b{font:400 3.2rem/1 var(--f-display);position:relative;z-index:1}
+.kpi.wait{background:linear-gradient(135deg,#FF8A2B,#F0521E)}
+.kpi.wait.calm{background:linear-gradient(135deg,#FFC59A,#FFA86B)}
+.kpi.wait.hot{animation:kpiPulse 1.6s ease-in-out infinite}
+@keyframes kpiPulse{0%,100%{box-shadow:0 0 0 0 rgba(240,82,30,.5),var(--shadow)}50%{box-shadow:0 0 0 10px rgba(240,82,30,0),var(--shadow)}}
+@media (prefers-reduced-motion:reduce){.kpi.wait.hot{animation:none}}
+.kpi.open{background:linear-gradient(135deg,#2F80F0,#1452C4)}
+.kpi.sent{background:linear-gradient(135deg,#2DBE6C,#14894A)}
 
 section{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
 section>h2{font:400 1.35rem var(--f-display);margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -223,14 +237,21 @@ function render(){
   const active=document.activeElement,keep=active&&active.dataset&&active.dataset.k;
   const W=byS('مستني المصنع'),O=byS('طلب'),D=byS('بيتوزع'),S=byS('اتوزع','إعادة عد','اتحمل');
   $('#app').innerHTML=`<header class="top"><img src="${LOGO}" alt="مدقق"><h1>شاشة المصنع<small>${esc(FX().shop)} • ${esc(ST.me.name)}</small></h1>
-    <div class="chips"><a class="chip ${W.length?'hot':''}" href="#wait">محتاج ردك <b>${fmt(W.length)}</b></a><a class="chip" href="#board">طلبات مفتوحة <b>${fmt(O.length+D.length)}</b></a><a class="chip" href="#sent">اتبعت <b>${fmt(S.length)}</b></a></div>
     <span class="muted" style="font-size:.85rem">${LASTOK?'آخر تحديث '+LASTOK.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):''}</span>
     <button class="btn" data-act="refresh">تحديث</button><button class="btn" data-act="logout">خروج</button></header>
+  ${kpisView(W,O,D,S)}
   ${FX().mode!=='factory'?`<div class="warnbox">المحل «${esc(FX().shop)}» لسه مش متحوّل لطريقة «بطلب من المصنع» في شيت «المحلات» — المناديب مش هيشوفوا طلب المصنع لحد ما يتحوّل</div>`:''}
   ${W.length?waitView(W):''}
   ${boardView(O,D)}
   ${sentView(S)}`;
   if(keep){const el=document.querySelector(`[data-k="${CSS.escape(keep)}"]`);if(el){el.focus();try{el.select()}catch(e){}}}
+}
+function kpisView(W,O,D,S){
+  const nS=S.filter(o=>o.status!=='اتحمل').length,nL=S.length-nS;
+  return `<div class="kpis">
+  <a class="kpi wait ${W.length?'hot':'calm'}" href="${W.length?'#wait':'#board'}"><span class="ki">🔔</span><span class="kt"><span>محتاج ردك</span><small>${W.length?'مندوب حمّل غير المجهّز ومستنيك':'مفيش حاجة مستنياك'}</small></span><b>${fmt(W.length)}</b></a>
+  <a class="kpi open" href="#board"><span class="ki">📝</span><span class="kt"><span>طلبات مفتوحة</span><small>${fmt(O.length)} لسه بيتعدّل • ${fmt(D.length)} بيتوزع</small></span><b>${fmt(O.length+D.length)}</b></a>
+  <a class="kpi sent" href="#sent"><span class="ki">🚚</span><span class="kt"><span>اتبعت للمناديب</span><small>${fmt(nS)} مستني التحميل • ${fmt(nL)} اتحمل</small></span><b>${fmt(S.length)}</b></a></div>`;
 }
 function loginView(){
   return `<form class="login" id="lform"><img src="${LOGO}" alt="مدقق"><h1>شاشة المصنع</h1><p class="muted" style="margin:0">ادخل باسمك والرقم السري بتوع حساب المصنع</p>
