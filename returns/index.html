@@ -596,7 +596,7 @@
       <div id="odHist" class="od-hist"></div>
       <div class="od-selbar"><button class="btn soft" onclick="odSelAll(true)">☑ تحديد الكل</button><button class="btn soft" onclick="odSelAll(false)">☐ إلغاء تحديد الكل</button><span id="odSelN"></span></div>
       <div class="ord-note">بيسحب من سيستم كل محل نفس شاشة «إنشاء فاتورة»: نوع الفاتورة «الكل» + «بيان إحصائي الحد الأدنى للكمية» عن شهر أو شهرين أو 3 حسب عمود «مدة الطلب» في تاب «ربط برامج البيع» — <b>من غير ما يحفظ أي حاجة في السيستم</b>. المحل اللي قصاده «لا» في عمود «طلب الفروع» مش بيظهر هنا.
-        المطلوب = الحد الأدنى − الكمية الحالية + بيان الشهر (زي السيستم). التقريب بيتطبّق على عدد الكراتين (وحدة الطلب): «لأقرب واحد صحيح» = من نص الكرتونة وطالع كرتونة وأقل من النص ما يتطلبش · «لأعلى» = أي كسر كرتونة · «لأدنى» = الكسر يتشال · ولو ما علّمتش على حاجة = من غير تقريب.
+        المطلوب = الحد الأدنى − الكمية الحالية + بيان الشهر (زي السيستم). التقريب بيتطبّق على عدد الكراتين (وحدة الطلب): «لأقرب واحد صحيح» = من نص الكرتونة وطالع كرتونة وأقل من النص ما يتطلبش · «لأعلى» = أي كسر كرتونة · «لأدنى» = الكسر يتشال · ولو ما علّمتش على حاجة = من غير تقريب (وده اللي الصفحة بتفتح عليه كل مرة).
         «ملف واحد» = تاب لكل محل + تاب «الإجمالي» لكل الأصناف.
         «🔄 سحب فاتورة» = سحبة جديدة للمحلات المتعلّمة ☑ بس (5 محلات في نفس الوقت)، و«حمّل الكل» بينزّل المتعلّمة بس — العلامة بتفضل زي ما هي بعد التحديث، وكل سحبة بيتعمل لها زرار بالساعة تحت الزرار ينزّل إكسل السحبة دي — بيتحفظ آخر 4 سحبات على الجهاز ده.</div>
       <div id="odLock" class="ord-lock hidden"></div>
@@ -1784,7 +1784,8 @@ let odStores = [], odLoaded = false, odBusy = false, odMonths = {};
 const OD_MO = m => ({ 2: 'شهرين', 3: '3 شهور' })[Number(m)] || 'شهر';
 const odStatus = {};   // المحل -> {at, by, n, need}
 const odData = {};     // المحل -> {rows, at, by}
-let odRoundMode = (() => { try { return localStorage.getItem('odRound') || 'near'; } catch (e) { return 'near'; } })();
+let odRoundMode = ''; // بيفتح كل مرة من غير تقريب، والاختيار مش بيتحفظ على الجهاز
+try { localStorage.removeItem('odRound'); } catch (e) {}
 const OD_RT = { near: 'لأقرب واحد صحيح', up: 'لأعلى', down: 'لأدنى', '': 'من غير تقريب' };
 
 function odPaintRound() {
@@ -1794,7 +1795,6 @@ function odPaintRound() {
 // دوسة على الاختيار المعلّم بتلغيه (يبقى من غير تقريب)
 function odSetRound(r) {
   odRoundMode = odRoundMode === r ? '' : r;
-  try { localStorage.setItem('odRound', odRoundMode); } catch (e) {}
   odPaintRound(); odPaintAll();
   if (odView && !$('modal').classList.contains('hidden')) odRenderModal();
 }
