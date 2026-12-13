@@ -36,6 +36,9 @@
   .short{color:var(--red);font-weight:800}
   .mform{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:10px 0}
   .mform label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:.9rem;color:var(--muted)}
+  .msrch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .msrch input{flex:1 1 260px;max-width:420px;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;color:var(--ink)}
+  .msrch input:focus{outline:none;border-color:var(--blue)}
   .mform input,.mform select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;color:var(--ink)}
   `;
   document.head.appendChild(css);
@@ -86,6 +89,26 @@
     return M.st.defs.filter(d => !cs.has(d.p)).map(d => item(d.p)).sort((a, b) => a.n.localeCompare(b.n, 'ar'));
   }
   function plan(id) { return (M.st.plans || []).find(p => p.id === id); }
+
+  /* ---------- البحث في خطة الإنتاج ---------- */
+  // بيوحّد الحروف علشان «ام علي» تلاقي «أم علي» و«فراوله» تلاقي «فراولة»
+  const AN = s => N(enD(s)).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+  const hasQty = id => Number(enD((M.draft && M.draft.qty[id]) || '')) > 0;
+  function mShow(name, id) {
+    if (M.onlyQty && !hasQty(id)) return false;
+    const n = AN(name);
+    return AN(M.q || '').split(' ').filter(Boolean).every(w => n.includes(w));
+  }
+  function cntText(shown, all) { return shown === all ? `${fmt(all)} منتج` : `ظاهر ${fmt(shown)} من ${fmt(all)} منتج`; }
+  // بيفلتر الصفوف على طول من غير ما يعيد رسم الشاشة (علشان الكتابة متتقطعش)
+  function applyFilter() {
+    const rows = [...document.querySelectorAll('tr[data-mrow]')]; let shown = 0;
+    rows.forEach(r => { const ok = mShow(r.dataset.mrow, r.dataset.mid); r.hidden = !ok; if (ok) shown++; });
+    const c = $('#mCnt'), none = $('#mNone');
+    if (c) c.textContent = cntText(shown, rows.length);
+    if (none) none.hidden = shown > 0;
+    const b = document.querySelector('[data-act="mOnlyQty"]'); if (b) b.classList.toggle('primary', !!M.onlyQty);
+  }
 
   /** فك الخطة: المنتجات الوسيطة بدفعات كاملة بعد خصم رصيدها، وخامات كل مرحلة */
   function compute(lines) {
@@ -187,8 +210,13 @@
     return `<section><h2>📝 ${d.id ? 'خطة ' + esc(d.id) + ' (مسودة)' : 'خطة إنتاج جديدة'}</h2>
       <div class="mform"><label>تاريخ الإنتاج<input type="date" id="mDate" value="${esc(d.date)}"></label><label>ملاحظات<input id="mNote" value="${esc(d.note || '')}"></label></div>
       <div class="acts" style="margin-top:0"><button class="btn" data-act="mFillOrders">املا = طلبات المناديب − الجاهز</button><button class="btn" data-act="mClear">امسح الكل</button></div>
+      <div class="msrch"><input id="mSearch" data-k="mSearch" type="search" autocomplete="off" placeholder="🔍 ابحث عن منتج…" value="${esc(M.q || '')}" aria-label="ابحث عن منتج">
+        <button class="btn" data-act="mSClear" title="امسح البحث">✕</button>
+        <button class="btn${M.onlyQty ? ' primary' : ''}" data-act="mOnlyQty">اللي ليها مطلوب بس</button>
+        <span id="mCnt" class="muted">${cntText(fs.filter(f => mShow(f.n, f.id)).length, fs.length)}</span></div>
       <div class="tw" style="max-height:none;margin-top:10px"><table><thead><tr><th class="nm">المنتج النهائي</th><th>طلبات المناديب</th><th>الجاهز في المخزن</th><th>المطلوب إنتاجه</th></tr></thead><tbody>
-      ${fs.map(f => `<tr><td class="nm">${esc(f.n)}</td><td>${fmt(dem[N(f.n)] || 0)}</td><td>${f3(stk(f.id, 'fin'))}</td><td><input class="mq" data-mq="${esc(f.id)}" data-col="mq" data-k="mq-${esc(f.id)}" inputmode="decimal" value="${esc(d.qty[f.id] || '')}" placeholder="0"></td></tr>`).join('')}
+      <tr id="mNone"${fs.some(f => mShow(f.n, f.id)) ? ' hidden' : ''}><td colspan="4" class="empty">مفيش منتج بالاسم ده</td></tr>
+      ${fs.map(f => `<tr data-mrow="${esc(f.n)}" data-mid="${esc(f.id)}"${mShow(f.n, f.id) ? '' : ' hidden'}><td class="nm">${esc(f.n)}</td><td>${fmt(dem[N(f.n)] || 0)}</td><td>${f3(stk(f.id, 'fin'))}</td><td><input class="mq" data-mq="${esc(f.id)}" data-col="mq" data-k="mq-${esc(f.id)}" inputmode="decimal" value="${esc(d.qty[f.id] || '')}" placeholder="0"></td></tr>`).join('')}
       </tbody></table></div></section>
       ${calcView(c, s1, s4)}
       <section><div class="acts" style="margin:0">${shortN ? `<span class="pill bad">⚠ ${fmt(shortN)} خامة مش كفاية في المخزن</span>` : ''}<span class="sp"></span>
@@ -348,9 +376,11 @@
       });
     },
     mStock: () => { M.showStock = !M.showStock; render(); },
-    mNew: () => { newDraft(null); M.sel = 'new'; render(); },
-    mOpen: b => { const p = plan(b.dataset.id); if (!p) return; M.sel = p.id; M.made = {}; M.back = {}; if (p.status === 'مسودة') newDraft(p); render(); window.scrollTo(0, 0); },
+    mNew: () => { newDraft(null); M.q = ''; M.onlyQty = false; M.sel = 'new'; render(); },
+    mOpen: b => { const p = plan(b.dataset.id); if (!p) return; M.sel = p.id; M.made = {}; M.back = {}; M.q = ''; M.onlyQty = false; if (p.status === 'مسودة') newDraft(p); render(); window.scrollTo(0, 0); },
     mBack: () => { M.sel = null; render(); },
+    mSClear: () => { M.q = ''; const i = $('#mSearch'); if (i) { i.value = ''; i.focus(); } applyFilter(); },
+    mOnlyQty: () => { M.onlyQty = !M.onlyQty; applyFilter(); },
     mClear: () => { M.draft.qty = {}; render(); },
     mFillOrders: () => {
       const dem = repDemand(); let n = 0;
@@ -403,9 +433,17 @@
 
   document.addEventListener('input', e => {
     const t = e.target;
-    if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const k = t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
+    if (t.id === 'mSearch') { M.q = t.value; applyFilter(); return; }
+    if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
     if (t.dataset.mmade != null) M.made[t.dataset.mmade] = t.value;
     if (t.dataset.mback != null) M.back[t.dataset.mback] = t.value;
+  });
+
+  // في خانة البحث: Enter يروح لأول منتج ظاهر، و Esc يمسح البحث
+  document.addEventListener('keydown', e => {
+    if (e.target.id !== 'mSearch') return;
+    if (e.key === 'Enter') { e.preventDefault(); const f = [...document.querySelectorAll('input[data-mq]')].find(x => x.offsetParent !== null); if (f) { f.focus(); f.select(); } }
+    if (e.key === 'Escape') { e.preventDefault(); A.mSClear(); }
   });
 
   window.MFG = { view, after, enter, reload, M, _compute: compute };

@@ -429,7 +429,7 @@ function refreshRow(n){const i=boardItems().indexOf(n);if(i<0)return;const a=doc
 // Enter ينزل للصنف اللي بعده في نفس العمود
 document.addEventListener('keydown',e=>{
   const t=e.target;if(e.key!=='Enter'||!t.dataset||t.dataset.col==null)return;e.preventDefault();
-  const all=[...document.querySelectorAll(`input[data-col="${t.dataset.col}"]`)],i=all.indexOf(t);
+  const all=[...document.querySelectorAll(`input[data-col="${t.dataset.col}"]`)].filter(x=>x.offsetParent!==null),i=all.indexOf(t);
   const nx=all[i+(e.shiftKey?-1:1)];if(nx){nx.focus();nx.select()}
 });
 window.addEventListener('beforeunload',e=>{if(DIRTY){e.preventDefault();e.returnValue=''}});
@@ -444,6 +444,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js"></script>
+<script src="mfg.js?v=2"></script>
 </body>
 </html>
