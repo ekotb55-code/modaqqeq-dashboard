@@ -2484,7 +2484,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '13/12 - 1';
+const DASH_BUILD = '15/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -6084,21 +6084,29 @@ function markState(m) {
     : m.state === 'ask' ? { c: 'b-new', t: '❓ مستني رد المحل في التطبيق' }
     : m.state === 'declined' ? { c: 'b-rej', t: '🙅 المحل قال مش بيجرد الفرع' + (m.nextAt ? ' - هيتسأل تاني عند ' + m.nextAt + ' صنف' : '') }
     : m.state === 'scheduled' ? { c: 'b-work', t: '⏰ أوتوماتيك' + (m.dueAt ? ' الساعة ' + new Date(m.dueAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '') + ' (بعد سحب الكميات بساعة)' }
+    : m.state === 'timed' ? { c: 'b-work', t: '⏰ التصفير الساعة ' + (m.dueAt ? new Date(m.dueAt).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) : '') }
     : m.state === 'queued' ? { c: 'b-work', t: '🕐 اتأكدت - هتبدأ خلال دقيقة' }
     : m.state === 'running' ? { c: 'b-work', t: '⚙️ شغالة' + (m.total ? ': 9999 لـ ' + ok[0] + ' • 0 لـ ' + ok[1] + ' من ' + m.total : '') }
     : m.state === 'done' ? { c: 'b-done', t: '✅ اتعملت' + (m.total ? ' (' + m.total + ' صنف)' : '') }
     : m.state === 'error' ? { c: 'b-rej', t: '❌ فشلت' }
+    : m.stopped ? { c: 'b-rej', t: '⏹ اتوقفت' + (m.total ? ': 9999 لـ ' + ok[0] + ' • 0 لـ ' + ok[1] + ' من ' + m.total : '') }
     : { c: 'b-rej', t: 'اتلغت' };
 }
 function markInfo(m) {
   return 'الفرع جرد <b>' + (m.counted || 0) + '</b> صنف • ' + dt(m.at) +
-    (m.by ? ' • ' + (m.state === 'cancelled' ? 'لغاها ' : 'أكّدها ') + esc(m.by) : '') +
+    (m.by ? ' • ' + (m.state === 'cancelled' ? (m.stopped ? 'وقّفها ' : 'لغاها ') : 'أكّدها ') + esc(m.by) : '') +
+    (m.stopped && ((m.ok || [0, 0])[0] || (m.ok || [0, 0])[1]) ? '<br><span style="color:#B35C00">⚠️ فيه أصناف اتعدّلت قبل الوقف - كمياتها القديمة في تاب «_كميات قبل علامة الجرد» في شيت جرد الفرع</span>' : '') +
     (m.state === 'declined' && m.noBy ? ' • ردّ «لأ»: ' + esc(m.noBy) : '') +
     (m.state === 'error' && m.error ? '<br><span style="color:#C62828">' + esc(m.error) + '</span>' : '');
 }
 function markActs(m) {
-  if (['requested', 'ask', 'declined'].indexOf(m.state) < 0 || isQA()) return '';
+  if (isQA()) return '';
   const s = esc(m.store).replace(/'/g, "\\'");
+  // (15/12) العلامة شغالة أو في الطابور: زرار وقف (بكلمة السر)
+  if (m.state === 'queued' || m.state === 'running') {
+    return '<div class="bacts"><button class="btn" style="background:#C62828" onclick="event.stopPropagation();markStopDlg(\'' + s + '\')">⏹ وقّف العلامة</button></div>';
+  }
+  if (['requested', 'ask', 'declined'].indexOf(m.state) < 0) return '';
   return '<div class="bacts"><button class="btn" onclick="markGoDlg(\'' + s + '\')">🏷️ اتأكدت من المحل - أكّد</button>' +
     '<button class="btn soft" onclick="markCancel(\'' + s + '\')">إلغاء</button></div>';
 }
@@ -6139,6 +6147,28 @@ function markGoDlg(store) {
     $('dlgOk').disabled = true; $('dlgOk').textContent = '⏳ ...';
     try { const r = await jpApi('dMarkGo', { token, store, password: pw }); closeDlg(); marks = r.marks || []; markRefresh(); toast('✅ اتأكدت - العلامة هتبدأ في البرنامج خلال دقيقة'); }
     catch (e) { $('dlgOk').disabled = false; $('dlgOk').textContent = '✅ تأكيد العلامة'; toast(msg(e)); }
+  };
+  $('dlgOk').onclick = go;
+  $('mkPw').onkeydown = e => { if (e.key === 'Enter') go(); };
+  setTimeout(() => $('mkPw') && $('mkPw').focus(), 50);
+}
+// (15/12) وقف علامة شغالة: السيرفر بيوقفها قبل الدفعة الجاية (خلال دقيقة تقريباً)
+function markStopDlg(store) {
+  const m = marks.find(x => x.store === store); if (!m) return;
+  const ok = m.ok || [0, 0];
+  dlg('<h3>⏹ وقف علامة الجرد - ' + esc(store) + '</h3>' +
+    '<p style="margin-top:0">' + markInfo(m) + '<br>الحالة: <b>' + markState(m).t + '</b></p>' +
+    '<p style="background:#FFF6E5;border-radius:10px;padding:8px 10px;line-height:1.7">العلامة هتقف قبل الدفعة الجاية (خلال دقيقة تقريباً)، ومش هتكمّل تاني.<br>' +
+    (ok[0] || ok[1] ? '<b>⚠️ فيه ' + ok[0] + ' صنف اتعدّل لـ 9999 و' + ok[1] + ' صنف لـ 0 لحد دلوقتي - دول مش بيرجعوا لوحدهم.</b> كمياتهم القديمة محفوظة في تاب «_كميات قبل علامة الجرد» في شيت جرد الفرع.'
+      : 'لسه مفيش ولا صنف اتعدّل على السيستم.') + '</p>' +
+    '<label class="fl">كلمة السر بتاعتك (اللي بتدخل بيها الداش بورد)</label><input type="password" id="mkPw" autocomplete="current-password" style="width:100%">' +
+    '<div class="acts"><button class="btn" id="dlgOk" style="background:#C62828">⏹ وقّف العلامة</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  const go = async () => {
+    const pw = $('mkPw').value;
+    if (!pw.trim()) return toast('اكتب كلمة السر بتاعتك');
+    $('dlgOk').disabled = true; $('dlgOk').textContent = '⏳ ...';
+    try { const r = await jpApi('dMarkCancel', { token, store, password: pw, stop: true }); closeDlg(); marks = r.marks || []; markRefresh(); toast('⏹ اتوقفت - مش هتكمّل على السيستم'); }
+    catch (e) { $('dlgOk').disabled = false; $('dlgOk').textContent = '⏹ وقّف العلامة'; toast(msg(e)); }
   };
   $('dlgOk').onclick = go;
   $('mkPw').onkeydown = e => { if (e.key === 'Enter') go(); };
