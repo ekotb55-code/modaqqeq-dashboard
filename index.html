@@ -7168,7 +7168,8 @@ const UM_NAMES = {
   BranchArchive: '🗄️ أرشفة أصناف الفروع', ArchiveRename: '🏷️ تسمية أصناف الأرشيف', JardFix: '🧰 تصحيح الجرد', InvQaNotify: '🔔 إشعارات مراجعة الفواتير', WorkQueue: '🗂️ توزيع الشغل',
   AboReport: '📊 تقرير أبو سمرة', JardReport: '🔍 تقرير الجرد الذكي', Comments: '💬 التعليقات', LineOrder: '↕️ ترتيب سطور الفاتورة', Migrate: '🚚 النقل لحساب جديد',
   ItemMoves: '🔁 حركة الأصناف', ItemMovesTick: '🔁 حركة الأصناف', JardGate: '🚪 إذن الجرد', JardMark: '🏷️ علامة الجرد', JardPush: '⬆️ رفع الجرد على السيستم',
-  XlsWriter: '📄 ملفات الإكسل', SaveFast: '⚡ حفظ الجرد', Code: '📋 الجرد', 'الرمز': '📋 الجرد', Directory: '👥 دليل الموظفين'
+  XlsWriter: '📄 ملفات الإكسل', SaveFast: '⚡ حفظ الجرد', Code: '📋 الجرد', 'الرمز': '📋 الجرد', Directory: '👥 دليل الموظفين',
+  PullRoute: '🔀 نداءات حسابات السحب', Order: '🧾 طلب الفروع', PriceSync: '💲 تحديث الأسعار'
 };
 // أي خدمة جديدة لسه مالهاش اسم عربي: مانظهرش اسمها الإنجليزي
 function umLabel(k) { return UM_NAMES[k] || (/[A-Za-z]/.test(k) ? '❔ خدمة مش متسمية' : k); }
@@ -7247,7 +7248,43 @@ function umHtml() {
     (fresh ? '<br>العداد شغال من ' + woWhen(um.since) + ' - اللي اتصرف قبل كده مش محسوب.' : '') + '</div>';
   return h;
 }
-function umDlg() { dlg('<div id="umBox">' + umHtml() + '</div><div id="rmBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><h3>⏱ ضغط السيرفر</h3><div class="empty"><span class="spin"></span></div></div>'); umLoad(); rmLoad(); }
+function umDlg() { dlg('<div id="umBox">' + umHtml() + '</div><div id="prBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px">' + prHtml() + '</div><div id="rmBox" style="margin-top:18px;border-top:1px solid var(--line);padding-top:12px"><h3>⏱ ضغط السيرفر</h3><div class="empty"><span class="spin"></span></div></div>'); umLoad(); prLoad(true); rmLoad(); }
+// ---------- 🔀 حسابات السحب التانية (سحب «إدارة أبو سمرة» بيتعمل عليها) ----------
+// media.mudaqqeq@gmail.com الأول (20 ألف)، ولما يوصل 19,500 أو جوجل تقفله السحب بيتحوّل لوحده على pos-assist (100 ألف)
+let prU = null, prErr = '';
+const PR_SVC = { Stagnation: '🐢 الأصناف الراكدة', Collect: '💰 التحصيل اليومي', Order: '🧾 طلب الفروع', PriceSync: '💲 تحديث الأسعار', Returns: '↩️ المرتجعات',
+  'العداد': '🌐 العداد', 'قبل التحديث': '🕐 قبل التحديث النهارده', 'تاني': '❔ حاجات تانية' };
+async function prLoad(fresh) {
+  try { prU = await api('dPrUsage', { token, fresh: !!fresh }); prErr = ''; }
+  catch (e) { prU = null; prErr = msg(e); }
+  if ($('prBox')) $('prBox').innerHTML = prHtml();
+}
+function prHtml() {
+  let h = '<h3>🔀 حسابات السحب التانية</h3>';
+  if (!prU) return h + (prErr ? '<div class="umnote">' + esc(/مش معروف|unknown|action/i.test(prErr) ? 'السيرفر لسه ما اتحدّثش بالعدّاد ده.' : prErr) + '</div>' : '<div class="empty"><span class="spin"></span></div>');
+  const ts = prU.targets || [];
+  if (!ts.length) return h + '<div class="umnote">حسابات السحب لسه مش متظبطة.</div>';
+  h += '<div class="umnote">سحب «إدارة أبو سمرة» (الراكدة، التحصيل، طلب الفروع، الأسعار، المرتجعات) بيتعمل على الحسابات دي مش على الحساب الأساسي. ' +
+    'بيبدأ بـ <b>media</b>، ولما يوصل <b>' + umN(prU.switchAt) + '</b> أو جوجل تقفله بيتحوّل لوحده على <b>pos-assist</b>.</div>';
+  if (prU.full) h += '<div class="revbox" style="margin-top:8px">⏭️ media ' + (prU.full.why === 'quota' ? 'جوجل قفلته' : 'وصل ' + umN(prU.switchAt)) + ' ' + woWhen(prU.full.at) +
+    ' — السحب شغال على pos-assist لحد ' + woWhen(prU.full.until) + '</div>';
+  ts.forEach(t => {
+    const pc = t.limit ? Math.round(t.count / t.limit * 100) : 0, col = t.blocked || pc >= 90 ? '#D93025' : pc >= 70 ? '#E0A100' : '#1E8E3E';
+    const on = prU.active === t.id;
+    h += '<div style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b dir="ltr">' + esc(t.name) + '</b>' +
+      '<span class="umnote" style="font-weight:800;color:' + (on ? '#1E8E3E' : 'var(--muted)') + '">' + (on ? '● السحب شغال عليه دلوقتي' : '○ احتياطي') + '</span></div>' +
+      '<div class="isbig" style="font-size:22px">' + umN(t.count) + ' <small style="font-size:13px;color:var(--muted)">من ' + umN(t.limit) + ' • ' + pc + '%</small></div>' +
+      '<div class="umbig"><i style="width:' + Math.min(100, pc) + '%;background:' + col + '"></i></div>' +
+      (t.blocked ? '<div class="umnote" style="color:#D93025">⛔ جوجل قفلته ' + woWhen(t.blocked) + '</div>' : '');
+    const by = Object.keys(t.svc || {}).map(k => ({ k, n: t.svc[k] })).filter(x => x.n).sort((a, b) => b.n - a.n);
+    h += by.length ? by.map(x => '<div class="umrow"><span>' + esc(PR_SVC[x.k] || (/[A-Za-z]/.test(x.k) ? '❔ خدمة مش متسمية' : x.k)) + '</span><b>' + umN(x.n) + '</b>' +
+      '<span class="umbar" style="--um:' + (t.count ? Math.round(x.n / t.count * 100) : 0) + '%"><i></i></span></div>').join('')
+      : '<div class="umnote">لسه ما سحبش حاجة النهارده.</div>';
+    h += (t.at ? '<div class="umnote" style="margin-top:4px">آخر تحديث للأرقام: ' + woWhen(t.at) + '</div>' : '') + '</div>';
+  });
+  h += '<div class="umnote" style="margin-top:8px">العدّ بيبدأ من الصفر كل يوم الساعة 12 بالليل بتوقيت القاهرة. الأرقام بتتحدّث مع كل سحبة، ولما تفتح الشاشة دي (مرة كل 10 دقايق على الأكتر).</div>';
+  return h;
+}
 // أسامي العمليات بالعربي (عداد ⏱ ضغط السيرفر) - أي اسم مش هنا بيظهر «❔ عملية مش متسمية»
 const RM_NAMES = {
   addSupplier: 'إضافة مورد', addZone: 'إضافة منطقة جرد', addZones: 'إضافة مناطق جرد', admin: 'عمليات المدير', appVideo: 'فيديو شرح التطبيق',
