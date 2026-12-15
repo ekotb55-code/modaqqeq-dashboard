@@ -2396,7 +2396,16 @@ async function colLoad() {
       while (next < need.length && !colCancel) {
         const s = need[next++];
         P.cur.push(s); colRes[s] = { loading: true }; clProgShow(P); if (colRng === r) colDraw();
-        try { const b = await api('colBranch', { store: s, from: r.from, to: r.to }); colRes[s] = { rows: b.rows || [], sup: b.sup || '' }; P.ok++; }
+        try {
+          let b;
+          try { b = await api('colBranch', { store: s, from: r.from, to: r.to }); }
+          catch (e1) { // زحمة حفظ (مهلة التأمين / السيرفر مشغول): نستنى شوية ونعيد الفرع ده مرة كمان
+            if (colCancel || !/مهلة|التأمين|مشغول|lock/i.test(msg(e1))) throw e1;
+            await new Promise(ok => setTimeout(ok, 4000));
+            b = await api('colBranch', { store: s, from: r.from, to: r.to });
+          }
+          colRes[s] = { rows: b.rows || [], sup: b.sup || '' }; P.ok++;
+        }
         catch (e) { colRes[s] = { err: msg(e) }; P.bad++; }
         P.cur = P.cur.filter(x => x !== s);
         clProgShow(P);
