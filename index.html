@@ -7508,7 +7508,7 @@ const PA_SERVERS = [
   { k: 'ii', name: '🖼️ صور الأصناف', color: '#8E24AA', get: () => iiu, html: () => iiuHtml() },
   { k: 'ts', name: '🧾 تسوية خزنة الدعم', color: '#00897B', get: () => tsu, html: () => tsuHtml() },
   { k: 'ar', name: '🧹 أصناف الفروع والأرشيف', color: '#6D4C41', get: () => aru, html: () => aruHtml() },
-  { k: 'jp', name: '📥 سيرفر الجرد (سحب + علامة + رفع)', color: '#EF6C00', get: () => jpu, html: () => jpuHtml() }
+  { k: 'jp', name: '📥 سيرفر الجرد (سحب + علامة + رفع + صور الأصناف)', color: '#EF6C00', get: () => jpu, html: () => jpuHtml() }
 ];
 function paSum() {
   let used = 0, known = 0;
@@ -7543,8 +7543,8 @@ function paDlg() { dlg('<div id="paBox" class="iibox pabox">' + paHtml() + '</di
 // اتنقلوا من «دليل الموظفين» (حد الـ 20 ألف) لسيرفر لوحده على حساب pos-assist (حد 100 ألف).
 // الداش بورد بيكلمه في: طلبات علامة الجرد (أكّد/إلغاء) ورفع الكميات (الحالة/الرفع/المراجعة) + العداد
 const JP_API = 'https://script.google.com/macros/s/AKfycbxiYCsRbeAIv4thVAdpfri8UsbFvKUvZqDxBvE3RLfzc_JrXlWAhnaIYJn84mWDbzAb/exec';
-const JP_NAMES = { pull: '📥 سحب أصناف وكميات السيستم', mark: '🏷️ علامة الجرد (9999 ← 0)', push: '⬆️ رفع الكميات على السيستم', other: '❔ حاجات تانية (التأكد من الدخول...)' };
-const JP_SWN = { pull: '📥 السحب', tick: '🏷️⬆️ العلامة والرفع' };
+const JP_NAMES = { pull: '📥 سحب أصناف وكميات السيستم', mark: '🏷️ علامة الجرد (9999 ← 0)', push: '⬆️ رفع الكميات على السيستم', img: '🖼️ صور الأصناف في التطبيق المجمع (اتنقلت هنا 16/12)', other: '❔ حاجات تانية (التأكد من الدخول...)' };
+const JP_SWN = { pull: '📥 السحب', tick: '🏷️⬆️ العلامة والرفع', img: '🖼️ صور الأصناف' };
 let jpu = null, jpuBusy = false;
 async function jpApi(action, data) {
   const bid = BUSY_LBL[action] ? busyOn(BUSY_LBL[action]) : 0;
@@ -7572,7 +7572,7 @@ function jpuHtml() {
   let h = '<div class="isbig">' + umN(jpu.used) + ' <small style="font-size:14px;color:var(--muted)">طلب النهارده</small></div>' +
     '<div class="umnote">النهارده (بيتصفّر 12 بالليل) • كل طلب = مرة السيرفر كلّم برنامج البيع أو «دليل الموظفين»</div>';
   const by = jpu.by || {}, tot = Object.keys(by).reduce((t, k) => t + by[k], 0);
-  ['pull', 'mark', 'push', 'other'].forEach(k => { if (!(k in by)) by[k] = 0; });
+  ['pull', 'mark', 'push', 'img', 'other'].forEach(k => { if (!(k in by)) by[k] = 0; });
   h += Object.keys(by).map(k => ({ k, n: by[k] })).sort((a, b) => b.n - a.n).map(x =>
     '<div class="umrow"><span>' + esc(JP_NAMES[x.k] || x.k) + '</span><b>' + umN(x.n) + '</b>' +
     '<span class="umbar" style="--um:' + (tot ? Math.round(x.n / tot * 100) : 0) + '%"><i></i></span><span></span></div>').join('');
