@@ -146,6 +146,13 @@
   .clsearch input::-webkit-search-cancel-button { display: none; }
   .clsearch .clq button { position: absolute; left: 6px; top: 50%; transform: translateY(-50%); padding: 2px 9px; background: #E9ECF1; color: var(--muted); border-radius: 9px; font-size: 13px; }
   .clsearch .clqn { font-size: 13px; color: var(--muted); font-weight: 600; min-height: 18px; }
+  /* 📅 مواعيد التحصيل */
+  .pwds { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pwd { position: relative; cursor: pointer; }
+  .pwd input { position: absolute; opacity: 0; pointer-events: none; }
+  .pwd span { display: inline-block; padding: 4px 9px; border-radius: 10px; background: #F2F4F7; color: var(--muted); font-size: 12px; font-weight: 700; border: 1.5px solid var(--line); }
+  .pwd input:checked + span { background: var(--main-2); color: #fff; border-color: var(--main-2); }
+  .phint { font-size: 11px; color: var(--muted); margin-top: 3px; }
   .lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: middle; margin-inline-end: 4px; }
   .tbl th.dh { text-align: center; } .tbl th.dh div { font-size: 10px; font-weight: 600; }
   .tbl td.dc { text-align: center; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -554,6 +561,10 @@
             <button class="btn green" onclick="colXlsx()">⬇️ إكسل</button>
             <button class="btn soft" onclick="colPrint()">🖨️ PDF</button>
           </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" style="background:linear-gradient(135deg,#0E9F6E,#0B7A55)" onclick="payToday()">📋 مطلوب النهارده</button>
+            <button class="btn soft col-adm" onclick="paySchedOpen()">📅 مواعيد التحصيل</button>
+          </div>
           <div class="col-adm" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
             <label>النسبة لكل الفروع %<input type="number" id="clAll" min="1" max="100" step="0.5" style="width:110px"></label>
             <button class="btn soft" onclick="colApplyAll()">طبّق على الكل</button>
@@ -574,7 +585,7 @@
           <div id="clQn" class="clqn"></div>
         </div>
       </div>
-      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.<br>💳 الفيزا و📱 المحافظ من ورديات اليوم في تطبيق الورديات · 💵 الكاش = الصافي − الفيزا − المحافظ · 🎯 المطلوب = اللي بيتطلب صبح يوم التحصيل: المستحق كله (90% + المترحّل) في حدود الكاش · متبقي عليه = اللي لسه ما اتدفعش وبيترحل. الحسبة دي بتتعمل كل يوم 7:30 الصبح.</div>
       <div id="clNight"></div>
       <div id="clProg" class="hidden"></div>
       <div class="stats" id="clStats"></div>
@@ -2357,6 +2368,7 @@ async function colLoad() {
   if (!clFrom) return toast('اختار يوم من النتيجة الأول');
   const r = { from: clFrom, to: clTo || clFrom };
   colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r; colRes = {};
+  payData = null; payLoad(r).then(() => { if (colRng === r) colDraw(); });
   const t0 = Date.now();
   $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
   let need = [];
@@ -2573,13 +2585,14 @@ function colDraw() {
   if (isCol()) return colDrawCards();
   const days = colDaysSel, multi = days.length > 1;
   const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 }, TD = days.map(() => ({ exp: 0, paid: 0 }));
-  const nCols = 9 + (multi ? days.length : 0);
+  const PT = { visa: 0, wal: 0, cash: 0, req: 0, left: 0, n: 0, col: 0 };
+  const nCols = 14 + (multi ? days.length : 0);
   const ow = document.querySelector('#clList .cltw'), keep = ow ? [ow.scrollLeft, ow.scrollTop] : null;
   const shown = colShown();
   colFilterInfo();
   let h = '<div class="cltw"><table class="tbl cltbl"><thead><tr><th>الفرع</th>' +
     (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>مفروض / اتحصّل</div></th>').join('') : '') +
-    '<th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>';
+    '<th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>💳 فيزا</th><th>📱 محافظ</th><th>💵 كاش</th><th>النسبة %</th><th>المفروض يتحصّل</th><th title="اللي بيتطلب صبح يوم التحصيل: المستحق كله في حدود الكاش">🎯 المطلوب</th><th>اتحصّل فعلي</th><th title="اللي لسه ما اتدفعش وبيترحل (آخر يوم في الفترة)">متبقي عليه</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>';
   shown.forEach(s => {
     const i = colStores.indexOf(s), d = colRes[s] || {}, t = colSum(s);
     const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:76px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
@@ -2592,17 +2605,20 @@ function colDraw() {
       return;
     }
     T.sales += t.sales; T.ret += t.ret; T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++;
-    h += '<tr><td><b>' + esc(sn(s)) + '</b></td>' +
+    const pt = paySum(s);
+    if (pt && !pt.none) { PT.visa += pt.visa; PT.wal += pt.wal; PT.cash += pt.cash; PT.req += pt.req; PT.left += pt.left; PT.n++; if (pt.nCol) PT.col++; }
+    h += '<tr><td><b>' + esc(sn(s)) + '</b>' + (pt && pt.p ? '<div style="font-size:10px;color:var(--muted);font-weight:600">تحصيل: ' + esc(paySchedTxt(pt.p.sched)) + '</div>' : '') + '</td>' +
       (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k].exp += e; TD[k].paid += x.paid;
         return '<td class="dc"><div>' + money(e) + '</div><div class="p' + (x.paid ? '' : ' z') + '">' + money(x.paid) + '</div></td>'; }).join('') : '') +
-      '<td class="num">' + money(t.sales) + '</td><td class="num">' + money(t.ret) + '</td><td class="num"><b>' + money(t.net) + '</b></td>' +
-      '<td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td class="num"><b>' + money(t.paid) + '</b></td><td>' + colDiff(t.diff) + '</td>' +
+      '<td class="num">' + money(t.sales) + '</td><td class="num">' + money(t.ret) + '</td><td class="num"><b>' + money(t.net) + '</b></td>' + payMixCells(pt) +
+      '<td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td>' + payReqCell(pt) + '<td class="num"><b>' + money(t.paid) + '</b></td>' + payLeftCell(pt) + '<td>' + colDiff(t.diff) + '</td>' +
       '<td>' + colState(t.diff) + '</td></tr>';
   });
   if (T.n) h += '<tr class="cltot"><td><b>الإجمالي (' + T.n + ' فرع)</b></td>' +
     (multi ? TD.map(x => '<td class="dc"><div><b>' + money(x.exp) + '</b></div><div class="p"><b>' + money(x.paid) + '</b></div></td>').join('') : '') +
     '<td class="num"><b>' + money(T.sales) + '</b></td><td class="num"><b>' + money(T.ret) + '</b></td>' +
-    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + money(T.paid) + '</b></td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td></tr>';
+    '<td class="num"><b>' + money(T.net) + '</b></td>' + (PT.n ? '<td class="num"><b>' + money(PT.visa) + '</b></td><td class="num"><b>' + money(PT.wal) + '</b></td><td class="num"><b>' + money(PT.cash) + '</b></td>' : '<td></td><td></td><td></td>') +
+    '<td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num">' + (PT.col ? '<b>' + money(PT.req) + '</b>' : '') + '</td><td class="num"><b>' + money(T.paid) + '</b></td><td class="num">' + (PT.n ? '<b>' + money(PT.left) + '</b>' : '') + '</td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td></tr>';
   if (!shown.length) h += '<tr><td colspan="' + nCols + '" style="text-align:center;color:var(--muted);padding:18px">🔍 مفيش فرع بالاسم ده</td></tr>';
   h += '</tbody></table></div>';
   $('clList').innerHTML = h;
@@ -2634,6 +2650,7 @@ function colDrawCards() {
     cards += '<div class="clc ' + cls(t.diff) + '"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + colState(t.diff) + '</div>' +
       rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
       rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
+      payCardRows(paySum(s), rw) +
       rw('اتحصّل فعلي', '<b class="num">' + money(t.paid) + '</b>') +
       rw('الفرق', colDiff(t.diff), ' df') +
       (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>المفروض</b><b>اتحصّل</b>' +
@@ -2664,6 +2681,193 @@ async function colApplyAll() {
   if (!confirm('هيخلّي نسبة كل الفروع ' + pct + '% (حتى الفروع اللي ليها نسبة لوحدها).\nأكمّل؟')) return;
   try { const j = await api('colSetPct', { all: true, pct }); colPcts = j.pcts || {}; colDef = j.def || pct; toast('اتحفظت ' + pct + '% لكل الفروع'); if (colRng) colDraw(); }
   catch (e) { toast(msg(e)); }
+}
+
+// =====================================================================
+// ===== 💰 تحصيل أبو سمرة: كاش · فيزا · محافظ + المطلوب والمرحّل + مواعيد التحصيل (17/12/2026) =====
+// الحسبة كلها على سيرفر تطبيق الورديات (مش «دليل الموظفين») وبتتعمل كل يوم 7:30 الصبح:
+// الفيزا والمحافظ من ورديات اليوم في تطبيق الورديات · الكاش = الصافي − الفيزا − المحافظ
+// المطلوب صبح يوم التحصيل = الأقل بين (المستحق كله لحد امبارح) و(الكاش + اللي اتطلب قبل كده وما اتدفعش) — والباقي بيترحل.
+// مواعيد التحصيل: لكل فرع أيام في الأسبوع (فاضي = كل يوم)، ويوم التحصيل بيطلب الأيام اللي من يوم التحصيل اللي قبله لحد امبارح.
+// =====================================================================
+const SHIFT_API = 'https://script.google.com/macros/s/AKfycbwOUayDsXPiUJPCXfE6JQWzMfKdWXbaDHNbvKv7qhrEkzcGSLHervdq5NzDZirfFg/exec';
+const PAY_WD = [[6, 'سبت'], [0, 'حد'], [1, 'اتنين'], [2, 'تلات'], [3, 'أربع'], [4, 'خميس'], [5, 'جمعة']];
+const PAY_WDN = ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+let payData = null;   // { by: { الفرع: { rows, box, sched, shopName… } }, today, run } أو { err }
+async function papi(action, data) {
+  let res;
+  try { res = await fetch(SHIFT_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, token }, data || {})) }); }
+  catch (e) { throw new Error('النت فصل أو سيرفر الورديات ما ردّش - حاول تاني'); }
+  let j; try { j = await res.json(); } catch (e) { throw new Error('رد غريب من سيرفر الورديات'); }
+  if (!j || !j.ok) {
+    const er = j && j.error;
+    throw new Error(er === 'login' ? 'اخرج وادخل تاني علشان أرقام الكاش والفيزا تظهر'
+      : er === 'busy' ? 'السيرفر بيحسب دلوقتي — جرّب كمان دقيقة'
+      : er === 'unknown action' ? 'الحسبة الجديدة لسه بتتنزل على السيرفر — جرّب كمان 10 دقايق'
+      : 'حصلت مشكلة في سيرفر الورديات');
+  }
+  return j;
+}
+async function payLoad(r) {
+  try {
+    const j = await papi('payGet', { from: r.from, to: r.to });
+    const by = {}; (j.stores || []).forEach(s => { by[s.store] = s; });
+    payData = { by, today: j.today, run: j.run || {} };
+  } catch (e) { payData = { err: msg(e), by: {} }; }
+}
+function payCardRows(t, rw) {
+  if (!t || t.none) return '';
+  return rw('💳 فيزا · 📱 محافظ', '<span class="num">' + money(t.visa) + ' · ' + money(t.wal) + '</span>') + rw('💵 كاش', '<b class="num">' + money(t.cash) + '</b>') +
+    (t.nCol ? rw('🎯 المطلوب (في حدود الكاش)', '<b class="num" style="color:var(--main-2)">' + money(t.req) + '</b>') : rw('🎯 المطلوب', '<span style="color:var(--muted)">مش يوم تحصيل</span>')) +
+    rw('متبقي عليه', '<b class="num" style="color:' + (t.left > 1 ? 'var(--red)' : 'var(--green)') + '">' + money(Math.max(0, t.left)) + '</b>');
+}
+function payWd(d) { return PAY_WDN[new Date(d + 'T12:00:00').getDay()]; }
+function paySchedTxt(sched) { return !sched || !sched.length ? 'كل يوم' : PAY_WD.filter(x => sched.indexOf(x[0]) !== -1).map(x => x[1]).join(' و'); }
+// أرقام الفرع في الأيام المختارة: فيزا ومحافظ وكاش، المطلوب في أيام التحصيل، واللي متبقي عليه آخر يوم
+function paySum(s) {
+  const p = payData && payData.by[s];
+  if (!p) return null;
+  const set = {}; colDaysSel.forEach(d => { set[d] = 1; });
+  const rows = (p.rows || []).filter(x => set[x.d]);
+  if (!rows.length) return { none: true, p };
+  const t = { visa: 0, wal: 0, cash: 0, req: 0, nCol: 0, miss: 0, open: 0, p };
+  rows.forEach(x => {
+    t.visa += +x.visa || 0; t.wal += +x.wal || 0; t.cash += +x.cash || 0;
+    if (x.col) { t.req += +x.req || 0; t.nCol++; }
+    if (x.miss) t.miss++;
+    if (x.open) t.open += x.open;
+  });
+  t.left = +rows[rows.length - 1].left || 0;
+  t.noShop = !p.shopId;
+  return t;
+}
+const payDash = (tip) => '<span style="color:#B0B8C4" title="' + esc(tip) + '">—</span>';
+function payMixCells(t) {
+  if (!payData) return '<td colspan="3" style="color:var(--muted);font-size:12px">بيحمّل…</td>';
+  if (payData.err) return '<td colspan="3" style="color:var(--red);font-size:12px">' + esc(payData.err) + '</td>';
+  if (!t) return '<td colspan="3">' + payDash('الفرع ده لسه ما اتحسبلوش (أول حسبة 7:30 الصبح)') + '</td>';
+  if (t.none) return '<td colspan="3">' + payDash('مفيش حسبة للأيام دي') + '</td>';
+  if (t.noShop) return '<td class="num">' + payDash('الفرع مش مربوط بمحل في تطبيق الورديات') + '</td><td class="num">' + payDash('الفرع مش مربوط بمحل في تطبيق الورديات') + '</td><td class="num" title="الفرع مش مربوط بتطبيق الورديات — الكاش = الصافي كله"><b>' + money(t.cash) + '</b> ⚠️</td>';
+  return '<td class="num">' + money(t.visa) + '</td><td class="num">' + money(t.wal) + '</td><td class="num"><b>' + money(t.cash) + '</b>' + (t.open ? ' <span title="فيه ' + t.open + ' وردية لسه مفتوحة — هتتحسب لما تتقفل">⏳</span>' : '') + '</td>';
+}
+function payReqCell(t) {
+  if (!t || t.none || !payData || payData.err) return '<td></td>';
+  if (!t.nCol) return '<td style="font-size:12px;color:var(--muted)">مش يوم تحصيل</td>';
+  return '<td class="num"><b style="color:var(--main-2)">' + money(t.req) + '</b></td>';
+}
+function payLeftCell(t) {
+  if (!t || t.none || !payData || payData.err) return '<td></td>';
+  return '<td class="num">' + (t.left > 1 ? '<b style="color:var(--red)">' + money(t.left) + '</b>' : t.left < -1 ? '<b style="color:var(--green)" title="دفع زيادة — بتتخصم من اللي جاي">' + money(t.left) + '</b>' : '<span style="color:var(--green)">0 ✓</span>') + '</td>';
+}
+
+// ---------- 📋 مطلوب النهارده (لكل الفروع) ----------
+async function payToday() {
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML = '<div class="empty">بيجيب مطلوب النهارده…</div>';
+  let j;
+  try { j = await papi('payGet', { from: day(new Date()), to: day(new Date()) }); }
+  catch (e) { $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div><div style="text-align:center;margin-top:10px"><button class="btn ghost" onclick="closeModal()">قفل</button></div>'; return; }
+  payTodayDraw(j);
+}
+function payTodayDraw(j) {
+  const today = j.today, list = (j.stores || []).slice();
+  const byS = {}; list.forEach(s => { byS[s.store] = s; });
+  const order = sSort(list.map(s => s.store));
+  let tot = 0, nDue = 0;
+  const rowsH = order.map(st => {
+    const s = byS[st], b = s.box || {};
+    const fresh = s.today === today;
+    let req = '', note = '';
+    if (!fresh) { req = payDash('لسه ما اتحسبش النهارده'); note = '⏳ حسبة النهارده لسه ما اتعملتش'; }
+    else if (b.col) {
+      req = b.req > 0 ? '<b class="num" style="font-size:16px;color:var(--main-2)">' + money(b.req) + '</b>' : '<span style="color:var(--green);font-weight:700">مفيش مطلوب ✓</span>';
+      if (b.req > 0) { tot += b.req; nDue++; }
+      const parts = [];
+      if (b.from && b.from < today) parts.push('مبيعات من ' + clDayHead(b.from) + ' لحد امبارح');
+      if (b.carry > 1) parts.push('منهم ' + money(Math.min(b.carry, b.req || b.carry)) + ' مترحّل');
+      if (b.short > 1) parts.push('<span style="color:var(--red)">ناقص ' + money(b.short) + ' علشان الكاش مش كفاية — هيترحل</span>');
+      note = parts.join(' · ');
+    } else {
+      req = '<span style="color:var(--muted)">مش يوم تحصيل</span>';
+      note = (b.next ? 'التحصيل الجاي يوم ' + payWd(b.next) + ' (' + clDayHead(b.next) + ')' : '') + (b.acc > 0 ? ' · متجمع لحد دلوقتي <b class="num">' + money(b.acc) + '</b>' : '');
+    }
+    if (fresh && !b.ready) note += (note ? ' · ' : '') + '<span title="أرقام امبارح لسه ما اتقفلتش (المبيعات أو وردية مفتوحة)">⏳ امبارح لسه بيكمل</span>';
+    return '<tr><td><b>' + esc(sn(st)) + '</b>' + (s.shopId ? '' : ' <span title="مش مربوط بمحل في تطبيق الورديات — الفيزا والمحافظ مش محسوبين">⚠️</span>') +
+      '<div style="font-size:11px;color:var(--muted)">' + esc(paySchedTxt(s.sched)) + '</div></td><td>' + req + '</td><td style="font-size:13px">' + note + '</td></tr>';
+  }).join('');
+  const run = j.run || {};
+  $('mbox').innerHTML =
+    '<div class="mhead"><h3>📋 مطلوب تحصيله النهارده · ' + payWd(today) + ' ' + clDayHead(today) + '</h3></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">' +
+    '<div class="stat"><div class="l">المطلوب النهارده</div><div class="v num" style="font-size:24px">' + money(tot) + ' ج</div></div>' +
+    '<div class="stat"><div class="l">فروع عليها تحصيل</div><div class="v num" style="font-size:24px">' + nDue + '</div></div></div>' +
+    '<div style="color:var(--muted);font-size:12px;margin-bottom:8px">المطلوب = 90% من صافي المبيعات (نسبة الفرع) + اللي مترحّل، في حدود الكاش (الصافي − الفيزا − المحافظ من تطبيق الورديات). ' +
+    'اللي بيتدفع النهارده بيبان في حسبة بكرة الصبح.' + (run.day ? ' · آخر حسبة: ' + esc(run.day === today ? 'النهارده ' + (run.at || '') : run.day) : '') + '</div>' +
+    '<table class="tbl"><thead><tr><th>الفرع</th><th>المطلوب</th><th>ملاحظات</th></tr></thead><tbody>' + (rowsH || '<tr><td colspan="3" class="empty">لسه مفيش حسبة — أول حسبة 7:30 الصبح</td></tr>') + '</tbody></table>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">' +
+    (isCol() ? '' : '<button class="btn soft" id="payRunB" onclick="payRunNow()">🔄 احسب تاني دلوقتي</button>') +
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+async function payRunNow() {
+  const b = $('payRunB'); if (b) { b.disabled = true; b.textContent = '⏳ بيحسب… (ممكن ياخد دقيقة)'; }
+  try {
+    const r = await papi('payRun', {});
+    toast(r.complete ? 'اتحسب ✓' : 'اتحسب — ' + (r.stores - r.ready) + ' فرع امبارح بتاعهم لسه ناقص');
+    const j = await papi('payGet', { from: day(new Date()), to: day(new Date()) });
+    if (!$('modal').classList.contains('hidden')) payTodayDraw(j);
+    if (colRng) { await payLoad(colRng); colDraw(); }
+  } catch (e) { toast(msg(e)); if (b) { b.disabled = false; b.textContent = '🔄 احسب تاني دلوقتي'; } }
+}
+
+// ---------- 📅 مواعيد التحصيل + ربط الفرع بمحل تطبيق الورديات ----------
+let payCfgD = null;
+async function paySchedOpen() {
+  $('modal').classList.remove('hidden');
+  $('mbox').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
+  try { payCfgD = await papi('payCfg', {}); }
+  catch (e) { $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div><div style="text-align:center;margin-top:10px"><button class="btn ghost" onclick="closeModal()">قفل</button></div>'; return; }
+  paySchedDraw();
+}
+function paySchedDraw() {
+  const c = payCfgD, shops = c.shops || [];
+  const nameOf = id => (shops.find(x => x.id === id) || {}).name || id;
+  const rows = sSort(c.stores || []).map((st, i) => {
+    const sch = c.sched[st] || [], lk = c.link[st] || '', auto = c.auto[st] || '';
+    const opts = '<option value=""' + (!lk ? ' selected' : '') + '>' + (auto ? 'تلقائي: ' + esc(nameOf(auto)) : 'تلقائي (مفيش محل بنفس الاسم)') + '</option>' +
+      shops.map(s => '<option value="' + esc(s.id) + '"' + (lk === s.id ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') +
+      '<option value="-"' + (lk === '-' ? ' selected' : '') + '>— مش مربوط</option>';
+    const chips = PAY_WD.map(x => '<label class="pwd"><input type="checkbox" data-d="' + x[0] + '"' + (sch.indexOf(x[0]) !== -1 ? ' checked' : '') + ' onchange="paySchedHint(' + i + ')"><span>' + x[1] + '</span></label>').join('');
+    return '<tr data-i="' + i + '" data-st="' + esc(st) + '"><td><b>' + esc(sn(st)) + '</b></td>' +
+      '<td><select class="plink" style="max-width:220px">' + opts + '</select></td>' +
+      '<td><div class="pwds">' + chips + '</div><div class="phint" id="ph' + i + '">' + esc(paySchedTxt(sch)) + '</div></td></tr>';
+  }).join('');
+  $('mbox').innerHTML =
+    '<div class="mhead"><h3>📅 مواعيد التحصيل</h3></div>' +
+    '<div style="color:var(--muted);font-size:13px;margin-bottom:10px;line-height:1.8">علّم الأيام اللي الفرع بيتحصّل فيها. <b>لو مفيش ولا يوم متعلّم = بيتحصّل كل يوم.</b> ' +
+    'يوم التحصيل بيطلب مبيعات الأيام اللي من يوم التحصيل اللي قبله لحد امبارح (مثلًا الاتنين والخميس: الاتنين بيطلب خميس وجمعة وسبت وحد، والخميس بيطلب اتنين وتلات وأربع).<br>' +
+    '«محل تطبيق الورديات» = منين بنجيب الفيزا والمحافظ بتوع الفرع. «تلقائي» = بالاسم.</div>' +
+    '<div style="overflow:auto;max-height:60vh"><table class="tbl" id="paySchT"><thead><tr><th>الفرع</th><th>محل تطبيق الورديات</th><th>أيام التحصيل</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center">' +
+    '<button class="btn green" id="paySaveB" onclick="paySchedSave()">💾 احفظ واحسب</button>' +
+    '<span style="color:var(--muted);font-size:12px">الحفظ بيعيد حسبة المطلوب لكل الفروع (ممكن ياخد دقيقة)</span>' +
+    '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
+}
+function paySchedRow(tr) { return [...tr.querySelectorAll('.pwd input:checked')].map(x => Number(x.dataset.d)); }
+function paySchedHint(i) {
+  const tr = document.querySelector('#paySchT tr[data-i="' + i + '"]'); if (!tr) return;
+  const d = paySchedRow(tr);
+  $('ph' + i).textContent = d.length === 7 ? 'كل يوم' : paySchedTxt(d);
+}
+async function paySchedSave() {
+  const items = [...document.querySelectorAll('#paySchT tbody tr')].map(tr => ({ store: tr.dataset.st, sched: paySchedRow(tr), link: tr.querySelector('.plink').value }));
+  const b = $('paySaveB'); b.disabled = true; b.textContent = '⏳ بيحفظ ويحسب…';
+  try {
+    const r = await papi('paySave', { items });
+    const run = r.run || {};
+    toast(run.ok ? 'اتحفظ واتحسب ✓' : 'اتحفظ ✓ — بس الحسبة ما كملتش، هتتعمل تاني لوحدها');
+    payCfgD = await papi('payCfg', {}); paySchedDraw();
+    if (colRng) { await payLoad(colRng); colDraw(); }
+  } catch (e) { toast(msg(e)); b.disabled = false; b.textContent = '💾 احفظ واحسب'; }
 }
 
 // ---------- إكسل (بلوجو مدقق) و PDF ----------
@@ -2710,6 +2914,13 @@ async function colXlsx() {
   head(wd, 'تقرير التحصيل — تفاصيل الأيام' + colQTag(), ['الفرع', 'التاريخ', 'المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق']);
   list.forEach(s => { const pct = colPct(s); colRes[s].rows.forEach(x => { const e = x.net * pct / 100;
     add(wd, [sn(s), x.date, r2(x.sales), r2(x.ret), r2(x.net), pct, r2(e), r2(x.paid), r2(x.paid - e)], false, 9); }); });
+  if (payData && !payData.err) {
+    const wp = wb.addWorksheet('الكاش والمطلوب');
+    head(wp, 'الكاش والفيزا والمحافظ والمطلوب' + colQTag(), ['الفرع', 'التاريخ', 'صافي المبيعات', 'فيزا', 'محافظ', 'كاش', 'المستهدف', 'يوم تحصيل', 'المطلوب', 'اتحصّل', 'متبقي عليه']);
+    const set = {}; colDaysSel.forEach(d => { set[d] = 1; });
+    list.forEach(s => { const p = payData.by[s]; if (!p) return; (p.rows || []).filter(x => set[x.d]).forEach(x => {
+      add(wp, [sn(s), x.d, r2(x.net), r2(x.visa), r2(x.wal), r2(x.cash), r2(x.tgt), x.col ? 'أيوه' : '', x.col ? r2(x.req) : '', r2(x.paid), r2(x.left)], false); }); });
+  }
   const tag = colRng.from === colRng.to ? colRng.from : colRng.from + ' - ' + colRng.to;
   try { const out = await wb.xlsx.writeBuffer(); dl(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'تقرير التحصيل - ' + tag + (colQTag() ? ' - ' + sheetName($('clQ').value.trim()) : '') + '.xlsx'); }
   catch (e) { toast(msg(e)); }
