@@ -111,8 +111,14 @@ def main():
     key_hex = os.environ.get('WH_KEY', '').strip()
     if not url or not user or not pw or len(key_hex) != 64:
         fail('أسرار ناقصة: لازم WH_URL و WH_USER و WH_PASS و WH_KEY في إعدادات الريبو')
+    # الرابط ممكن يتحط زي ما بيتفتح من المتصفح (.../modern/login.php?lan=ar): ناخد الفولدر بس
+    url = url.split('#')[0].split('?')[0]
+    last = url.rstrip('/').rsplit('/', 1)[-1]
+    if not url.endswith('/') and '.' in last and not url.rstrip('/').endswith('//' + last):
+        url = url[:len(url) - len(last)]
     if not url.endswith('/'):
         url += '/'
+    print('رابط السيستم: ' + url)
     key = bytes.fromhex(key_hex)
 
     items = parse(download(url, user, pw))
