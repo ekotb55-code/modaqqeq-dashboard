@@ -51,16 +51,16 @@ def download(url, user, pw):
         r = s.post(url + 'logincheck.php', data={'username': user, 'password': pw, 'lang': 'ar'},
                    headers={'X-Requested-With': 'XMLHttpRequest'}, allow_redirects=False, timeout=60)
     except requests.RequestException as e:
-        fail('مش قادرين نوصل لسيستم المخزن: ' + type(e).__name__)
+        fail('مش قادرين نوصل للسيستم: ' + type(e).__name__)
     try:
         ok = int(r.text.strip()) > 0
     except ValueError:
         ok = False
     if not ok:
-        fail('الدخول على سيستم المخزن فشل - راجع WH_USER و WH_PASS (كود %d)' % r.status_code)
+        fail('الدخول على السيستم فشل - راجع اسم المستخدم وكلمة السر (كود %d)' % r.status_code)
     r = s.get(url + 'items/download_items.php?s=true', allow_redirects=False, timeout=180)
     if r.status_code != 200:
-        fail('تحميل ملف الأصناف من سيستم المخزن فشل (كود %d)' % r.status_code)
+        fail('تحميل ملف الأصناف من السيستم فشل (كود %d)' % r.status_code)
     return r.content.decode('cp1256', errors='replace')
 
 
