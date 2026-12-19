@@ -1,8 +1,10 @@
-name: نسخ الأصناف (أبو سمرة + عمو مصطفى)
+name: نسخ الأصناف (أبو سمرة + المحلات)
 
 # نسخ الأصناف اللي التطبيق المجمع بيحمّلها من GitHub (فرع wh-data، متشفّرة):
 #   أبو سمرة (نسخة المخزن الرئيسي) — في أول wh-data — 9 ص، 12، 3، 6، 9 م بتوقيت القاهرة (الشتا UTC+2)
-#   ماركت عمو مصطفى (سيستم المحل) — في wh-data/amo/ — مرتين: 8:47 ص و 3:47 م
+#   المحلات اللي مش أبو سمرة (كل سطر في «ربط برامج البيع» رابطه pos-assists — عمو مصطفى، زاد الشام…)
+#   — كل محل في wh-data/s/<id>/ + فهرس wh-data/shops.json — مرتين: 8:47 ص و 3:47 م
+#   القايمة بتيجي من سكريبت «قايمة المحلات» على جوجل (apps-script/shop-list في jard-app) متشفّرة بـ SHOPS_KEY
 # وممكن يتشغّل بإيدك من تبويب Actions ← Run workflow ← تختار المحل
 on:
   schedule:
@@ -11,10 +13,10 @@ on:
   workflow_dispatch:
     inputs:
       src:
-        description: 'أنهي نسخة؟ (abosamra = أبو سمرة، amo = عمو مصطفى، all = الاتنين)'
+        description: 'أنهي نسخة؟ (abosamra = أبو سمرة، shops = المحلات، all = الكل)'
         type: choice
         default: all
-        options: [abosamra, amo, all]
+        options: [abosamra, shops, all]
 
 permissions:
   contents: write
@@ -38,9 +40,10 @@ jobs:
         run: |
           SRC="${{ github.event.inputs.src }}"
           if [ "${{ github.event_name }}" = "schedule" ]; then
-            if [ "${{ github.event.schedule }}" = "47 6,13 * * *" ]; then SRC=amo; else SRC=abosamra; fi
+            if [ "${{ github.event.schedule }}" = "47 6,13 * * *" ]; then SRC=shops; else SRC=abosamra; fi
           fi
-          [ -z "$SRC" ] && SRC=abosamra
+          [ -z "$SRC" ] && SRC=all
+          [ "$SRC" = "amo" ] && SRC=shops
           echo "src=$SRC" >> "$GITHUB_OUTPUT"
           echo "النسخة: $SRC"
 
@@ -64,15 +67,19 @@ jobs:
           WH_MIN: '1000'
         run: python3 .github/wh-items/publish.py out old skip-abosamra
 
-      - name: ماركت عمو مصطفى — سيستم المحل
-        if: steps.which.outputs.src == 'amo' || steps.which.outputs.src == 'all'
+      - name: المحلات (من تاب ربط برامج البيع)
+        if: steps.which.outputs.src == 'shops' || steps.which.outputs.src == 'all'
         env:
-          WH_URL: ${{ secrets.AMO_URL }}
-          WH_USER: ${{ secrets.AMO_USER }}
-          WH_PASS: ${{ secrets.AMO_PASS }}
+          SHOPS_URL: SHOPS_URL_PLACEHOLDER
+          SHOPS_KEY: ${{ secrets.SHOPS_KEY }}
           WH_KEY: ${{ secrets.WH_KEY }}
-          WH_MIN: '100'
-        run: python3 .github/wh-items/publish.py out/amo old/amo skip-amo
+        run: |
+          if [ -z "$SHOPS_KEY" ] || [ "$SHOPS_URL" = "SHOPS_URL_PLACEHOLDER" ]; then
+            echo "::notice::نسخ المحلات لسه ما اتجهزتش (SHOPS_KEY أو رابط سكريبت قايمة المحلات ناقص)"; exit 0
+          fi
+          cd .github/wh-items
+          python3 shops.py ../../out ../../old
+          rm -rf ../../out/amo
 
       - name: الرفع على فرع wh-data
         run: |

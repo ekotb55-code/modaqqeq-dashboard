@@ -107,12 +107,17 @@ def encrypt(key, data):
 def main():
     # out_dir: فولدر النسخة الجديدة (فيه نسخة من القديم)، old_dir: النسخة اللي على wh-data، flag: ملف بيتعمل لو مفيش تغيير
     out_dir, old_dir, flag = sys.argv[1], sys.argv[2], sys.argv[3]
-    os.makedirs(out_dir, exist_ok=True)
     url = os.environ.get('WH_URL', '').strip()
     user, pw = os.environ.get('WH_USER', '').strip(), os.environ.get('WH_PASS', '')
     key_hex = os.environ.get('WH_KEY', '').strip()
     if not url or not user or not pw or len(key_hex) != 64:
         fail('أسرار ناقصة: لازم WH_URL و WH_USER و WH_PASS و WH_KEY في إعدادات الريبو')
+    return run(url, user, pw, key_hex, out_dir, old_dir, flag, MIN_ITEMS)
+
+
+def run(url, user, pw, key_hex, out_dir, old_dir, flag, min_items):
+    """بيرجع: 'new' (نسخة جديدة) أو 'same' (مفيش تغيير)، وبيعمل fail (SystemExit) لو حاجة غلط"""
+    os.makedirs(out_dir, exist_ok=True)
     # الرابط ممكن يتحط زي ما بيتفتح من المتصفح (.../modern/login.php?lan=ar): ناخد الفولدر بس
     url = url.split('#')[0].split('?')[0]
     last = url.rstrip('/').rsplit('/', 1)[-1]
@@ -124,7 +129,7 @@ def main():
     key = bytes.fromhex(key_hex)
 
     items = parse(download(url, user, pw))
-    if len(items) < MIN_ITEMS:
+    if len(items) < min_items:
         fail('عدد الأصناف اللي نزلت (%d) قليل جداً - ما نشرناش للحماية' % len(items))
     items.sort(key=lambda x: (x[0], x[1]))
     h = hashlib.sha256(json.dumps(items, ensure_ascii=False, separators=(',', ':')).encode()).hexdigest()[:16]
@@ -137,8 +142,9 @@ def main():
         pass
     if old.get('h') == h and os.path.exists(os.path.join(old_dir, old.get('file', '-'))):
         print('مفيش تغيير من آخر نسخة (%s) - مش هننشر' % old.get('v'))
-        open(flag, 'w').close()
-        return
+        if flag:
+            open(flag, 'w').close()
+        return 'same'
 
     now = datetime.datetime.now(datetime.timezone.utc)
     v = now.strftime('%Y%m%d%H%M%S')
@@ -156,6 +162,7 @@ def main():
         json.dump({'v': v, 'h': h, 'at': now.isoformat(timespec='seconds'), 'n': len(items), 'file': fname,
                    'prev': old.get('file', '')}, fh, ensure_ascii=False)
     print('نسخة جديدة %s — %d صنف — %d كيلوبايت' % (v, len(items), len(blob) // 1024))
+    return 'new'
 
 
 if __name__ == '__main__':
