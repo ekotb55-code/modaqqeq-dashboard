@@ -13,7 +13,7 @@ on:
       src:
         description: 'أنهي نسخة؟ (abosamra = أبو سمرة، amo = عمو مصطفى، all = الاتنين)'
         type: choice
-        default: abosamra
+        default: all
         options: [abosamra, amo, all]
 
 permissions:
