@@ -1,11 +1,20 @@
-name: نسخة أصناف المخزن (أبو سمرة)
+name: نسخ الأصناف (أبو سمرة + عمو مصطفى)
 
-# كل 3 ساعات في وقت الشغل: 9 ص، 12، 3، 6، 9 م بتوقيت القاهرة (الشتا UTC+2)
-# وممكن يتشغّل بإيدك من تبويب Actions ← «نسخة أصناف المخزن» ← Run workflow
+# نسخ الأصناف اللي التطبيق المجمع بيحمّلها من GitHub (فرع wh-data، متشفّرة):
+#   أبو سمرة (نسخة المخزن الرئيسي) — في أول wh-data — 9 ص، 12، 3، 6، 9 م بتوقيت القاهرة (الشتا UTC+2)
+#   ماركت عمو مصطفى (سيستم المحل) — في wh-data/amo/ — مرتين: 8:47 ص و 3:47 م
+# وممكن يتشغّل بإيدك من تبويب Actions ← Run workflow ← تختار المحل
 on:
   schedule:
     - cron: '17 7,10,13,16,19 * * *'
+    - cron: '47 6,13 * * *'
   workflow_dispatch:
+    inputs:
+      src:
+        description: 'أنهي نسخة؟ (abosamra = أبو سمرة، amo = عمو مصطفى، all = الاتنين)'
+        type: choice
+        default: abosamra
+        options: [abosamra, amo, all]
 
 permissions:
   contents: write
@@ -17,38 +26,61 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: .github/wh-items
           fetch-depth: 1
 
+      - name: أنهي نسخة
+        id: which
+        run: |
+          SRC="${{ github.event.inputs.src }}"
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            if [ "${{ github.event.schedule }}" = "47 6,13 * * *" ]; then SRC=amo; else SRC=abosamra; fi
+          fi
+          [ -z "$SRC" ] && SRC=abosamra
+          echo "src=$SRC" >> "$GITHUB_OUTPUT"
+          echo "النسخة: $SRC"
+
       - name: النسخة اللي فاتت
         run: |
-          mkdir -p old out
+          mkdir -p old
           if git fetch --depth 1 origin wh-data 2>/dev/null; then
             git archive FETCH_HEAD | tar -x -C old || true
           fi
-          ls -la old
+          cp -r old out
+          ls -laR old | head -30
+          pip install --quiet requests
 
-      - name: سحب أصناف المخزن وتشفيرها
+      - name: أبو سمرة — نسخة المخزن
+        if: steps.which.outputs.src == 'abosamra' || steps.which.outputs.src == 'all'
         env:
           WH_URL: ${{ secrets.WH_URL }}
           WH_USER: ${{ secrets.WH_USER }}
           WH_PASS: ${{ secrets.WH_PASS }}
           WH_KEY: ${{ secrets.WH_KEY }}
-        run: |
-          pip install --quiet requests
-          python3 .github/wh-items/publish.py out old
+          WH_MIN: '1000'
+        run: python3 .github/wh-items/publish.py out old skip-abosamra
+
+      - name: ماركت عمو مصطفى — سيستم المحل
+        if: steps.which.outputs.src == 'amo' || steps.which.outputs.src == 'all'
+        env:
+          WH_URL: ${{ secrets.AMO_URL }}
+          WH_USER: ${{ secrets.AMO_USER }}
+          WH_PASS: ${{ secrets.AMO_PASS }}
+          WH_KEY: ${{ secrets.WH_KEY }}
+          WH_MIN: '100'
+        run: python3 .github/wh-items/publish.py out/amo old/amo skip-amo
 
       - name: الرفع على فرع wh-data
         run: |
-          if [ -f out/SKIP ]; then echo "مفيش تغيير"; exit 0; fi
+          if diff -r old out >/dev/null; then echo "مفيش تغيير"; exit 0; fi
           cd out
           git init -q -b wh-data
           git config user.name "modaqqeq-bot"
           git config user.email "modaqqeq-bot@users.noreply.github.com"
           git add -A
-          git commit -q -m "نسخة أصناف المخزن $(date -u +%Y-%m-%dT%H:%MZ)"
+          git commit -q -m "نسخ الأصناف (${{ steps.which.outputs.src }}) $(date -u +%Y-%m-%dT%H:%MZ)"
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:wh-data

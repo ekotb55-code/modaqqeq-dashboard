@@ -13,7 +13,7 @@ import gzip, hashlib, json, os, re, secrets, sys, datetime
 import requests
 
 SKIP_CATS = ['أرشيف أصناف قديمة']
-MIN_ITEMS = 1000  # أقل من كده يبقى الملف ناقص: ما ننشرش
+MIN_ITEMS = int(os.environ.get('WH_MIN') or 1000)  # أقل من كده يبقى الملف ناقص: ما ننشرش
 
 
 def fail(msg):
@@ -105,7 +105,9 @@ def encrypt(key, data):
 
 
 def main():
-    out_dir, old_dir = sys.argv[1], sys.argv[2]
+    # out_dir: فولدر النسخة الجديدة (فيه نسخة من القديم)، old_dir: النسخة اللي على wh-data، flag: ملف بيتعمل لو مفيش تغيير
+    out_dir, old_dir, flag = sys.argv[1], sys.argv[2], sys.argv[3]
+    os.makedirs(out_dir, exist_ok=True)
     url = os.environ.get('WH_URL', '').strip()
     user, pw = os.environ.get('WH_USER', '').strip(), os.environ.get('WH_PASS', '')
     key_hex = os.environ.get('WH_KEY', '').strip()
@@ -135,7 +137,7 @@ def main():
         pass
     if old.get('h') == h and os.path.exists(os.path.join(old_dir, old.get('file', '-'))):
         print('مفيش تغيير من آخر نسخة (%s) - مش هننشر' % old.get('v'))
-        open(os.path.join(out_dir, 'SKIP'), 'w').close()
+        open(flag, 'w').close()
         return
 
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -146,10 +148,10 @@ def main():
     fname = 'items-%s.bin' % v
     with open(os.path.join(out_dir, fname), 'wb') as fh:
         fh.write(blob)
-    # النسخة اللي فاتت بتفضل (موبايل ممكن يكون قرا ver.json القديم من الكاش)
-    if old.get('file') and os.path.exists(os.path.join(old_dir, old['file'])):
-        with open(os.path.join(old_dir, old['file']), 'rb') as a, open(os.path.join(out_dir, old['file']), 'wb') as b:
-            b.write(a.read())
+    # النسخة اللي فاتت بتفضل (موبايل ممكن يكون قرا ver.json القديم من الكاش)، والأقدم منها تتشال
+    for f in os.listdir(out_dir):
+        if re.fullmatch(r'items-\d+\.bin', f) and f not in (fname, old.get('file')):
+            os.remove(os.path.join(out_dir, f))
     with open(os.path.join(out_dir, 'ver.json'), 'w', encoding='utf-8') as fh:
         json.dump({'v': v, 'h': h, 'at': now.isoformat(timespec='seconds'), 'n': len(items), 'file': fname,
                    'prev': old.get('file', '')}, fh, ensure_ascii=False)
