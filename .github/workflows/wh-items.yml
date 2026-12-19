@@ -70,7 +70,7 @@ jobs:
       - name: المحلات (من تاب ربط برامج البيع)
         if: steps.which.outputs.src == 'shops' || steps.which.outputs.src == 'all'
         env:
-          SHOPS_URL: SHOPS_URL_PLACEHOLDER
+          SHOPS_URL: https://script.google.com/macros/s/AKfycbzDpj8SwQUR9qH6FSHtIP_GssbFmEVHU7zT7LHh1tI6BVeJc8R8gSXm5MLUSPtIxoC7/exec
           SHOPS_KEY: ${{ secrets.SHOPS_KEY }}
           WH_KEY: ${{ secrets.WH_KEY }}
         run: |
