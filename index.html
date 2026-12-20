@@ -607,6 +607,31 @@
   .t-done-red { background: #FDE2E2; color: #C62828; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(224,57,62,.15); } }
   .pane { background: var(--card); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); min-height: 300px; }
+  /* 🔔 التجديدات */
+  .rnw-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .rnw-top h2 { margin: 0; color: var(--navy); font-size: 20px; }
+  .rnw-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .rnw-chip { border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 12px; font-weight: 700; font-size: 13px; cursor: pointer; font-family: inherit; }
+  .rnw-chip.on { border-color: var(--blue); background: var(--sky); color: var(--blue-2); }
+  .rnw-chip b { margin-inline-start: 4px; }
+  .rnw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .rnw-card { border: 1.5px solid var(--line); border-inline-start: 6px solid #22A04B; border-radius: 16px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
+  .rnw-card.soon { border-inline-start-color: #E67E00; background: #FFFBF4; }
+  .rnw-card.late { border-inline-start-color: #C62828; background: #FFF6F6; }
+  .rnw-card.off { border-inline-start-color: #9AA5B1; opacity: .75; }
+  .rnw-card .h { display: flex; align-items: center; gap: 8px; }
+  .rnw-card .h b { font-size: 16px; color: var(--navy); flex: 1; }
+  .rnw-card .when { font-weight: 800; font-size: 14px; }
+  .rnw-card.late .when { color: #C62828; } .rnw-card.soon .when { color: #B85F00; } .rnw-card .when.ok { color: var(--green); }
+  .rnw-card .meta { font-size: 13px; color: var(--muted); line-height: 1.8; }
+  .rnw-card .meta span { white-space: nowrap; margin-inline-end: 10px; }
+  .rnw-card .acts { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+  .rnw-card .acts .btn { padding: 5px 12px; font-size: 13px; }
+  .rnw-form label { display: block; font-size: 13px; font-weight: 700; color: var(--navy); margin: 8px 0 3px; }
+  .rnw-form input, .rnw-form select, .rnw-form textarea { width: 100%; box-sizing: border-box; border: 1.5px solid var(--line); border-radius: 10px; padding: 8px 10px; font-family: inherit; font-size: 14px; }
+  .rnw-form .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rnw-log { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .rnw-log th, .rnw-log td { border-bottom: 1px solid var(--line); padding: 6px; text-align: start; }
   #pageShifts .pane { min-height: 0; margin-bottom: 12px; }
   .ordlog th { text-align: start; color: var(--muted); font-weight: 700; padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
   .ordlog td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -1207,6 +1232,7 @@
         <button id="navRep" onclick="page('rep')"><i>📊</i><span>تقارير الفروع</span></button>
         <button id="navOrd" onclick="page('ord')"><i>🔁</i><span>الطلبات الدورية</span></button>
         <button id="navJinv" onclick="page('jinv')"><i>📣</i><span>طلبات الجرد</span><span class="nbadge hidden" id="jinvBadge"></span></button>
+        <button id="navRnw" onclick="page('rnw')"><i>🔔</i><span>التجديدات</span><span class="nbadge hidden" id="rnwBadge"></span></button>
       </div>
       <span class="sp"></span>
       <span class="net good" id="netPill" onclick="netInfo()" title="سرعة النت"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i></span><span id="netTxt">النت...</span></span>
@@ -1272,6 +1298,7 @@
   <div class="main hidden" id="pageRep"></div>
   <div class="main hidden" id="pageOrd"></div>
   <div class="main hidden" id="pageJinv"></div>
+  <div class="main hidden" id="pageRnw"></div>
   <div class="team-page hidden" id="pageTeam">
     <div class="tside" id="tSide"><div class="empty"><span class="spin"></span></div></div>
     <div class="tmain" id="tMain"><div class="empty">👈 اختار محادثة</div></div>
@@ -1307,6 +1334,7 @@ const imgCache = {};
 const BUSY_LBL = {
   dInvoice: 'بنفتح الفاتورة', dPosBill: 'بنجيب الفاتورة من البرنامج', dPosLive: 'بنجهّز لينك الفاتورة', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
   dLineEdit: 'بنحفظ تعديل الصنف', dLineOrder: 'بنحفظ ترتيب الأصناف', dDone: 'بنحفظ إدخال الفاتورة', dReject: 'بنرفض الفاتورة',
+  dRnwSave: 'بنحفظ بند التجديد', dRnwDone: 'بنسجّل التجديد', dRnwDel: 'بنمسح البند',
   dReceive: 'بنستلم الفاتورة', dQaApprove: 'بنحفظ مراجعة الجودة', dQaReturn: 'بنرجّع الفاتورة للدعم بملاحظات الجودة'
 };
 const busyJobs = {}; let busySeq = 0, busyTick = null;
@@ -1720,6 +1748,7 @@ function showApp() {
   woStart();
   umStart();
   jinvBg();
+  rnwBg();
   luBg();
   if ('Notification' in window && Notification.permission === 'granted') setupPush();
 }
@@ -1739,6 +1768,9 @@ function page(p) {
   $('pageJinv').classList.toggle('hidden', p !== 'jinv');
   $('navJinv').classList.toggle('on', p === 'jinv');
   if (p === 'jinv') jinvLoad(); else jinvStop();
+  $('pageRnw').classList.toggle('hidden', p !== 'rnw');
+  $('navRnw').classList.toggle('on', p === 'rnw');
+  if (p === 'rnw') rnwLoad();
   $('pageInv').classList.toggle('hidden', p !== 'inv');
   $('pagePerf').classList.toggle('hidden', p !== 'perf');
   $('pageStores').classList.toggle('hidden', p !== 'stores');
@@ -2484,7 +2516,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '15/12 - 1';
+const DASH_BUILD = '19/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4120,6 +4152,7 @@ function tourSteps() {
     { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص» - أو تدوس «🔄 افحص كل الفروع» فيلف عليهم واحد واحد ويطلعلك جدول بكل فرع، واللي فيه مشكلة مكتوب سببها.\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.\nبعد فحص كل الفروع: «🏭 عرّف الناقص في كل الفروع» بدوسة واحدة، و«🖨 اطبع التقرير» بلوجو مدقق. ولو حد طلبات جوجل خلص بيقف، و«▶ كمّل» يكمّل من نفس الفرع.' },
     { el: '#bsBtn', t: 'ظبّط أصناف الفرع على المخزن 🧹', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🧹 ظبّط أصناف الفرع على المخزن»: تختار الفرع وتدوس «🔍 معاينة» (مش بتغيّر حاجة).\nأي صنف باركوده مش في المخزن بيتأرشف واسمه يبدأ بـ«ارشيف»، واللي اتأرشف غلط بيرجع لتصنيفه.\nشيل علامة الصح من اللي مش عايزه، ودوس «✅ نفّذ» - التنفيذ بيكمّل لوحده حتى لو قفلت الشاشة. وفيه «⬇️ إكسل» بلوجو مدقق.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
+    { el: '#navRnw', t: 'التجديدات 🔔', b: 'كل السيرفرات والدعم والاشتراكات اللي بتتجدد، بميعادها ومبلغها والجهة اللي بنجدد عندها.\nالعلامة الحمرا جنبها = عدد البنود اللي ميعادها قرّب أو فات.\n🔴 فات ميعاده، 🟠 قرّب، 🟢 لسه بدري - ومترتبة بالأقرب.\nوبيوصلك إشعار قبل الميعاد بأسبوع، وقبله بيوم، ويوم الميعاد، وكل يوم لو الميعاد فات.\nالإضافة والتعديل و«✅ اتجدد» للمدير بس، و«اتجدد» بيحسب الميعاد الجاي لوحده.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
     { el: '#taskNewBtn', t: 'التاسكات 📋', b: 'من «＋ تاسك» تبعت شغل لمحل أو لكذا محل، مرة واحدة أو متكررة.\nتقدر تحط صور 📷 (أو تلزق صورة) وتسجيل صوتي 🎙️ يشرح المطلوب - بيظهروا في التاسك، والصورة تتفتح كبيرة بدوسة.\nولتاسك موجودة: افتحها ودوس «📎 صور وتسجيل».' },
     { el: '#listPane', k: 'lu_qa', t: 'التحميل والتفريغ 🚚', b: 'صورة السيستم: دوس، أو اسحب الصورة، أو الصق Ctrl+V بعد سكرين شوت.\n"تم رفع الكمية" بيبعت الطلب للجودة 🔍: زميلك يقارن شيت المندوب بصورة السيستم جنب بعض ويعتمد ✅ أو يرجّع ↩️.\nالمندوب بيستلم الصورة بعد الاعتماد بس.' },
@@ -4157,6 +4190,7 @@ function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoic
 const TOUR_SAY = {
   'ظبّط أصناف الفرع على المخزن 🧹': 'ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. تِخْتار الفَرْع، وتِدوس مُعايْنَة، وِدي مِش بِتْغَيَّر حاجَة. أَيّ صِنْف الباركود بِتاعُه مِش في المَخْزَن، بِيِتْأَرْشِف، واسْمُه يِبْدَأ بِكِلْمِة أَرْشيف. واللي اتْأَرْشِف غَلَط، بِيِرْجَع لِتَصْنيفُه. شيل عَلامِة الصَّحّ مِن اللي مِش عايْزُه، ودوس نَفِّذ. التَّنْفيذ بِيْكَمِّل لِوَحْدُه، حَتّى لَوْ قَفَلْت الشّاشَة. وفيه كَمان إِكْسِل بِلوجو مُدَقِّق.',
   'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. أَوْ تِدوس اِفْحَص كُلّ الفُروع، فَيِلِفّ عَلِيهُم واحِد واحِد، ويِطْلَعْلَك جَدْوَل بِكُلّ فَرْع، واللي فيه مُشْكِلَة مَكْتوب سَبَبْها. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ. وبَعْد فَحْص كُلّ الفُروع، دُوس عَرَّف النّاقِص في كُلّ الفُروع، بِدوسَة واحْدَة، واطْبَع التَّقْرير بِلوجو مُدَقِّق. ولَوْ حَدّ طَلَبات جوجِل خِلِص، بِيُقَف، ودُوس كَمِّل، يِكَمِّل مِن نَفْس الفَرْع.',
+  'التجديدات 🔔': 'التَّجْديدات. هِنا كُلّ السِّيرْفَرات، والدَّعْم، والاشْتِراكات اللي بِتِتْجَدِّد، بِميعادْها، ومَبْلَغْها، والجِهَة اللي بِنْجَدِّد عَنْدَها. العَلامَة الحَمْرا جَنْبَها، هِيَّ عَدَد البُنود اللي ميعادْها قَرَّب أَوْ فات. الأَحْمَر فات ميعادُه، والبُرْتُقاني قَرَّب، والأَخْضَر لِسَّه بَدْري. وبِيوصَلَك إِشْعار قَبْل الميعاد بِأُسْبوع، وقَبْلُه بِيوم، ويوم الميعاد، وكُلّ يوم لَوْ الميعاد فات. الإِضافَة والتَّعْديل، وزُرار اتْجَدِّد، لِلمُدير بَسّ. واتْجَدِّد بِيِحْسِب الميعاد الجّايّ لِوَحْدُه.',
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
   'النافذة الجديدة 🪟': 'النّافْذَة الجِديدَة. دُوس عَلى أَيّ فاتورَة، أَوْ تاسْك، أَوْ تَذْكَرَة، أَوْ تَحْميل: هَتِتْفِتِح في نافْذَة كِبيرَة في نُصّ الشّاشَة، وتِشْتَغَل فيها عَلى طول. فُوق عَلى الشِّمال: عَلامِة الشَّرْطَة بِتْصَغَّرْها لِشَريط تَحْت، تِدوس عَلِيه تِرْجَع زَيّ ما سِبْتَها. وعَلامِة الإِكْس بِتِقْفِلْها. ويِنْفَع تْصَغَّر كَذا حاجَة مَعَ بَعْض.',
@@ -10025,6 +10059,130 @@ function dpMax() {
   try { new ResizeObserver(put).observe(p); } catch (e) { addEventListener('resize', put); }
   put();
 })();
+
+// ===================== 🔔 التجديدات (سيرفرات / دعم / اشتراكات) =====================
+let rnw = null, rnwBgT = null, rnwF = 'all';
+const RNW_ICON = { 'سيرفر': '🖥️', 'دعم': '🛟', 'اشتراك': '🔁', 'تاني': '📌' };
+function rnwMax(x) { return Math.max.apply(null, (x.before && x.before.length) ? x.before : [7]); }
+function rnwState(x) {
+  if (x.status !== 'شغال') return 'off';
+  if (x.days == null) return 'ok';
+  if (x.days < 0) return 'late';
+  return x.days <= rnwMax(x) ? 'soon' : 'ok';
+}
+function rnwBadge() {
+  const n = rnw ? rnw.items.filter(x => { const s = rnwState(x); return s === 'late' || s === 'soon'; }).length : 0;
+  const b = $('rnwBadge'); if (!b) return;
+  b.textContent = n; b.classList.toggle('hidden', !n);
+}
+function rnwBg() {
+  if (rnwBgT) return;
+  const go = async () => { if (!token || !$('pageRnw').classList.contains('hidden')) return; try { rnw = await api('dRnwList', { token }); rnwBadge(); } catch (e) {} };
+  go(); rnwBgT = setInterval(() => { if (!document.hidden) go(); }, 600000);
+}
+async function rnwLoad(quiet) {
+  if (!quiet && !rnw) $('pageRnw').innerHTML = '<div class="pane"><div class="empty"><span class="spin"></span></div></div>';
+  try { rnw = await api('dRnwList', { token }); rnwBadge(); rnwRender(); }
+  catch (e) { if (!quiet) $('pageRnw').innerHTML = '<div class="pane"><div class="empty">' + esc(msg(e)) + ' <button class="btn soft" onclick="rnwLoad()">حاول تاني</button></div></div>'; }
+}
+function rnwDate(k) {
+  const m = String(k || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return esc(k || '—');
+  return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+function rnwWhen(x) {
+  if (x.status !== 'شغال') return '⏸ متوقف';
+  if (x.days == null) return '—';
+  if (x.days < 0) return '🔴 فات ميعاده من ' + (-x.days) + ' يوم';
+  if (x.days === 0) return '⏰ ميعاده النهارده';
+  if (x.days === 1) return '🟠 ميعاده بكرة';
+  return (x.days <= rnwMax(x) ? '🟠' : '🟢') + ' فاضل ' + x.days + ' يوم';
+}
+function rnwRender() {
+  if (!rnw) return;
+  const it = rnw.items, cnt = { all: it.length, late: 0, soon: 0, off: 0 };
+  it.forEach(x => { const s = rnwState(x); if (cnt[s] != null) cnt[s]++; });
+  const types = [...new Set(it.map(x => x.type))];
+  const chip = (k, t) => '<button class="rnw-chip' + (rnwF === k ? ' on' : '') + '" onclick="rnwF=\'' + k + '\';rnwRender()">' + t + (cnt[k] != null ? '<b>' + cnt[k] + '</b>' : '') + '</button>';
+  const list = it.filter(x => rnwF === 'all' || (rnwF.indexOf('t:') === 0 ? x.type === rnwF.slice(2) : rnwState(x) === rnwF));
+  let h = '<div class="pane"><div class="rnw-top"><h2>🔔 التجديدات</h2><div class="rnw-chips">' +
+    chip('all', 'الكل') + chip('late', '🔴 فات ميعاده') + chip('soon', '🟠 قرّب') + chip('off', '⏸ متوقف') +
+    types.map(t => '<button class="rnw-chip' + (rnwF === 't:' + t ? ' on' : '') + '" onclick="rnwF=\'t:' + esc(t) + '\';rnwRender()">' + (RNW_ICON[t] || '📌') + ' ' + esc(t) + '</button>').join('') +
+    '</div><span class="sp" style="flex:1"></span>' +
+    '<button class="btn soft" onclick="rnwLogDlg()">📜 السجل</button>' +
+    (rnw.boss ? '<button class="btn" onclick="rnwDlg()">＋ بند جديد</button>' : '') +
+    '<button class="btn soft" onclick="rnwLoad()" title="تحديث">⟳</button></div>';
+  if (!it.length) h += '<div class="empty">لسه مفيش ولا بند' + (rnw.boss ? ' - دوس «＋ بند جديد» وضيف السيرفرات والدعم والاشتراكات بمواعيدها' : '') + '</div>';
+  else if (!list.length) h += '<div class="empty">مفيش بنود هنا</div>';
+  else h += '<div class="rnw-grid">' + list.map(x => {
+    const s = rnwState(x);
+    return '<div class="rnw-card ' + s + '"><div class="h"><span style="font-size:20px">' + (RNW_ICON[x.type] || '📌') + '</span><b>' + esc(x.name) + '</b><span class="badge" style="background:var(--sky);color:var(--blue-2)">' + esc(x.type) + '</span></div>' +
+      '<div class="when' + (s === 'ok' ? ' ok' : '') + '">' + rnwWhen(x) + '</div>' +
+      '<div class="meta"><span>📅 ' + rnwDate(x.due) + '</span><span>🔁 ' + esc(x.cycle) + '</span>' +
+      (x.amount ? '<span>💰 ' + esc(x.amount) + '</span>' : '') + (x.pay ? '<span>💳 ' + esc(x.pay) + '</span>' : '') +
+      (x.owner ? '<span>👤 ' + esc(x.owner) + '</span>' : '') + (x.provider ? '<span>🏢 ' + esc(x.provider) + '</span>' : '') +
+      (x.last ? '<span>✅ آخر تجديد ' + esc(x.last) + (x.lastBy ? ' - ' + esc(x.lastBy) : '') + '</span>' : '') + '</div>' +
+      (x.notes ? '<div class="meta" style="white-space:pre-wrap">📝 ' + esc(x.notes) + '</div>' : '') +
+      '<div class="acts">' + (rnw.boss ? (x.status === 'شغال' ? '<button class="btn green" onclick="rnwDoneDlg(\'' + esc(x.id) + '\')">✅ اتجدد</button>' : '') +
+        '<button class="btn soft" onclick="rnwDlg(\'' + esc(x.id) + '\')">✏️ تعديل</button>' +
+        '<button class="btn ghost" onclick="rnwDel(\'' + esc(x.id) + '\')" title="امسح">🗑</button>' : '') +
+        '<button class="btn ghost" onclick="rnwLogDlg(\'' + esc(x.id) + '\')">📜 السجل</button></div></div>';
+  }).join('') + '</div>';
+  $('pageRnw').innerHTML = h + '</div>';
+}
+function rnwDlg(id) {
+  const x = id ? rnw.items.find(i => i.id === id) : { type: 'سيرفر', cycle: 'شهري', before: [7, 1, 0], status: 'شغال' };
+  if (!x) return toast('البند ده اتمسح - اعمل تحديث');
+  const opt = (arr, v) => arr.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+  dlg('<div class="rnw-form"><h3 style="margin:0 0 6px;color:var(--navy)">' + (id ? '✏️ تعديل بند' : '＋ بند تجديد جديد') + '</h3>' +
+    '<label>الاسم *</label><input id="rnName" value="' + esc(x.name || '') + '" placeholder="مثلاً: سيرفر pos-assist أو دعم نسخة القوصية">' +
+    '<div class="two"><div><label>النوع</label><select id="rnType">' + opt(rnw.types, x.type) + '</select></div>' +
+    '<div><label>كل قد إيه</label><select id="rnCycle">' + opt(rnw.cycles, x.cycle) + '</select></div></div>' +
+    '<div class="two"><div><label>ميعاد التجديد الجاي *</label><input id="rnDue" type="date" value="' + esc(x.due || '') + '"></div>' +
+    '<div><label>يفكّرني قبلها بكام يوم</label><input id="rnBefore" value="' + esc((x.before || [7, 1, 0]).join(', ')) + '" placeholder="7, 1, 0"></div></div>' +
+    '<div class="two"><div><label>تابع لمين</label><input id="rnOwner" value="' + esc(x.owner || '') + '" placeholder="مدقق / أبو سمرة / اسم الفرع"></div>' +
+    '<div><label>الجهة اللي بنجدد عندها</label><input id="rnProv" value="' + esc(x.provider || '') + '" placeholder="مثلاً: Google / الشركة"></div></div>' +
+    '<div class="two"><div><label>المبلغ</label><input id="rnAmt" value="' + esc(x.amount || '') + '" placeholder="مثلاً: 500 جنيه"></div>' +
+    '<div><label>طريقة الدفع</label><input id="rnPay" value="' + esc(x.pay || '') + '" placeholder="فودافون كاش / انستاباي / كاش"></div></div>' +
+    '<label>ملاحظات</label><textarea id="rnNotes" rows="2">' + esc(x.notes || '') + '</textarea>' +
+    (id ? '<label style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="rnOff" style="width:auto"' + (x.status !== 'شغال' ? ' checked' : '') + '> متوقف (ما يفكّرش بيه)</label>' : '') +
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn" onclick="rnwSave(\'' + esc(id || '') + '\')">💾 احفظ</button><button class="btn ghost" onclick="closeDlg()">إلغاء</button></div></div>');
+  setTimeout(() => { const e = $('rnName'); if (e) e.focus(); }, 50);
+}
+async function rnwSave(id) {
+  const v = k => ($(k) ? $(k).value : '').trim();
+  const item = { id: id || '', name: v('rnName'), type: v('rnType'), cycle: v('rnCycle'), due: v('rnDue'), before: v('rnBefore'),
+    owner: v('rnOwner'), provider: v('rnProv'), amount: v('rnAmt'), pay: v('rnPay'), notes: v('rnNotes'), status: $('rnOff') && $('rnOff').checked ? 'متوقف' : 'شغال' };
+  if (!item.name) return toast('اكتب اسم البند');
+  if (!item.due) return toast('اختار ميعاد التجديد');
+  try { rnw = await api('dRnwSave', { token, item }, true); closeDlg(); rnwBadge(); rnwRender(); toast('✅ اتحفظ'); } catch (e) { toast(msg(e)); }
+}
+function rnwDoneDlg(id) {
+  const x = rnw.items.find(i => i.id === id); if (!x) return;
+  dlg('<div class="rnw-form"><h3 style="margin:0 0 6px;color:var(--navy)">✅ اتجدد: ' + esc(x.name) + '</h3>' +
+    '<div class="meta" style="font-size:13px;color:var(--muted)">الميعاد الحالي: ' + rnwDate(x.due) + (x.cycle === 'مرة واحدة' ? '<br>ده بند «مرة واحدة» - بعد التسجيل هيتقفل.' : '<br>الميعاد الجاي هيتحسب لوحده (' + esc(x.cycle) + ').') + '</div>' +
+    '<label>المبلغ اللي اتدفع</label><input id="rnDAmt" value="' + esc(x.amount || '') + '">' +
+    '<label>ملاحظة (اختياري)</label><input id="rnDNote" placeholder="مثلاً: رقم العملية">' +
+    '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn green" onclick="rnwDone(\'' + esc(id) + '\')">✅ سجّل التجديد</button><button class="btn ghost" onclick="closeDlg()">إلغاء</button></div></div>');
+}
+async function rnwDone(id) {
+  try { rnw = await api('dRnwDone', { token, id, amount: ($('rnDAmt') || {}).value || '', note: ($('rnDNote') || {}).value || '' }, true); closeDlg(); rnwBadge(); rnwRender(); toast('✅ اتسجل التجديد'); } catch (e) { toast(msg(e)); }
+}
+async function rnwDel(id) {
+  const x = rnw.items.find(i => i.id === id); if (!x) return;
+  if (!confirm('تمسح «' + x.name + '» من التجديدات؟ المسح نهائي (بيفضل مكتوب في السجل بس).')) return;
+  try { rnw = await api('dRnwDel', { token, id }, true); rnwBadge(); rnwRender(); toast('اتمسح'); } catch (e) { toast(msg(e)); }
+}
+async function rnwLogDlg(id) {
+  dlg('<div class="ardlg"><h3 style="margin:0 0 8px;color:var(--navy)">📜 سجل التجديدات' + (id ? '' : ' (كله)') + '</h3><div id="rnLogBox"><div class="empty"><span class="spin"></span></div></div></div>');
+  try {
+    const r = await api('dRnwLog', { token, id: id || '' });
+    const b = $('rnLogBox'); if (!b) return;
+    b.innerHTML = r.log.length ? '<table class="rnw-log"><thead><tr><th>الوقت</th>' + (id ? '' : '<th>البند</th>') + '<th>العملية</th><th>الميعاد</th><th>المبلغ</th><th>بواسطة</th><th>ملاحظة</th></tr></thead><tbody>' +
+      r.log.map(l => '<tr><td>' + esc(l.at) + '</td>' + (id ? '' : '<td>' + esc(l.name) + '</td>') + '<td><b>' + esc(l.action) + '</b></td><td>' + esc(l.oldDue) + (l.newDue && l.newDue !== l.oldDue ? ' ← ' + esc(l.newDue) : '') + '</td><td>' + esc(l.amount) + '</td><td>' + esc(l.by) + '</td><td>' + esc(l.note) + '</td></tr>').join('') +
+      '</tbody></table>' : '<div class="empty">لسه مفيش حاجة في السجل</div>';
+  } catch (e) { const b = $('rnLogBox'); if (b) b.innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
+}
 </script>
 </body>
 </html>
