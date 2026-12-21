@@ -146,17 +146,19 @@ td.na{color:#C3CAD8}
 /* شاشة الانتظار: العربية ماشية على الطريق لحد ما السيرفر يرد */
 #busy{position:fixed;inset:0;z-index:90;display:grid;place-items:center;padding:24px;background:rgba(16,26,51,.5);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);animation:bkin .15s ease-out}
 @keyframes bkin{from{opacity:0}}
-.bkcard{text-align:center;color:#fff}
-.bkscene{position:relative;width:min(82vw,380px);height:58px;margin:0 auto;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.bkcard{text-align:center;color:#fff;width:100%;--bkw:min(92vw,1100px)}
+#busy.bkout{pointer-events:none;background:rgba(16,26,51,.25);transition:background .45s}
+.bkscene{position:relative;width:var(--bkw);height:58px;margin:0 auto;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
 .bkroad{position:absolute;left:0;right:0;bottom:0;height:16px;border-radius:8px;background:#3B4556;overflow:hidden}
 .bkroad:after{content:"";position:absolute;top:7px;left:-40px;right:-40px;height:2px;background:repeating-linear-gradient(90deg,#fff 0 12px,transparent 12px 22px);animation:bklane .35s linear infinite}
 @keyframes bklane{to{transform:translateX(22px)}}
-.bktruck{position:absolute;bottom:7px;right:0;width:72px;animation:bkdrive 4.4s linear infinite}
+.bktruck{position:absolute;bottom:7px;right:0;width:72px;animation:bkdrive 8s linear infinite}
+.bktruck.go{animation:none;transition:transform .45s cubic-bezier(.5,0,1,1)}
 .bktruck svg{display:block;width:100%;height:auto;overflow:visible}
 .bktruck .tk-wheel{animation:bkspin .3s linear infinite}
 .bktruck .tk-body{transform-origin:250px 230px;animation:bkbump .3s ease-in-out infinite alternate}
 @keyframes bkspin{to{transform:rotate(-360deg)}}
-@keyframes bkdrive{from{transform:translateX(80px)}to{transform:translateX(calc(-1 * min(82vw,380px)))}}
+@keyframes bkdrive{from{transform:translateX(80px)}to{transform:translateX(calc(-1 * var(--bkw)))}}
 @keyframes bkbump{to{transform:translateY(-2px)}}
 .bkmsg{margin:12px 0 2px;font-weight:800;font-size:1.1rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 .bkmsg i{display:inline-block;width:1.2em;text-align:start;font-style:normal}
@@ -242,12 +244,25 @@ const BK_SVG='<svg viewBox="-4 55 512 250"> <defs> <linearGradient id="bkcabG" x
 const BK_MSG={login:'بيدخّلك',state:'بيحدّث',fxStart:'بيقفل الطلبات',fxSave:'بيحفظ التوزيع',fxAgree:'بيبعت التحميل للدعم',fxRecount:'بيبعت للمندوب يعدّ تاني',fxDispute:'بيبعت الخلاف للدعم'};
 let BKDOTS=null;
 function busyOn(action,data){
+  clearTimeout(BKOUT);$('#busy').classList.remove('bkout');
   const b=$('#busy');const m=action==='fxSave'&&data&&data.publish?'بيبعت النصيب للمناديب':(BK_MSG[action]||'لحظة واحدة');
   const ds=data&&data.desc?[].concat(data.desc).filter(Boolean):[];
   b.innerHTML=`<div class="bkcard"><div class="bkscene"><div class="bkroad"></div><div class="bktruck">${BK_SVG}</div></div><p class="bkmsg">${esc(m)}<i></i></p>${ds.length?`<div class="bkdesc">${ds.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}<p class="bksub">ثواني ويخلص، متقفلش الصفحة</p></div>`;
   b.hidden=false;let n=0;clearInterval(BKDOTS);BKDOTS=setInterval(()=>{const i=b.querySelector('.bkmsg i');if(i)i.textContent='.'.repeat(n=(n+1)%4)},350);
 }
-function busyOff(){const b=$('#busy');b.hidden=true;b.innerHTML='';clearInterval(BKDOTS)}
+let BKOUT=null;
+// لما التسجيل يخلص: العربية بتجري لآخر الطريق وبعدين الشاشة تختفي
+function busyOff(){
+  const b=$('#busy');clearInterval(BKDOTS);clearTimeout(BKOUT);
+  const t=b.querySelector('.bktruck'),sc=b.querySelector('.bkscene');
+  const still=document.documentElement.hasAttribute('data-reduce-motion')||matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(b.hidden||!t||!sc||still){b.hidden=true;b.innerHTML='';b.classList.remove('bkout');return}
+  const cur=getComputedStyle(t).transform;
+  t.style.transform=cur==='none'?'':cur;t.classList.add('go');void t.offsetWidth;
+  t.style.transform=`translateX(${-(sc.offsetWidth+90)}px)`;
+  b.classList.add('bkout');const m=b.querySelector('.bkmsg');if(m)m.innerHTML='تمام ✓';
+  BKOUT=setTimeout(()=>{b.hidden=true;b.innerHTML='';b.classList.remove('bkout')},480);
+}
 async function call(action,data,okMsg){
   if(BUSY)return false;BUSY=true;busyOn(action,data);
   try{const r=await post(action,data);if(r.state)setState(r.state);if(okMsg)toast(okMsg);return true}
