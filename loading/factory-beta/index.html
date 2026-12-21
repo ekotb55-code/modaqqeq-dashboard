@@ -337,8 +337,16 @@ function topHTML(){
     <span class="muted" style="font-size:.85rem">${LASTOK?'آخر تحديث '+LASTOK.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'}):''}</span>
     <button class="btn" data-act="refresh">تحديث</button><button class="btn" data-act="logout">خروج</button></header>`;
 }
+// الشيف وأمين المخزن: بيدخلوا تاب التصنيع بس، برقمهم (من غير حساب المصنع)
+let SFORM=false;
+function staffTop(){
+  const M=MFG.M;
+  return `<header class="top"><img src="${LOGO}" alt="مدقق"><h1>شاشة المصنع<small>${esc(M.staff)}${M.role?' • '+({chef:'الشيف',keeper:'أمين المخزن',admin:'الإدارة'}[M.role]||''):''}</small></h1><span class="sp"></span>
+    <button class="btn" data-act="staffRefresh">تحديث</button><button class="btn" data-act="staffOut">خروج</button></header>`;
+}
 function render(){
-  if(!CRED||!ST){$('#app').innerHTML=loginView();const f=$('#lname');if(f&&!f.value)f.focus();return}
+  if(!CRED&&window.MFG&&MFG.M.staff){$('#app').innerHTML=staffTop()+MFG.view();MFG.after();return}
+  if(!CRED||!ST){$('#app').innerHTML=SFORM?staffLoginView():loginView();const f=$(SFORM?'#sname':'#lname');if(f&&!f.value)f.focus();return}
   if(!ST.fx){$('#app').innerHTML=`<div class="login"><img src="${LOGO}" alt="مدقق"><h1>الحساب ده مش حساب مصنع</h1><p class="muted">الصفحة دي لحسابات المصنع بس. لو ده حساب مصنع، اتأكد إن «الدور» = «مصنع» وإن المحل مكتوب قدامه في شيت «المستخدمين»</p><button class="btn" data-act="logout">خروج</button></div>`;return}
   if(VIEW==='mfg'&&window.MFG){$('#app').innerHTML=topHTML()+MFG.view();MFG.after();return}
   const active=document.activeElement,keep=active&&active.dataset&&active.dataset.k;
@@ -362,7 +370,13 @@ function kpisView(W,O,D,S){
 function loginView(){
   return `<form class="login" id="lform"><img src="${LOGO}" alt="مدقق"><h1>شاشة المصنع</h1><p class="muted" style="margin:0">ادخل باسمك والرقم السري بتوع حساب المصنع</p>
   <input id="lname" placeholder="الاسم" autocomplete="username" value="${esc(CRED&&CRED.name||'')}"><input id="lpin" type="password" inputmode="numeric" placeholder="الرقم السري" autocomplete="current-password">
-  <button class="btn primary big" type="submit">دخول</button></form>`;
+  <button class="btn primary big" type="submit">دخول</button>
+  <button class="btn" type="button" data-act="staffForm">👨‍🍳 دخول الشيف / أمين المخزن</button></form>`;
+}
+function staffLoginView(){
+  return `<form class="login" id="sform"><img src="${LOGO}" alt="مدقق"><h1>دخول الشيف / أمين المخزن</h1><p class="muted" style="margin:0">اكتب اسمك والرقم اللي الإدارة إدّتهولك</p>
+  <input id="sname" placeholder="اسمك" autocomplete="username"><input id="spin" type="password" inputmode="numeric" placeholder="الرقم" autocomplete="current-password">
+  <button class="btn primary big" type="submit">دخول</button><button class="btn" type="button" data-act="staffBack">رجوع</button></form>`;
 }
 function waitView(W){
   return `<section id="wait"><h2>🔔 محتاج ردك <span class="cnt">${fmt(W.length)}</span></h2><p class="sub">المندوب حمّل كمية غير اللي جهّزتها. وافق لو الكلام مظبوط، أو اطلب منه يعدّ تاني، ولو الخلاف فضل بعد إعادة العد ابعته للدعم</p>
@@ -467,10 +481,19 @@ const A={
   recount:b=>{const id=b.dataset.id;call('fxRecount',{id,note:NOTE[id]||''},'اتبعت للمندوب يعدّ تاني').then(ok=>{if(ok)delete NOTE[id]})},
   dispute:b=>{const id=b.dataset.id;if(!arm('dispute:'+id))return;call('fxDispute',{id,note:NOTE[id]||''},'اتبعت للدعم بالرقمين ⚠️').then(ok=>{if(ok)delete NOTE[id]})},
   print1:b=>{const o=ords().find(x=>x.id===b.dataset.id);if(o)printOrders([o])},
-  printall:()=>printOrders(byS('بيتوزع'))
+  printall:()=>printOrders(byS('بيتوزع')),
+  staffForm:()=>{SFORM=true;render()},
+  staffBack:()=>{SFORM=false;render()},
+  staffOut:()=>{if(window.MFG)MFG.staffOut();SFORM=false;render()},
+  staffRefresh:()=>{if(window.MFG)MFG.reload()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled||BUSY)return;const f=A[b.dataset.act];if(f){e.preventDefault();f(b)}});
 document.addEventListener('submit',e=>{
+  if(e.target.id==='sform'){e.preventDefault();
+    const name=$('#sname').value.trim(),pin=enD($('#spin').value.trim());
+    if(!name||!pin){toast('اكتب اسمك والرقم');return}
+    if(!window.MFG){toast('الصفحة لسه بتحمّل، جرّب تاني');return}
+    MFG.staffIn(name,pin);SFORM=false;render();return}
   if(e.target.id!=='lform')return;e.preventDefault();
   const name=$('#lname').value.trim(),pin=enD($('#lpin').value.trim());
   if(!name||!pin){toast('اكتب الاسم والرقم السري');return}
@@ -504,6 +527,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=11"></script>
+<script src="mfg.js?v=12"></script>
 </body>
 </html>

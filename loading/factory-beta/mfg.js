@@ -14,8 +14,14 @@
     sel: null,          // رقم الخطة المفتوحة، أو 'new'
     draft: null,        // {id, ver, date, note, qty:{itemId:'..'}}
     made: {}, back: {}, ans: {}, // مدخلات المراحل (ans: إجابة سؤال الوسيط — spread | more)
+    role: '',           // admin | chef | keeper
+    staff: '',          // اسم الشيف / أمين المخزن لما يدخل من «دخول الشيف / أمين المخزن»
+    got: {}, note: {},  // استلام الشيف وملاحظة أمين المخزن
   };
-  Object.assign(BK_MSG, { mLoad: 'بيجيب الأرصدة من السيستم', mSave: 'بيحفظ الخطة', mStep: 'بيسجّل في السيستم', mCfg: 'بيجرّب الدخول على السيستم' });
+  const SK = 'mdq-mfg-staff';
+  const ROLE_TXT = { admin: 'الإدارة', chef: 'الشيف', keeper: 'أمين المخزن' };
+  const RECV_FROM = { raw: 'مخزن الخامات', inter: 'مخزن المنتجات الوسيطة', fin: 'مخزن المنتجات النهائية' };
+  Object.assign(BK_MSG, { mLoad: 'بيجيب الأرصدة من السيستم', mSave: 'بيحفظ الخطة', mStep: 'بيسجّل في السيستم', mCfg: 'بيجرّب الدخول على السيستم', mRecv: 'بيسجّل الاستلام', mDecide: 'بيسجّل القرار في السيستم', mStaff: 'بيحفظ الأرقام' });
 
   const css = document.createElement('style');
   css.textContent = `
@@ -72,6 +78,13 @@
   .ttag{font-size:.72rem;padding:1px 8px;border-radius:8px;background:#E1F5EE;color:#085041;margin-inline-start:6px;font-weight:600}
   .ttag.r{background:#FAEEDA;color:#633806}
   .dist{display:block;color:var(--muted);font-size:.78rem;font-weight:500;line-height:1.7}
+  .rcard{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px;background:#fff}
+  .rcard.wait{border-color:var(--blue);box-shadow:0 0 0 4px rgba(23,102,227,.10)}
+  .rcard h3{margin:0 0 4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:1.08rem}
+  .rcard .tw{max-width:720px}
+  .rcard textarea{width:100%;max-width:720px;border:2px solid var(--line);border-radius:12px;padding:8px 10px;font:inherit;min-height:60px;margin-top:8px}
+  .rlist{display:flex;flex-direction:column;gap:6px}
+  .rline{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#fff}
   .xbox{border:2px solid #F0B429;background:#FFFBEB;border-radius:14px;padding:10px 12px;margin:10px 0}
   .xbox h4{margin:0 0 6px}
   .qbox{border:2px solid var(--red);background:#FFF5F5;border-radius:14px;padding:10px 12px;margin:10px 0}
@@ -94,17 +107,31 @@
     M.busy = true; busyOn(msg, desc ? { desc } : null);
     try { await fn(); return true; }
     catch (e) {
-      if (/الرقم السري غلط/.test(e.message)) { M.pin = ''; try { localStorage.removeItem(PK); } catch (_) { } M.phase = 'pin'; }
+      if (/الرقم السري غلط/.test(e.message)) {
+        if (M.staff) staffOut(); else { M.pin = ''; try { localStorage.removeItem(PK); } catch (_) { } M.phase = 'pin'; }
+      }
       toast(e.message); return false;
     }
     finally { M.busy = false; busyOff(); render(); }
   }
-  const me = () => (ST && ST.me && ST.me.name) || '';
+  const me = () => M.staff || (ST && ST.me && ST.me.name) || '';
+  // دخول الشيف / أمين المخزن (من غير حساب المصنع)
+  function staffIn(name, pin) {
+    M.staff = name; M.pin = pin; M.role = ''; M.phase = 'idle'; M.st = null; M.sel = null;
+    try { localStorage.setItem(SK, JSON.stringify({ name, pin })); } catch (e) { }
+  }
+  function staffOut() {
+    try { localStorage.removeItem(SK); } catch (e) { }
+    M.staff = ''; M.role = ''; M.st = null; M.sel = null; M.phase = 'idle';
+    M.pin = (() => { try { return localStorage.getItem(PK) || ''; } catch (e) { return ''; } })();
+  }
 
   async function enter() {
     if (M.phase === 'ready' || M.busy) return;
     await run('mLoad', async () => {
       if (!M.pin) { M.phase = (await mpost('mfg_hasPin')) ? 'pin' : 'newpin'; return; }
+      M.role = await mpost('mfg_whoami');
+      if (M.role !== 'admin') { M.st = await mpost('mfg_state'); M.phase = 'ready'; return; }
       M.cfg = await mpost('mfg_config');
       if (!cfgOk()) { M.phase = 'setup'; return; }
       M.st = await mpost('mfg_state'); M.phase = 'ready';
@@ -238,6 +265,8 @@
     if (M.phase === 'newpin' || M.phase === 'pin') return pinView();
     if (M.phase === 'setup') return setupView();
     if (!M.st) return `<section><div class="empty">${esc(M.err || 'مفيش بيانات')}<br><br><button class="btn primary" data-act="mReload">جرّب تاني</button></div></section>`;
+    if (M.role === 'chef') return chefView();
+    if (M.role === 'keeper') return keeperView();
     if (M.sel === 'new' || (M.sel && plan(M.sel) && plan(M.sel).status === 'مسودة')) return editView();
     if (M.sel && plan(M.sel)) return planView(plan(M.sel));
     return listView();
@@ -262,7 +291,12 @@
       <div class="mform"><label>اسم المستخدم في السيستم<input id="mUser" value="${esc(c.user || '')}" autocomplete="off"></label>
       <label>كلمة السر${c.hasPass ? ' (متسجلة — سيبها فاضية لو مش هتغيّرها)' : ''}<input id="mPass" type="password" autocomplete="new-password"></label></div>
       ${(c.warehouses || []).length ? `<h3 style="margin:14px 0 4px">المخازن</h3><div class="mform">${sel('raw', 'مخزن الخامات')}${sel('hall', 'صالة الإنتاج (عهدة الشيف)')}${sel('inter', 'مخزن المنتجات الوسيطة')}${sel('fin', 'مخزن المنتجات النهائية')}</div>` : '<p class="muted">المخازن هتظهر هنا أول ما الدخول على السيستم ينجح.</p>'}
-      <div class="acts"><button class="btn primary big" data-act="mCfg">حفظ وتجربة</button>${cfgOk() ? '<button class="btn" data-act="mDone">رجوع</button>' : ''}</div></section>`;
+      <div class="acts"><button class="btn primary big" data-act="mCfg">حفظ وتجربة</button>${cfgOk() ? '<button class="btn" data-act="mDone">رجوع</button>' : ''}</div></section>
+      ${cfgOk() ? `<section style="max-width:900px;margin:0 auto"><h2>👨‍🍳 أرقام الشيف وأمين المخزن</h2>
+      <p class="sub">الشيف وأمين المخزن بيدخلوا من «دخول الشيف / أمين المخزن» في صفحة الدخول، باسمهم والرقم ده. كل رقم 4 أرقام أو أكتر، ومختلف عن رقم الإدارة.</p>
+      <div class="mform"><label>رقم الشيف${c.hasChef ? ' (متسجل — سيبه فاضي لو مش هتغيّره)' : ''}<input id="mChefPin" type="password" inputmode="numeric" autocomplete="new-password"></label>
+      <label>رقم أمين المخزن${c.hasKeeper ? ' (متسجل — سيبه فاضي لو مش هتغيّره)' : ''}<input id="mKeeperPin" type="password" inputmode="numeric" autocomplete="new-password"></label></div>
+      <div class="acts"><button class="btn primary" data-act="mStaff">حفظ الأرقام</button></div></section>` : ''}`;
   }
 
   function listView() {
@@ -274,7 +308,7 @@
       <button class="btn" data-act="mStock">📦 الأرصدة</button><button class="btn" data-act="mSetup">⚙️ إعدادات الربط</button></div></section>
       ${M.showStock ? stockView() : ''}
       <section>${ps.length ? `<div class="mgrid">${ps.map(p => `<div class="pcard" data-act="mOpen" data-id="${esc(p.id)}"><div><b>${esc(p.id)}</b> <span class="pill ${pill(p.status)}">${esc(p.status)}</span></div>
-        <span>📅 ${esc(p.date)}</span><span class="muted">${fmt((p.lines || []).length)} منتج • ${esc(stepName(p))}</span></div>`).join('')}</div>` : '<div class="empty">لسه مفيش خطط</div>'}</section>`;
+        <span>📅 ${esc(p.date)}</span><span class="muted">${fmt((p.lines || []).length)} منتج • ${esc(stepName(p))}</span>${recvBadge(p)}</div>`).join('')}</div>` : '<div class="empty">لسه مفيش خطط</div>'}</section>`;
   }
   function stockView() {
     const rows = M.st.items.slice().sort((a, b) => a.n.localeCompare(b.n, 'ar'));
@@ -348,6 +382,61 @@
     return s ? 'المرحلة الجاية: ' + s[1].replace(/^\S+\s/, '') : '';
   }
 
+  /* ---------- استلام الشيف وموافقة أمين المخزن ---------- */
+  const RST = { 'مستني الشيف': 'warn', 'مستني أمين المخزن': 'bad', 'اتقفل': 'ok' };
+  const recvOf = p => Object.values(p.recv || {}).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  function recvAll(st) { const o = []; (M.st.plans || []).forEach(p => recvOf(p).forEach(r => { if (!st || st.includes(r.status)) o.push({ p, r }); })); return o.sort((a, b) => String(b.r.at).localeCompare(String(a.r.at))); }
+  const diffs = r => (r.lines || []).filter(l => r.got && Math.abs((r.got[l.itemId] || 0) - l.sent) > 1e-6);
+  const dTxt = (id, d) => d < 0 ? `ناقص ${qtx(id, -d)}` : `زيادة ${qtx(id, d)}`;
+  function recvBadge(p) {
+    const L = recvOf(p), w = L.filter(r => r.status === 'مستني الشيف').length, k = L.filter(r => r.status === 'مستني أمين المخزن').length;
+    return (w ? `<span class="pill warn">📥 ${fmt(w)} مستني الشيف</span>` : '') + (k ? `<span class="pill bad">⚖️ ${fmt(k)} فرق مستني أمين المخزن</span>` : '');
+  }
+  function recvLine(p, r) {
+    const D = diffs(r);
+    return `<div class="rline"><b>${esc(r.label)}</b><span class="muted">تحويل ${esc(r.no)} • من ${esc(RECV_FROM[r.from] || '')}</span><span class="pill ${RST[r.status] || ''}">${esc(r.status)}</span>
+      ${r.chefBy ? `<small class="muted">الشيف: ${esc(r.chefBy)} ${fmtDT(r.chefAt)}</small>` : ''}${r.keeperBy && r.status === 'اتقفل' ? `<small class="muted">أمين المخزن: ${esc(r.keeperBy)}</small>` : ''}
+      ${D.length ? `<small class="short">${D.map(l => esc(item(l.itemId).n) + ': ' + esc(dTxt(l.itemId, r.got[l.itemId] - l.sent))).join(' • ')}</small>` : ''}
+      ${[r.outNo, r.inNo].filter(x => x && x !== 'تم').length ? `<small class="muted">تحويل الفرق ${[r.outNo, r.inNo].filter(x => x && x !== 'تم').map(esc).join(' • ')}</small>` : ''}</div>`;
+  }
+  const rk = (p, r) => p.id + '|' + r.key;
+  function chefCard(p, r) {
+    const g = M.got[rk(p, r)] || {}, last = (r.hist || []).slice(-1)[0];
+    return `<div class="rcard wait"><h3>📥 ${esc(r.label)} <span class="pill blue">خطة ${esc(p.id)} • ${esc(fmtD(p.date))}</span></h3>
+      <p class="sub">تحويل ${esc(r.no)} من ${esc(RECV_FROM[r.from] || '')} لصالة الإنتاج. عدّ اللي وصلك واكتبه قدام كل صنف — لو زي المتحوّل سيبه زي ما هو.</p>
+      ${last ? `<div class="warnbox">↩ أمين المخزن ${esc(last.by || '')} رجّع العدّ: ${esc(last.note || 'عدّ تاني')}</div>` : ''}
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="nm">الصنف</th><th>اتحوّل</th><th>استلمت</th></tr></thead><tbody>
+      ${r.lines.map(l => { const v = g[l.itemId] != null ? g[l.itemId] : q3(l.sent), dif = Math.abs((Number(enD(v)) || 0) - l.sent) > 1e-6; return `<tr class="${dif ? 'rbad' : ''}"><td class="nm">${esc(item(l.itemId).n)}<small>الوحدة: ${esc(item(l.itemId).u)}</small></td><td>${esc(qtx(l.itemId, l.sent))}</td><td><input class="mq" data-mgot="${esc(rk(p, r))}" data-item="${esc(l.itemId)}" data-sent="${l.sent}" data-col="g-${esc(r.key)}" data-k="g-${esc(rk(p, r))}-${esc(l.itemId)}" inputmode="decimal" value="${esc(v)}"></td></tr>`; }).join('')}</tbody></table></div>
+      <div class="acts"><span class="sp"></span><button class="btn primary big" data-act="mRecv" data-id="${esc(p.id)}" data-k="${esc(r.key)}">${ARM === 'mRecv:' + rk(p, r) ? 'متأكد؟ دوس تاني' : '✓ تأكيد الاستلام'}</button></div></div>`;
+  }
+  function keeperCard(p, r) {
+    const D = diffs(r);
+    return `<div class="rcard wait"><h3>⚖️ ${esc(r.label)} <span class="pill blue">خطة ${esc(p.id)} • ${esc(fmtD(p.date))}</span></h3>
+      <p class="sub">تحويل ${esc(r.no)} من ${esc(RECV_FROM[r.from] || '')}. الشيف ${esc(r.chefBy || '')} عدّ ${fmtDT(r.chefAt)} ولقى فرق في ${fmt(D.length)} صنف.</p>
+      <div class="tw" style="max-height:none"><table><thead><tr><th class="nm">الصنف</th><th>اتحوّل</th><th>الشيف استلم</th><th>الفرق</th></tr></thead><tbody>
+      ${r.lines.map(l => { const d = (r.got[l.itemId] || 0) - l.sent, dif = Math.abs(d) > 1e-6; return `<tr class="${dif ? 'rbad' : 'rok'}"><td class="nm">${esc(item(l.itemId).n)}</td><td>${esc(qtx(l.itemId, l.sent))}</td><td><b>${esc(qtx(l.itemId, r.got[l.itemId] || 0))}</b></td><td>${dif ? `<span class="short">${esc(dTxt(l.itemId, d))}</span>` : '—'}</td></tr>`; }).join('')}</tbody></table></div>
+      <p class="sub" style="margin:8px 0 0">لو وافقت: الناقص بيرجع في السيستم من الصالة لـ${esc(RECV_FROM[r.from] || 'المخزن')}، والزيادة بتتحوّل منه للصالة.</p>
+      <textarea placeholder="ملاحظة (اختياري) — مثلاً: اتعدّ تاني قدامي" data-mnote="${esc(rk(p, r))}">${esc(M.note[rk(p, r)] || '')}</textarea>
+      <div class="acts"><button class="btn" data-act="mDecide" data-id="${esc(p.id)}" data-k="${esc(r.key)}" data-v="0">↩ رجّعه للشيف يعدّ تاني</button><span class="sp"></span>
+      <button class="btn lime big" data-act="mDecide" data-id="${esc(p.id)}" data-k="${esc(r.key)}" data-v="1">${ARM === 'mDecide:' + rk(p, r) ? 'متأكد؟ دوس تاني' : '✓ موافق — سجّل الفرق'}</button></div></div>`;
+  }
+  function chefView() {
+    const W = recvAll(['مستني الشيف']), K = recvAll(['مستني أمين المخزن']), D = recvAll(['اتقفل']).slice(0, 8);
+    return `<section><h2>📥 الاستلام <span class="cnt">${fmt(W.length)}</span></h2>
+      <p class="sub">كل اللي اتحوّل لصالة الإنتاج بيظهر هنا. عدّه وأكّد، ولو فيه فرق بيروح لأمين المخزن يوافق عليه.</p>
+      ${W.length ? W.map(x => chefCard(x.p, x.r)).join('') : '<div class="empty">مفيش تحويلات مستنياك دلوقتي ✓</div>'}</section>
+      ${K.length ? `<section><h2>⚖️ مستني موافقة أمين المخزن</h2><div class="rlist">${K.map(x => recvLine(x.p, x.r)).join('')}</div></section>` : ''}
+      ${D.length ? `<section><h2>✓ اتقفل</h2><div class="rlist">${D.map(x => recvLine(x.p, x.r)).join('')}</div></section>` : ''}`;
+  }
+  function keeperView() {
+    const K = recvAll(['مستني أمين المخزن']), W = recvAll(['مستني الشيف']), D = recvAll(['اتقفل']).filter(x => diffs(x.r).length).slice(0, 10);
+    return `<section><h2>⚖️ فروق الاستلام <span class="cnt">${fmt(K.length)}</span></h2>
+      <p class="sub">الشيف عدّ اللي وصله ولقى فرق عن المتحوّل. راجع ووافق علشان الفرق يتسجل في السيستم، أو رجّعه يعدّ تاني.</p>
+      ${K.length ? K.map(x => keeperCard(x.p, x.r)).join('') : '<div class="empty">مفيش فروق مستنياك دلوقتي ✓</div>'}</section>
+      ${W.length ? `<section><h2>📥 لسه الشيف ما استلمش</h2><div class="rlist">${W.map(x => recvLine(x.p, x.r)).join('')}</div></section>` : ''}
+      ${D.length ? `<section><h2>✓ فروق اتسجلت</h2><div class="rlist">${D.map(x => recvLine(x.p, x.r)).join('')}</div></section>` : ''}`;
+  }
+
   function planView(p) {
     const c = p.calc, steps = p.steps || {};
     const nowIdx = STEPS.findIndex(x => !(steps[x[0]] && steps[x[0]].done));
@@ -362,7 +451,7 @@
       if (k === 'make2') {
         const s = steps.make2 || {}, done = s.done;
         const t = tbl(c.finals.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}${ingLine(x)}</td><td>${f3(x.qty)}</td><td>${done ? `<b>${f3((s.made || {})[x.itemId])}</b>` : `<input class="mq" data-mmade="${esc(x.itemId)}" data-col="mm" data-k="mm-${esc(x.itemId)}" inputmode="decimal" value="${esc(M.made[x.itemId] != null ? M.made[x.itemId] : q3(x.qty))}">`}</td></tr>`).join(''), '<th class="nm">المنتج</th><th>المخطط</th><th>اتنتج فعلًا</th>');
-        if (done) return t + (s.extra && extraHas(s.extra) ? `<div class="xbox"><h4>📎 ملحق صرف ${[s.xRawNo, s.xFinNo].filter(x => x && x !== 'تم').map(x => 'تحويل ' + esc(x)).join(' • ')}</h4>${extraTable(s.extra)}</div>` : '');
+        if (done) return t + (s.extra && extraHas(s.extra) ? `<div class="xbox"><h4>📎 ملحق صرف ${[s.xStkNo, s.xRawNo, s.xFinNo].filter(x => x && x !== 'تم').map(x => 'تحويل ' + esc(x)).join(' • ')}</h4>${extraTable(s.extra)}</div>` : '');
         return t + (p.status !== 'مقفولة' ? varView(p) : '');
       }
       if (k === 'close') {
@@ -378,7 +467,7 @@
     }
     const info = s => {
       if (!s || !s.done) return '';
-      const nos = [s.rawNo, s.interNo].filter(Boolean).map(x => 'تحويل ' + esc(x)).concat([s.xRawNo, s.xFinNo].filter(Boolean).map(x => 'ملحق ' + esc(x))).concat((s.xOrders || []).concat(s.orders || []).filter(Boolean).map(x => 'أمر ' + esc(x)));
+      const nos = [s.rawNo, s.interNo].filter(Boolean).map(x => 'تحويل ' + esc(x)).concat([s.xStkNo, s.xRawNo, s.xFinNo].filter(Boolean).map(x => 'ملحق ' + esc(x))).concat((s.xOrders || []).concat(s.orders || []).filter(Boolean).map(x => 'أمر ' + esc(x)));
       return `<span class="pill ok">✓ ${esc(s.by || '')} • ${fmtDT(s.at)}</span>${nos.length ? `<small class="muted">${nos.join(' • ')}</small>` : ''}`;
     };
     return `<section><h2>🏭 خطة ${esc(p.id)} <span class="pill ${p.status === 'مقفولة' ? 'ok' : 'blue'}">${esc(p.status)}</span></h2>
@@ -386,6 +475,7 @@
       <div class="acts" style="margin-top:0"><button class="btn" data-act="mBack">رجوع للخطط</button><button class="btn" data-act="mPrintChef">🖨️ اطبع سكريبت الشيف</button><button class="btn" data-act="mPrintPlan">🖨️ اطبع ورقة التشغيل</button></div>
       ${orderStrip(p)}</section>
       <section><h2>🌳 سكريبت الشيف</h2><p class="sub">كل منتج بيتكوّن من إيه بالكمية — والوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>${treeView(c.finals)}</section>
+      ${Object.keys(p.recv || {}).length ? `<section><h2>📥 استلام الشيف</h2><p class="sub">كل تحويل لصالة الإنتاج بيستنى الشيف يعدّه، ولو فيه فرق بيستنى موافقة أمين المخزن</p><div class="rlist">${recvOf(p).map(r => recvLine(p, r)).join('')}</div></section>` : ''}
       <section><div class="steps">${STEPS.map(([k, t, sub], i) => {
         const s = steps[k], cls = s && s.done ? 'done' : i === nowIdx ? 'now' : 'later';
         const btn = i === nowIdx && p.status !== 'مقفولة' ? `<button class="btn ${k.startsWith('make') || k === 'close' ? 'lime' : 'primary'} big" data-act="mStep" data-k="${k}">${ARM === 'mStep:' + k ? 'متأكد؟ دوس تاني' : t.replace(/^\S+\s/, '')}</button>` : '';
@@ -456,8 +546,8 @@
 
   /* ---------- فرق الإنتاج النهائي ---------- */
   const R6 = v => Math.round(v * 1e6) / 1e6;
-  const extraHas = e => !!e && ((e.raw || []).length + (e.fin || []).length + (e.inter || []).length) > 0;
-  const extraGroups = e => [['🧺 من مخزن الخامات', (e && e.raw) || []], ['🥛 من مخزن المنتجات النهائية (جاهز)', (e && e.fin) || []]].filter(g => g[1].length);
+  const extraHas = e => !!e && ((e.raw || []).length + (e.fin || []).length + (e.stk || []).length + (e.inter || []).length) > 0;
+  const extraGroups = e => [['🥣 من مخزن المنتجات الوسيطة (متصنّع قبل كده)', (e && e.stk) || []], ['🧺 من مخزن الخامات', (e && e.raw) || []], ['🥛 من مخزن المنتجات النهائية (جاهز)', (e && e.fin) || []]].filter(g => g[1].length);
   function extraTable(e) {
     const it = (e.inter || []).length ? `<p class="sub" style="margin:8px 0 0">🥣 وسيط زيادة هيتصنع: ${e.inter.map(x => `<b>${esc(item(x.itemId).n)}</b> ${fmt(x.runs)} دفعة = ${esc(qtx(x.itemId, x.produce))}`).join(' • ')}</p>` : '';
     return qtTable(extraGroups(e)) + it;
@@ -480,20 +570,27 @@
         else if (up > 1e-9) add(i.kind === 'fin' ? xf : xr, i.itemId, pu * up);
       });
     });
-    const qs = [], xi = [], used = {};
+    const qs = [], xi = [], used = {}, xs = {}, usedS = {};
     Object.keys(need).forEach(id => {
       const have = Math.max(0, stk(id, 'hall')), short = R6(need[id] - have);
       if (short <= 1e-6) { used[id] = need[id]; return; }
       const ans = M.ans[id] || '';
-      qs.push({ itemId: id, need: need[id], have, short, users: users[id], ans });
+      qs.push({ itemId: id, need: need[id], have, short, users: users[id], ans, inStk: Math.max(0, stk(id, 'inter')) });
       used[id] = have;
-      if (ans === 'more') moreInter(id, short, xr, xf, xi, used);
+      if (ans === 'more') getInter(id, short, xr, xf, xi, used, xs, usedS);
     });
     const list = o => Object.keys(o).map(id => ({ itemId: id, qty: R6(o[id]) })).filter(x => x.qty > 1e-9).sort((a, b) => item(a.itemId).n.localeCompare(item(b.itemId).n, 'ar'));
-    return { made, bad, raw: list(xr), fin: list(xf), inter: xi, qs };
+    return { made, bad, raw: list(xr), fin: list(xf), stk: list(xs), inter: xi, qs };
+  }
+  // وسيط زيادة: الأول من مخزن المنتجات الوسيطة (متصنّع قبل كده)، واللي يفضل ناقص بس يتصنع بدفعات كاملة
+  function getInter(id, short, xr, xf, xi, used, xs, usedS) {
+    const left = Math.max(0, stk(id, 'inter') - (usedS[id] || 0)), take = Math.min(short, left);
+    if (take > 1e-9) { xs[id] = (xs[id] || 0) + take; usedS[id] = (usedS[id] || 0) + take; }
+    const rest = R6(short - take);
+    if (rest > 1e-6) moreInter(id, rest, xr, xf, xi, used, xs, usedS);
   }
   // وسيط زيادة بدفعات كاملة، والوسيط اللي جواه (دور 2) بياخد من الصالة الأول
-  function moreInter(id, short, xr, xf, xi, used) {
+  function moreInter(id, short, xr, xf, xi, used, xs, usedS) {
     const d = defOf(id); if (!d) return;
     const runs = Math.ceil(short / d.y - 1e-9), k = (1 + d.w / 100) * runs, FS = finSet();
     d.c.forEach(([c, q]) => {
@@ -502,7 +599,7 @@
       else if (defOf(c)) {
         const left = Math.max(0, stk(c, 'hall') - (used[c] || 0)), sh = R6(v - left);
         used[c] = (used[c] || 0) + Math.min(v, left);
-        if (sh > 1e-6) moreInter(c, sh, xr, xf, xi, used);
+        if (sh > 1e-6) getInter(c, sh, xr, xf, xi, used, xs, usedS);
       } else xr[c] = (xr[c] || 0) + v;
     });
     xi.push({ itemId: id, defId: d.id, runs, produce: R6(runs * d.y) });
@@ -516,8 +613,9 @@
       const can = u && u.pu > 0 ? Math.floor(q.have / u.pu + 1e-9) : null;
       const txt = u ? `الموجود في الصالة من «${nm}»: <b>${esc(qtx(q.itemId, q.have))}</b> — ده يكفي <b>${fmt(can)}</b> بس من «${esc(item(u.fin).n)}» حسب الريسبي، وانت كتبت <b>${fmt(u.made)}</b>.`
         : `المطلوب من «${nm}» للكميات اللي كتبتها <b>${esc(qtx(q.itemId, q.need))}</b>، والموجود في الصالة <b>${esc(qtx(q.itemId, q.have))}</b> بس.`;
-      h += `<div class="qbox"><p>⚠ ${txt}<br>الشيف <b>وزّع</b> الكمية الموجودة على العدد ده، ولا <b>زوّد</b> وسيط؟</p>
-        <div class="acts" style="margin:0"><button class="btn${q.ans === 'spread' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="spread">وزّع الموجود</button><button class="btn${q.ans === 'more' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="more">زوّد وسيط (يتصرفله خامات)</button></div>
+      const stkTxt = q.inStk > 1e-9 ? `في مخزن المنتجات الوسيطة <b>${esc(qtx(q.itemId, q.inStk))}</b> متصنّعين قبل كده — لو زوّد هيتجاب منهم الأول${q.inStk + 1e-9 < q.short ? '، والباقي يتصنع' : ''}.` : 'مخزن المنتجات الوسيطة مفيهوش من الوسيط ده — لو زوّد هيتصنعله دفعة جديدة.';
+      h += `<div class="qbox"><p>⚠ ${txt}<br><span style="font-weight:600">${stkTxt}</span><br>الشيف <b>وزّع</b> الكمية الموجودة على العدد ده، ولا <b>زوّد</b> وسيط؟</p>
+        <div class="acts" style="margin:0"><button class="btn${q.ans === 'spread' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="spread">وزّع الموجود</button><button class="btn${q.ans === 'more' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="more">زوّد وسيط</button></div>
         ${q.ans === 'spread' ? `<div class="warnbox" style="margin:10px 0 0">أمر التصنيع في سيستم نيش بيخصم الوسيط بكمية الريسبي بالظبط، ولسه مفيهوش خانة نكتب فيها كمية أقل — فالعدد ده هيطلب ${esc(qtx(q.itemId, q.need))} والموجود ${esc(qtx(q.itemId, q.have))} والسيستم هيرفض. لحد ما الإضافة دي تتعمل في السيستم: اكتب ${can != null ? '<b>' + fmt(can) + '</b>' : 'العدد اللي الوسيط يكفيه'} وسجّل الباقي بعد كده.</div>` : ''}</div>`;
     });
     if (extraHas(v)) h += `<div class="xbox"><h4>📎 ملحق صرف هيتعمل مع التأكيد</h4><p class="sub" style="margin:0 0 6px">الفرق بين اللي اتنتج واللي اتصرف له — بيتحوّل لصالة الإنتاج قبل أمر التصنيع</p>${extraTable(v)}</div>`;
@@ -558,7 +656,7 @@
     const g = k === 'extra' ? extraGroups(s.extra) : issueGroups(c, k);
     const title = k === 'issue1' ? 'إذن صرف خامات المنتجات الوسيطة' : k === 'issue2' ? 'إذن صرف خامات المنتج النهائي' : 'ملحق صرف — فرق الإنتاج';
     const now = new Date(); let n = 0;
-    const nos = k === 'extra' ? [s.xRawNo, s.xFinNo] : [((p.steps || {})[k] || {}).rawNo, ((p.steps || {})[k] || {}).interNo];
+    const nos = k === 'extra' ? [s.xStkNo, s.xRawNo, s.xFinNo] : [((p.steps || {})[k] || {}).rawNo, ((p.steps || {})[k] || {}).interNo];
     return `<div class="ps rc"><div class="ph"><img src="${LOGO}" alt="مدقق"><h2>${title}</h2></div>
       <div class="meta"><div>المصنع<b>${esc(FX().shop || '')}</b></div><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(fmtD(p.date))}</b></div>
       ${nos.filter(x => x && x !== 'تم').length ? `<div>رقم التحويل<b>${nos.filter(x => x && x !== 'تم').map(esc).join(' • ')}</b></div>` : ''}
@@ -627,6 +725,7 @@
       (c.make || []).forEach(m => out.push(`أمر تصنيع: ${qtx(m.itemId, m.produce)} «${item(m.itemId).n}» (${fmt(m.runs)} دفعة) — الخامات بتتخصم من صالة الإنتاج والوسيط بيدخلها`));
     } else if (k === 'make2') {
       const e = data.extra || {};
+      if ((e.stk || []).length) out.push(`ملحق صرف من مخزن المنتجات الوسيطة ← صالة الإنتاج: ${lineList(e.stk)}`);
       if ((e.raw || []).length) out.push(`ملحق صرف من مخزن الخامات ← صالة الإنتاج: ${lineList(e.raw)}`);
       if ((e.fin || []).length) out.push(`ملحق صرف من مخزن المنتجات النهائية ← صالة الإنتاج: ${lineList(e.fin)}`);
       (e.inter || []).forEach(x => out.push(`أمر تصنيع وسيط زيادة: ${qtx(x.itemId, x.produce)} «${item(x.itemId).n}»`));
@@ -714,6 +813,36 @@
       await run('mSave', async () => { await mpost('mfg_deletePlan', M.draft.id, me()); M.st = await mpost('mfg_state'); M.sel = null; toast('المسودة اتمسحت'); });
     },
     mAns: b => { M.ans[b.dataset.id] = b.dataset.v; render(); },
+    mStaff: async () => {
+      const a = enD(($('#mChefPin') || {}).value || '').trim(), b = enD(($('#mKeeperPin') || {}).value || '').trim();
+      if (!a && !b) { toast('اكتب رقم الشيف أو رقم أمين المخزن'); return; }
+      await run('mStaff', async () => { await mpost('mfg_staffPins', a, b); M.cfg = await mpost('mfg_config'); toast('الأرقام اتحفظت ✅'); });
+    },
+    mRecv: async b => {
+      const p = plan(b.dataset.id), r = p && (p.recv || {})[b.dataset.k]; if (!r) return;
+      const g = M.got[rk(p, r)] || {}, got = {};
+      for (const l of r.lines) { const v = Number(enD(g[l.itemId] != null ? g[l.itemId] : l.sent)); if (!(v >= 0)) { toast('اكتب اللي استلمته صح قدام كل صنف'); return; } got[l.itemId] = v; }
+      if (!arm('mRecv:' + rk(p, r))) return;
+      const nd = r.lines.filter(l => Math.abs(got[l.itemId] - l.sent) > 1e-6).length;
+      await run('mRecv', async () => {
+        try { await mpost('mfg_recv', p.id, r.key, got, me()); } finally { M.st = await mpost('mfg_state'); }
+        delete M.got[rk(p, r)];
+        toast(nd ? `اتسجل — فيه فرق في ${fmt(nd)} صنف وراح لأمين المخزن` : 'الاستلام اتسجل ✅');
+      }, [nd ? `${fmt(nd)} صنف فيهم فرق — هيروحوا لأمين المخزن يوافق` : 'كل الأصناف زي المتحوّل بالظبط']);
+    },
+    mDecide: async b => {
+      const p = plan(b.dataset.id), r = p && (p.recv || {})[b.dataset.k]; if (!r) return;
+      const ok = b.dataset.v === '1', note = M.note[rk(p, r)] || '';
+      if (ok && !arm('mDecide:' + rk(p, r))) return;
+      const L = r.lines.map(l => ({ itemId: l.itemId, d: (r.got[l.itemId] || 0) - l.sent })).filter(x => Math.abs(x.d) > 1e-6);
+      const less = L.filter(x => x.d < 0).map(x => ({ itemId: x.itemId, qty: -x.d })), more = L.filter(x => x.d > 0).map(x => ({ itemId: x.itemId, qty: x.d }));
+      const desc = ok ? [less.length ? `تحويل الناقص من صالة الإنتاج ← ${RECV_FROM[r.from]}: ${lineList(less)}` : '', more.length ? `تحويل الزيادة من ${RECV_FROM[r.from]} ← صالة الإنتاج: ${lineList(more)}` : ''].filter(Boolean) : ['بيرجع للشيف يعدّ تاني'];
+      await run('mDecide', async () => {
+        try { await mpost('mfg_recvDecide', p.id, r.key, ok, note, me()); } finally { M.st = await mpost('mfg_state'); }
+        delete M.note[rk(p, r)];
+        toast(ok ? 'الفرق اتسجل في السيستم ✅' : 'رجع للشيف يعدّ تاني');
+      }, desc);
+    },
     mStep: async b => {
       const k = b.dataset.k, p = plan(M.sel); if (!p) return;
       const data = {};
@@ -726,7 +855,7 @@
         const sp = v.qs.find(q => q.ans === 'spread');
         if (sp) { toast(`السيستم مش هيقبل العدد ده بالوسيط الموجود من «${item(sp.itemId).n}» — اقرا الملاحظة تحت السؤال`); return; }
         data.made = v.made;
-        data.extra = { raw: v.raw, fin: v.fin, inter: v.inter };
+        data.extra = { raw: v.raw, fin: v.fin, stk: v.stk, inter: v.inter };
       }
       if (k === 'close') {
         data.back = [];
@@ -764,6 +893,8 @@
     if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; const tr = t.closest('tr'); if (tr) tr.classList.toggle('rhas', hasQty(t.dataset.mq)); clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
     if (t.dataset.mmade != null) { M.made[t.dataset.mmade] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 500); }
     if (t.dataset.mback != null) M.back[t.dataset.mback] = t.value;
+    if (t.dataset.mgot != null) { const o = M.got[t.dataset.mgot] = M.got[t.dataset.mgot] || {}; o[t.dataset.item] = t.value; const tr = t.closest('tr'); if (tr) tr.classList.toggle('rbad', Math.abs((Number(enD(t.value)) || 0) - Number(t.dataset.sent)) > 1e-6); }
+    if (t.dataset.mnote != null) M.note[t.dataset.mnote] = t.value;
   });
 
   // في خانة البحث: Enter يروح لأول منتج ظاهر، و Esc يمسح البحث
@@ -773,5 +904,7 @@
     if (e.key === 'Escape') { e.preventDefault(); A.mSClear(); }
   });
 
-  window.MFG = { view, after, enter, reload, M, _compute: compute };
+  window.MFG = { view, after, enter, reload, M, staffIn, staffOut, _compute: compute };
+  // لو الشيف / أمين المخزن داخل على الجهاز ده قبل كده
+  try { const sv = JSON.parse(localStorage.getItem(SK) || 'null'); if (sv && sv.pin && !CRED) { staffIn(sv.name, sv.pin); render(); } } catch (e) { }
 })();
