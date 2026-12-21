@@ -576,7 +576,7 @@
       <div class="meta"><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(fmtD(p.date))}</b></div><div>الطباعة<b>${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</b></div></div>
       <p class="sub2">الوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>
       ${treeView(p.calc.finals)}
-      <div class="sig"><div>الشيف</div></div><p class="foot">مدقق • التصنيع • ن10</p></div>`;
+      <div class="sig"><div>الشيف</div></div><p class="foot">مدقق • التصنيع • ن11</p></div>`;
   }
   function planSheet(p) {
     const c = p.calc, it = id => item(id);
@@ -601,7 +601,10 @@
       const hmm = Math.ceil((pr.scrollHeight || pr.offsetHeight) * 25.4 / 96) + 8;
       pr.setAttribute('style', st);
       pg = document.createElement('style');
-      pg.textContent = `@media print{@page{size:80mm ${Math.max(60, hmm)}mm;margin:0}.ps.rc{margin-top:2mm}}`;
+      // الموبايل بيحشر الصفحة كلها في ورقة الطابعة (80 مم × حوالي 26 سم) فبيصغّرها — فعلى الموبايل بنسيب مقاس ورقة الطابعة والكلام يتقسم على كذا ورقة بعرضها كله
+      const mob = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+      pg.textContent = mob ? '@media print{@page{size:auto;margin:0}.ps.rc{margin-top:2mm}.ps.rc .tfin{break-inside:avoid}}'
+        : `@media print{@page{size:80mm ${Math.max(60, hmm)}mm;margin:0}.ps.rc{margin-top:2mm}}`;
       document.head.appendChild(pg);
     }
     window.print();
