@@ -13,7 +13,7 @@
     cfg: null, st: null, err: '', busy: false,
     sel: null,          // رقم الخطة المفتوحة، أو 'new'
     draft: null,        // {id, ver, date, note, qty:{itemId:'..'}}
-    made: {}, back: {}, // مدخلات المراحل
+    made: {}, back: {}, ans: {}, // مدخلات المراحل (ans: إجابة سؤال الوسيط — spread | more)
   };
   Object.assign(BK_MSG, { mLoad: 'بيجيب الأرصدة من السيستم', mSave: 'بيحفظ الخطة', mStep: 'بيسجّل في السيستم', mCfg: 'بيجرّب الدخول على السيستم' });
 
@@ -51,6 +51,20 @@
   .msrch input{flex:1 1 260px;max-width:420px;border:2px solid var(--line);border-radius:12px;padding:9px 12px;font:inherit;color:var(--ink)}
   .msrch input:focus{outline:none;border-color:var(--blue)}
   .mform input,.mform select{border:2px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;color:var(--ink)}
+  .tw.qtw{display:block;max-width:640px}
+  table.qt td.nm,table.qt th.nm{min-width:0;position:static}
+  table.qt td.q,table.qt th.q{width:150px;text-align:start;font-weight:800}
+  table.mini{width:auto;min-width:min(100%,360px);margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  table.mini th{position:static;background:var(--sunk);color:var(--ink);font-size:.8rem;padding:4px 8px}
+  table.mini td{font-size:.85rem;padding:4px 8px}
+  table.mini td.nm{position:static;min-width:0;font-weight:500}
+  table.mini td.q{text-align:start;font-weight:800;white-space:nowrap}
+  table.mini em{font-style:normal;color:var(--blue);font-size:.78rem}
+  .xbox{border:2px solid #F0B429;background:#FFFBEB;border-radius:14px;padding:10px 12px;margin:10px 0}
+  .xbox h4{margin:0 0 6px}
+  .qbox{border:2px solid var(--red);background:#FFF5F5;border-radius:14px;padding:10px 12px;margin:10px 0}
+  .qbox p{margin:0 0 8px;font-weight:700;line-height:1.8}
+  .qbox .btn.on{background:var(--dark);border-color:var(--dark);color:#fff}
   `;
   document.head.appendChild(css);
 
@@ -63,9 +77,9 @@
     if (!j || !j.ok) { const m = String((j && j.error) || ''); throw new Error(/[؀-ۿ]/.test(m) ? m : 'حصلت مشكلة، جرّب تاني'); }
     return j.data;
   }
-  async function run(msg, fn) {
+  async function run(msg, fn, desc) {
     if (M.busy) return false;
-    M.busy = true; busyOn(msg);
+    M.busy = true; busyOn(msg, desc ? { desc } : null);
     try { await fn(); return true; }
     catch (e) {
       if (/الرقم السري غلط/.test(e.message)) { M.pin = ''; try { localStorage.removeItem(PK); } catch (_) { } M.phase = 'pin'; }
@@ -93,7 +107,29 @@
   const defOf = id => M.st.defs.find(d => d.p === id);
   const stk = (id, w) => ((M.st.stock[id] || {})[w]) || 0;
   const q3 = v => Math.round((+v || 0) * 1000) / 1000;
-  const f3 = v => { v = q3(v); return v.toLocaleString('ar-EG', { maximumFractionDigits: 3 }); };
+  const f3 = v => { v = q3(v); return v.toLocaleString('en-US', { maximumFractionDigits: 3 }); };
+  /* ---------- الكميات بالوزن: الكيلو يتكتب جرامات ---------- */
+  const nE = (v, d) => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: d == null ? 3 : d });
+  const KG_U = /^(كيلو|كجم|كيلوجرام|كيلو جرام|كغ|ك|kg)$/i, G_U = /^(جرام|جم|غ|g)$/i;
+  // كام كيلو في الوحدة الواحدة: الكيلو = 1، والصنف اللي وحدته «قطعة» واسمه فيه وزن (زي «سكر 1 كيلو») = وزنه
+  function wPer(id) {
+    const it = item(id), u = N(it.u), n = enD(N(it.n));
+    if (KG_U.test(u)) return 1;
+    if (G_U.test(u)) return 0.001;
+    let m = n.match(/(\d+(?:[.,]\d+)?)\s*(?:كيلو|كجم|كغ)/);
+    if (m) return +m[1].replace(',', '.');
+    m = n.match(/(\d+(?:[.,]\d+)?)\s*(?:جرام|جم)(?![ا-ي])/);
+    if (m) return +m[1].replace(',', '.') / 1000;
+    return null;
+  }
+  // 0.2 كيلو ← 200 جم • 8.33 كيلو ← 8 كيلو 330 جم
+  function wtxt(kg) {
+    kg = Math.round((+kg || 0) * 1e7) / 1e7;
+    if (kg < 1 - 1e-9) return `${nE(kg * 1000, 2)} جم`;
+    const K = Math.floor(kg + 1e-9), g = Math.round((kg - K) * 1000 * 10) / 10;
+    return g >= 0.05 ? `${nE(K)} كيلو ${nE(g, 1)} جم` : `${nE(K)} كيلو`;
+  }
+  const qtx = (id, q) => { const w = wPer(id); return w ? wtxt(q * w) : `${f3(q)} ${N(item(id).u)}`.trim(); };
   function compSet() { const s = new Set(); M.st.defs.forEach(d => d.c.forEach(c => s.add(c[0]))); return s; }
   // المنتج النهائي: مش داخل في تعريف تاني، أو اسمه بيبدأ بـ «نيش» (زي الزبادي الصغير اللي بيدخل في كريم التشيز)
   function finSet() {
@@ -230,7 +266,7 @@
   function stockView() {
     const rows = M.st.items.slice().sort((a, b) => a.n.localeCompare(b.n, 'ar'));
     return `<section><h2>📦 الأرصدة في السيستم</h2><div class="tw"><table><thead><tr><th class="nm">الصنف</th><th>الخامات</th><th>الصالة</th><th>الوسيطة</th><th>النهائية</th></tr></thead><tbody>
-      ${rows.map(i => `<tr><td class="nm">${esc(i.n)}<small>${esc(i.u)}</small></td><td>${f3(stk(i.id, 'raw'))}</td><td>${f3(stk(i.id, 'hall'))}</td><td>${f3(stk(i.id, 'inter'))}</td><td>${f3(stk(i.id, 'fin'))}</td></tr>`).join('')}</tbody></table></div></section>`;
+      ${rows.map(i => `<tr><td class="nm">${esc(i.n)}<small>${esc(i.u)}</small></td>${['raw', 'hall', 'inter', 'fin'].map(w => `<td>${stk(i.id, w) ? esc(qtx(i.id, stk(i.id, w))) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`;
   }
 
   // طلبات المناديب المفتوحة لكل منتج (بالاسم)
@@ -271,26 +307,24 @@
     const tl = (rows, cols) => `<div class="tw" style="max-height:none"><table><thead><tr>${cols}</tr></thead><tbody>${rows || '<tr><td colspan="9" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
     const inter = c.inter.slice().sort((a, b) => (a.lvl || 1) - (b.lvl || 1));
     return `<section><h2>🥣 المنتجات الوسيطة</h2><p class="sub">الوسيط بيتصنع بدفعات كاملة («الناتج في المرة» في تعريف التصنيع)، والزيادة بتفضل في مخزن الوسيطة للمرة الجاية. «الدور» = ترتيب الشغل: الدور 1 الأول لأن الدور 2 محتاجه.</p>
-      ${tl(inter.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>${esc(it(x.itemId).u)}</small></td><td><span class="lvl l${Math.min(x.lvl || 1, 4)}">الدور ${fmt(x.lvl || 1)}</span></td><td>${f3(x.need)}</td><td>${f3(x.fromStock)}</td><td>${x.runs ? `<b>${fmt(x.runs)}</b> × ${f3(x.yield)} = <b>${f3(x.produce)}</b>` : '—'}</td><td>${x.left ? f3(x.left) : '—'}</td></tr>`).join(''),
+      ${tl(inter.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>${esc(it(x.itemId).u)}</small></td><td><span class="lvl l${Math.min(x.lvl || 1, 4)}">الدور ${fmt(x.lvl || 1)}</span></td><td>${esc(qtx(x.itemId, x.need))}</td><td>${x.fromStock ? esc(qtx(x.itemId, x.fromStock)) : '—'}</td><td>${x.runs ? `<b>${fmt(x.runs)}</b> دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b>` : '—'}</td><td>${x.left ? esc(qtx(x.itemId, x.left)) : '—'}</td></tr>`).join(''),
       '<th class="nm">المنتج الوسيط</th><th>الدور</th><th>المحتاج</th><th>من الرصيد</th><th>هيتصنع (دفعات)</th><th>هيفضل في المخزن</th>')}</section>
       ${rdy.length ? `<section><h2>🥛 منتجات نهائية جاهزة بتدخل في التصنيع</h2><p class="sub">دي <b>مش هتتصنع</b> في الخطة دي — بتتصرف جاهزة من مخزن المنتجات النهائية. لازم تكون موجودة قبل ما الخطة تبدأ، ولو ناقصة لازم تتنتج في خطة قبلها.</p>
-      ${tl(rdy.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>منتج نهائي — مش هيتصنع</small></td><td>${x.for.map(f => esc(it(f).n)).join('<br>')}</td><td>${x.stage === 1 ? 'الصرف الأول' : 'الصرف التاني'}</td><td><b>${f3(x.qty)}</b></td><td>${f3(x.have)}</td><td>${x.short > 0 ? `<span class="short">ناقص ${f3(x.short)}</span><br><small class="short">لازم يتنتج في خطة قبلها</small>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join(''),
+      ${tl(rdy.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>منتج نهائي — مش هيتصنع</small></td><td>${x.for.map(f => esc(it(f).n)).join('<br>')}</td><td>${x.stage === 1 ? 'الصرف الأول' : 'الصرف التاني'}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">ناقص ${esc(qtx(x.itemId, x.short))}</span><br><small class="short">لازم يتنتج في خطة قبلها</small>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join(''),
       '<th class="nm">المنتج</th><th>بيدخل في</th><th>بيتصرف في</th><th>المحتاج</th><th>في مخزن النهائية</th><th>الناقص</th>')}</section>` : ''}
       <section><h2>🧺 خامات المنتجات الوسيطة (المرحلة الأولى)</h2>${rawTable(s1)}</section>
       <section><h2>📦 خامات مباشرة للمنتج النهائي (علب وأغطية وغيرها)</h2>${rawTable(s4)}</section>`;
   }
   function rawTable(rows) {
     return `<div class="tw" style="max-height:none"><table><thead><tr><th class="nm">الخامة</th><th>المطلوب</th><th>في مخزن الخامات</th><th>الناقص</th></tr></thead><tbody>
-      ${rows.length ? rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${esc(item(x.itemId).u)}</small></td><td><b>${f3(x.qty)}</b></td><td>${f3(x.have)}</td><td>${x.short > 0 ? `<span class="short">${f3(x.short)}</span>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
+      ${rows.length ? rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${esc(item(x.itemId).u)}</small></td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">${esc(qtx(x.itemId, x.short))}</span>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
   }
 
   const STEPS = [
     ['issue1', '🧺 صرف خامات المنتجات الوسيطة', 'من مخزن الخامات، والوسيط الموجود من مخزن الوسيطة، والمنتجات الجاهزة (زي الزبادي) من مخزن النهائية — لصالة الإنتاج'],
-    ['recv1', '👨‍🍳 الشيف استلم خامات الوسيط', 'الشيف يراجع اللي وصله ويأكد'],
-    ['make1', '🥣 تأكيد إنتاج المنتجات الوسيطة', 'بيتعمل أمر تصنيع في السيستم لكل وجبة'],
+    ['make1', '🥣 تأكيد إنتاج المنتجات الوسيطة', 'بيتعمل أمر تصنيع في السيستم لكل وجبة: الخامات بتتخصم من صالة الإنتاج والمنتج الوسيط بيدخلها'],
     ['issue2', '📦 صرف خامات المنتج النهائي', 'العلب والأغطية والخامات المباشرة لصالة الإنتاج'],
-    ['recv2', '👨‍🍳 الشيف استلم خامات النهائي', 'الشيف يراجع ويأكد'],
-    ['make2', '🍮 تأكيد إنتاج المنتج النهائي', 'اكتب اللي اتنتج فعلًا، ويدخل مخزن المنتجات النهائية'],
+    ['make2', '🍮 تأكيد إنتاج المنتج النهائي', 'اكتب اللي اتنتج فعلًا، ويدخل مخزن المنتجات النهائية. لو الكمية زادت بيتعمل ملحق صرف بالفرق'],
     ['close', '🔒 قفل الصالة', 'الوسيط الباقي يروح مخزن الوسيطة، والخامات الباقية ترجع بعد العد'],
   ];
   function stepName(p) {
@@ -304,36 +338,33 @@
     const c = p.calc, steps = p.steps || {};
     const nowIdx = STEPS.findIndex(x => !(steps[x[0]] && steps[x[0]].done));
     const tbl = (rows, head) => `<div class="tw" style="max-height:none"><table><thead><tr>${head}</tr></thead><tbody>${rows || '<tr><td colspan="6" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
-    // الصرف متقسم حسب المخزن اللي بيتصرف منه، علشان أمين المخزن يعرف يجيب منين
-    const issueRows = k => {
-      const g = issueGroups(c, k);
-      return g.map(([src, rows]) => `<tr class="grp"><td colspan="2">${src}</td></tr>` + rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${esc(item(x.itemId).u)}${x.note ? ' — ' + x.note : ''}</small></td><td><b>${f3(x.qty)}</b></td></tr>`).join('')).join('');
-    };
     function body(k) {
       if (k === 'issue1' || k === 'issue2') {
         const r = k === 'issue1' ? c.rdy1 : c.rdy2;
         const warn = (r || []).length && !(steps[k] && steps[k].done) ? `<div class="warnbox">⚠ المنتجات الجاهزة (${r.map(x => esc(item(x.itemId).n)).join('، ')}) لسه بتتحوّل في السيستم <b>يدوي</b>: حوّلها من مخزن المنتجات النهائية لصالة الإنتاج قبل تأكيد الإنتاج</div>` : '';
-        return warn + tbl(issueRows(k), '<th class="nm">الصنف</th><th>الكمية</th>');
+        return warn + qtTable(issueGroups(c, k));
       }
       if (k === 'make1') return interCards(c);
       if (k === 'make2') {
-        const done = steps.make2 && steps.make2.done;
-        return tbl(c.finals.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}${ingLine(x)}</td><td>${f3(x.qty)}</td><td>${done ? `<b>${f3((steps.make2.made || {})[x.itemId])}</b>` : `<input class="mq" data-mmade="${esc(x.itemId)}" data-col="mm" data-k="mm-${esc(x.itemId)}" inputmode="decimal" value="${esc(M.made[x.itemId] != null ? M.made[x.itemId] : q3(x.qty))}">`}</td></tr>`).join(''), '<th class="nm">المنتج</th><th>المخطط</th><th>اتنتج فعلًا</th>');
+        const s = steps.make2 || {}, done = s.done;
+        const t = tbl(c.finals.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}${ingLine(x)}</td><td>${f3(x.qty)}</td><td>${done ? `<b>${f3((s.made || {})[x.itemId])}</b>` : `<input class="mq" data-mmade="${esc(x.itemId)}" data-col="mm" data-k="mm-${esc(x.itemId)}" inputmode="decimal" value="${esc(M.made[x.itemId] != null ? M.made[x.itemId] : q3(x.qty))}">`}</td></tr>`).join(''), '<th class="nm">المنتج</th><th>المخطط</th><th>اتنتج فعلًا</th>');
+        if (done) return t + (s.extra && extraHas(s.extra) ? `<div class="xbox"><h4>📎 ملحق صرف ${[s.xRawNo, s.xFinNo].filter(x => x && x !== 'تم').map(x => 'تحويل ' + esc(x)).join(' • ')}</h4>${extraTable(s.extra)}</div>` : '');
+        return t + (p.status !== 'مقفولة' ? varView(p) : '');
       }
       if (k === 'close') {
         if (steps.close && steps.close.done) {
           const sh = steps.close.short || [];
-          return sh.length ? `<p class="short">عجز في الصالة:</p>` + tbl(sh.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}</td><td class="short">${f3(x.qty)}</td></tr>`).join(''), '<th class="nm">الصنف</th><th>العجز</th>') : '<p><span class="pill ok">الصالة اتقفلت من غير عجز</span></p>';
+          return sh.length ? `<p class="short">عجز في الصالة:</p>` + tbl(sh.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}</td><td class="short">${esc(qtx(x.itemId, x.qty))}</td></tr>`).join(''), '<th class="nm">الصنف</th><th>العجز</th>') : '<p><span class="pill ok">الصالة اتقفلت من غير عجز</span></p>';
         }
         const hall = hallRows();
         if (!hall.length) return '<p class="muted">مفيش أرصدة في الصالة.</p>';
-        return '<p class="sub">الرصيد ده من السيستم دلوقتي. اكتب اللي موجود فعلًا بعد العد (الفرق هيتسجل عجز).</p>' + tbl(hall.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${x.kind === 'inter' ? 'يروح مخزن الوسيطة' : 'يرجع مخزن الخامات'}</small></td><td>${f3(x.system)}</td><td><input class="mq" data-mback="${esc(x.itemId)}" data-col="mb" data-k="mb-${esc(x.itemId)}" inputmode="decimal" value="${esc(M.back[x.itemId] != null ? M.back[x.itemId] : q3(x.system))}"></td></tr>`).join(''), '<th class="nm">الصنف</th><th>رصيد الصالة</th><th>الموجود فعلًا</th>');
+        return '<p class="sub">الرصيد ده من السيستم دلوقتي. اكتب اللي موجود فعلًا بعد العد (الفرق هيتسجل عجز).</p>' + tbl(hall.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${x.kind === 'inter' ? 'يروح مخزن الوسيطة' : 'يرجع مخزن الخامات'} • الوحدة: ${esc(item(x.itemId).u)}</small></td><td>${esc(qtx(x.itemId, x.system))}</td><td><input class="mq" data-mback="${esc(x.itemId)}" data-col="mb" data-k="mb-${esc(x.itemId)}" inputmode="decimal" value="${esc(M.back[x.itemId] != null ? M.back[x.itemId] : q3(x.system))}"></td></tr>`).join(''), '<th class="nm">الصنف</th><th>رصيد الصالة</th><th>الموجود فعلًا</th>');
       }
       return '';
     }
     const info = s => {
       if (!s || !s.done) return '';
-      const nos = [s.rawNo, s.interNo].filter(Boolean).map(x => 'تحويل ' + esc(x)).concat((s.orders || []).filter(Boolean).map(x => 'أمر ' + esc(x)));
+      const nos = [s.rawNo, s.interNo].filter(Boolean).map(x => 'تحويل ' + esc(x)).concat([s.xRawNo, s.xFinNo].filter(Boolean).map(x => 'ملحق ' + esc(x))).concat((s.xOrders || []).concat(s.orders || []).filter(Boolean).map(x => 'أمر ' + esc(x)));
       return `<span class="pill ok">✓ ${esc(s.by || '')} • ${fmtDT(s.at)}</span>${nos.length ? `<small class="muted">${nos.join(' • ')}</small>` : ''}`;
     };
     return `<section><h2>🏭 خطة ${esc(p.id)} <span class="pill ${p.status === 'مقفولة' ? 'ok' : 'blue'}">${esc(p.status)}</span></h2>
@@ -343,7 +374,7 @@
       <section><div class="steps">${STEPS.map(([k, t, sub], i) => {
         const s = steps[k], cls = s && s.done ? 'done' : i === nowIdx ? 'now' : 'later';
         const btn = i === nowIdx && p.status !== 'مقفولة' ? `<button class="btn ${k.startsWith('make') || k === 'close' ? 'lime' : 'primary'} big" data-act="mStep" data-k="${k}">${ARM === 'mStep:' + k ? 'متأكد؟ دوس تاني' : t.replace(/^\S+\s/, '')}</button>` : '';
-        const pr = k.startsWith('issue') ? `<button class="btn sm" data-act="mPrint" data-k="${k}">🖨️ إذن الصرف</button>` : '';
+        const pr = k.startsWith('issue') ? `<button class="btn sm" data-act="mPrint" data-k="${k}">🖨️ إذن الصرف</button>` : k === 'make2' && s && s.done && s.extra && extraHas(s.extra) ? '<button class="btn sm" data-act="mPrint" data-k="extra">🖨️ إذن ملحق الصرف</button>' : '';
         const showBody = cls !== 'later' || k.startsWith('issue');
         return `<div class="step ${cls}"><h3><span class="no">${fmt(i + 1)}</span>${t} ${info(s)}</h3><p class="sub">${sub}</p>${showBody ? body(k) : ''}<div class="acts">${pr}<span class="sp"></span>${btn}</div></div>`;
       }).join('')}</div></section>`;
@@ -375,8 +406,86 @@
     const FS = finSet();
     return d.c.map(([c, q]) => ({ itemId: c, qty: q * factor(d), kind: FS.has(c) ? 'fin' : defOf(c) ? 'inter' : 'raw' }));
   }
-  const ingTxt = L => L.map(i => `${esc(item(i.itemId).n)} <b>${f3(i.qty)}</b>${i.kind !== 'raw' ? ` <em>(${KIND_TXT[i.kind]})</em>` : ''}`).join(' • ');
-  const ingLine = x => { const L = ingOf(x, d => (1 + d.w / 100) / d.y * x.qty); return L.length ? `<small class="ing">${ingTxt(L)}</small>` : ''; };
+  // المكونات كجدول صغير: الخامة وكميتها جنبها
+  const ingTbl = L => L.length ? `<table class="mini"><thead><tr><th>الخامة</th><th>الكمية</th></tr></thead><tbody>${L.map(i => `<tr><td class="nm">${esc(item(i.itemId).n)}${i.kind !== 'raw' ? ` <em>(${KIND_TXT[i.kind]})</em>` : ''}</td><td class="q">${esc(qtx(i.itemId, i.qty))}</td></tr>`).join('')}</tbody></table>` : '';
+  const ingTxt = L => L.map(i => `${esc(item(i.itemId).n)} <b>${esc(qtx(i.itemId, i.qty))}</b>${i.kind !== 'raw' ? ` <em>(${KIND_TXT[i.kind]})</em>` : ''}`).join(' • ');
+  const finIng = x => ingOf(x, d => (1 + d.w / 100) / d.y * x.qty);
+  const ingLine = x => ingTbl(finIng(x));
+  // جدول صرف: الصنف والكمية جنب بعض، متقسم حسب المخزن
+  function qtTable(g) {
+    if (!g.length) return '<p class="muted">مفيش</p>';
+    return `<div class="tw qtw" style="max-height:none"><table class="qt"><thead><tr><th class="nm">الصنف</th><th class="q">الكمية</th></tr></thead><tbody>${g.map(([src, rows]) => `<tr class="grp"><td colspan="2">${src}</td></tr>` + rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</td><td class="q">${esc(qtx(x.itemId, x.qty))}</td></tr>`).join('')).join('')}</tbody></table></div>`;
+  }
+
+  /* ---------- فرق الإنتاج النهائي ---------- */
+  const R6 = v => Math.round(v * 1e6) / 1e6;
+  const extraHas = e => !!e && ((e.raw || []).length + (e.fin || []).length + (e.inter || []).length) > 0;
+  const extraGroups = e => [['🧺 من مخزن الخامات', (e && e.raw) || []], ['🥛 من مخزن المنتجات النهائية (جاهز)', (e && e.fin) || []]].filter(g => g[1].length);
+  function extraTable(e) {
+    const it = (e.inter || []).length ? `<p class="sub" style="margin:8px 0 0">🥣 وسيط زيادة هيتصنع: ${e.inter.map(x => `<b>${esc(item(x.itemId).n)}</b> ${fmt(x.runs)} دفعة = ${esc(qtx(x.itemId, x.produce))}`).join(' • ')}</p>` : '';
+    return qtTable(extraGroups(e)) + it;
+  }
+  /** بيقارن اللي اتنتج فعلًا بالمخطط:
+   *  - الخامات المباشرة (علب، استيكر، جاهز) بتزيد دايمًا بفرق العدد
+   *  - الوسيط: لو الموجود في الصالة مش مكفّي العدد الجديد بيتسأل: الشيف وزّع ولا زوّد؟ ولو زوّد بيتصرف خامات وسيط زيادة */
+  function varCalc(p, madeIn) {
+    const c = p.calc, xr = {}, xf = {}, need = {}, users = {}, made = {};
+    const add = (o, k, v) => { o[k] = (o[k] || 0) + v; };
+    let bad = false;
+    c.finals.forEach(x => {
+      const v = Number(enD(madeIn[x.itemId] != null ? madeIn[x.itemId] : x.qty));
+      if (!(v >= 0) || String(madeIn[x.itemId] == null ? 'x' : madeIn[x.itemId]).trim() === '') { bad = true; return; }
+      made[x.itemId] = v;
+      const P = x.qty, up = v - P;
+      finIng(x).forEach(i => {
+        const pu = P > 0 ? i.qty / P : 0;
+        if (i.kind === 'inter') { add(need, i.itemId, pu * v); (users[i.itemId] = users[i.itemId] || []).push({ fin: x.itemId, pu, made: v }); }
+        else if (up > 1e-9) add(i.kind === 'fin' ? xf : xr, i.itemId, pu * up);
+      });
+    });
+    const qs = [], xi = [], used = {};
+    Object.keys(need).forEach(id => {
+      const have = Math.max(0, stk(id, 'hall')), short = R6(need[id] - have);
+      if (short <= 1e-6) { used[id] = need[id]; return; }
+      const ans = M.ans[id] || '';
+      qs.push({ itemId: id, need: need[id], have, short, users: users[id], ans });
+      used[id] = have;
+      if (ans === 'more') moreInter(id, short, xr, xf, xi, used);
+    });
+    const list = o => Object.keys(o).map(id => ({ itemId: id, qty: R6(o[id]) })).filter(x => x.qty > 1e-9).sort((a, b) => item(a.itemId).n.localeCompare(item(b.itemId).n, 'ar'));
+    return { made, bad, raw: list(xr), fin: list(xf), inter: xi, qs };
+  }
+  // وسيط زيادة بدفعات كاملة، والوسيط اللي جواه (دور 2) بياخد من الصالة الأول
+  function moreInter(id, short, xr, xf, xi, used) {
+    const d = defOf(id); if (!d) return;
+    const runs = Math.ceil(short / d.y - 1e-9), k = (1 + d.w / 100) * runs, FS = finSet();
+    d.c.forEach(([c, q]) => {
+      const v = q * k;
+      if (FS.has(c)) xf[c] = (xf[c] || 0) + v;
+      else if (defOf(c)) {
+        const left = Math.max(0, stk(c, 'hall') - (used[c] || 0)), sh = R6(v - left);
+        used[c] = (used[c] || 0) + Math.min(v, left);
+        if (sh > 1e-6) moreInter(c, sh, xr, xf, xi, used);
+      } else xr[c] = (xr[c] || 0) + v;
+    });
+    xi.push({ itemId: id, defId: d.id, runs, produce: R6(runs * d.y) });
+  }
+  function varView(p) {
+    const v = varCalc(p, M.made);
+    if (v.bad) return '';
+    let h = '';
+    v.qs.forEach(q => {
+      const nm = esc(item(q.itemId).n), u = q.users.length === 1 ? q.users[0] : null;
+      const can = u && u.pu > 0 ? Math.floor(q.have / u.pu + 1e-9) : null;
+      const txt = u ? `الموجود في الصالة من «${nm}»: <b>${esc(qtx(q.itemId, q.have))}</b> — ده يكفي <b>${fmt(can)}</b> بس من «${esc(item(u.fin).n)}» حسب الريسبي، وانت كتبت <b>${fmt(u.made)}</b>.`
+        : `المطلوب من «${nm}» للكميات اللي كتبتها <b>${esc(qtx(q.itemId, q.need))}</b>، والموجود في الصالة <b>${esc(qtx(q.itemId, q.have))}</b> بس.`;
+      h += `<div class="qbox"><p>⚠ ${txt}<br>الشيف <b>وزّع</b> الكمية الموجودة على العدد ده، ولا <b>زوّد</b> وسيط؟</p>
+        <div class="acts" style="margin:0"><button class="btn${q.ans === 'spread' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="spread">وزّع الموجود</button><button class="btn${q.ans === 'more' ? ' on' : ''}" data-act="mAns" data-id="${esc(q.itemId)}" data-v="more">زوّد وسيط (يتصرفله خامات)</button></div>
+        ${q.ans === 'spread' ? `<div class="warnbox" style="margin:10px 0 0">أمر التصنيع في سيستم نيش بيخصم الوسيط بكمية الريسبي بالظبط، ولسه مفيهوش خانة نكتب فيها كمية أقل — فالعدد ده هيطلب ${esc(qtx(q.itemId, q.need))} والموجود ${esc(qtx(q.itemId, q.have))} والسيستم هيرفض. لحد ما الإضافة دي تتعمل في السيستم: اكتب ${can != null ? '<b>' + fmt(can) + '</b>' : 'العدد اللي الوسيط يكفيه'} وسجّل الباقي بعد كده.</div>` : ''}</div>`;
+    });
+    if (extraHas(v)) h += `<div class="xbox"><h4>📎 ملحق صرف هيتعمل مع التأكيد</h4><p class="sub" style="margin:0 0 6px">الفرق بين اللي اتنتج واللي اتصرف له — بيتحوّل لصالة الإنتاج قبل أمر التصنيع</p>${extraTable(v)}</div>`;
+    return h;
+  }
   // أدوار إنتاج الوسيط
   function interLevels(c) {
     const FS = finSet(), memo = {}, lv = {};
@@ -387,8 +496,8 @@
     const L = interLevels(c);
     if (!L.length) return '<p class="muted">مفيش منتجات وسيطة هتتصنع في الخطة دي.</p>';
     return L.map(([l, xs], i) => `<div class="lvbox"><div class="lvh"><span class="lvl l${Math.min(l, 4)}">الدور ${fmt(l)}</span> ${i === 0 ? 'ابدأ بدول — محتاجين خامات بس' : 'بعد ما الدور ' + fmt(L[i - 1][0]) + ' يخلص — محتاجين منه'}</div>
-      ${xs.map(x => `<div class="icard"><b>${esc(item(x.itemId).n)}</b> <span>${fmt(x.runs)} دفعة × ${f3(x.yield)} = <b>${f3(x.produce)}</b> ${esc(item(x.itemId).u)}</span>
-        <small class="ing">${ingTxt(ingOf(x, d => (1 + d.w / 100) * x.runs))}</small></div>`).join('')}</div>`).join('');
+      ${xs.map(x => `<div class="icard"><b>${esc(item(x.itemId).n)}</b> <span>${fmt(x.runs)} دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b></span>
+        ${ingTbl(ingOf(x, d => (1 + d.w / 100) * x.runs))}</div>`).join('')}</div>`).join('');
   }
   // شريط ترتيب الشغل في أول الخطة
   function orderStrip(p) {
@@ -405,34 +514,72 @@
   }
 
   /* ---------- الطباعة (بلوجو مدقق) ---------- */
+  // إذن الصرف على ريسيت 8 سم
   function voucher(p, k) {
-    const c = p.calc;
-    const rows = issueGroups(c, k).flatMap(([src, L]) => L.map(x => Object.assign({ src: src.replace(/^\S+\s/, '').replace(/^من /, '') }, x)));
-    const now = new Date();
-    return `<div class="ps"><div class="ph"><h2>إذن صرف ${k === 'issue1' ? 'خامات المنتجات الوسيطة' : 'خامات المنتج النهائي'}</h2><img src="${LOGO}" alt="مدقق"></div>
-      <div class="meta"><div>المصنع<b>${esc(FX().shop)}</b></div><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(p.date)}</b></div>
-      <div>إلى<b>صالة الإنتاج</b></div><div>تاريخ الطباعة<b>${now.toLocaleDateString('ar-EG')} ${now.toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })}</b></div><div>طبعه<b>${esc(me())}</b></div></div>
-      <table><thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>من</th><th>الكمية</th><th>✓</th></tr></thead><tbody>
-      ${rows.map((x, i) => `<tr><td>${fmt(i + 1)}</td><td class="nm">${esc(item(x.itemId).n)}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</td><td>${esc(item(x.itemId).u)}</td><td>${esc(x.src)}</td><td><b>${f3(x.qty)}</b></td><td><span class="box"></span></td></tr>`).join('')}</tbody></table>
+    const c = p.calc, s = (p.steps || {}).make2 || {};
+    const g = k === 'extra' ? extraGroups(s.extra) : issueGroups(c, k);
+    const title = k === 'issue1' ? 'إذن صرف خامات المنتجات الوسيطة' : k === 'issue2' ? 'إذن صرف خامات المنتج النهائي' : 'ملحق صرف — فرق الإنتاج';
+    const now = new Date(); let n = 0;
+    const nos = k === 'extra' ? [s.xRawNo, s.xFinNo] : [((p.steps || {})[k] || {}).rawNo, ((p.steps || {})[k] || {}).interNo];
+    return `<div class="ps rc"><div class="ph"><img src="${LOGO}" alt="مدقق"><h2>${title}</h2></div>
+      <div class="meta"><div>المصنع<b>${esc(FX().shop || '')}</b></div><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(fmtD(p.date))}</b></div>
+      ${nos.filter(x => x && x !== 'تم').length ? `<div>رقم التحويل<b>${nos.filter(x => x && x !== 'تم').map(esc).join(' • ')}</b></div>` : ''}
+      <div>إلى<b>صالة الإنتاج</b></div><div>الطباعة<b>${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</b></div><div>طبعه<b>${esc(me())}</b></div></div>
+      <table><thead><tr><th>#</th><th class="nm">الصنف</th><th>الكمية</th><th>✓</th></tr></thead><tbody>
+      ${g.map(([src, L]) => `<tr><td colspan="4" class="grp">${src.replace(/^\S+\s/, '')}</td></tr>` + L.map(x => `<tr><td>${++n}</td><td class="nm">${esc(item(x.itemId).n)}${x.note ? `<br><small>${esc(x.note)}</small>` : ''}</td><td class="q">${esc(qtx(x.itemId, x.qty))}</td><td><span class="box"></span></td></tr>`).join('')).join('')}</tbody></table>
+      ${k === 'extra' && (s.extra.inter || []).length ? `<p style="margin:6px 0 0;font-size:11px">وسيط زيادة اتصنع: ${s.extra.inter.map(x => esc(item(x.itemId).n) + ' ' + esc(qtx(x.itemId, x.produce))).join('، ')}</p>` : ''}
       <div class="sig"><div>أمين المخزن</div><div>الشيف (استلم)</div></div><p class="foot">مدقق • التصنيع</p></div>`;
   }
   // ورقة التشغيل: الخطة كلها بالترتيب — الصرف، أدوار الوسيط، الصرف التاني، النهائي
   function planSheet(p) {
     const c = p.calc, it = id => item(id);
-    const issueTbl = k => { const g = issueGroups(c, k); return g.length ? `<table><thead><tr><th>الصنف</th><th>الكمية</th><th>✓</th></tr></thead><tbody>${g.map(([src, L]) => `<tr><td colspan="3" class="grp">${src.replace(/^\S+\s/, '')}</td></tr>` + L.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}${x.note ? ` <small>(${esc(x.note)})</small>` : ''}</td><td><b>${f3(x.qty)}</b> ${esc(it(x.itemId).u)}</td><td><span class="box"></span></td></tr>`).join('')).join('')}</tbody></table>` : '<p>مفيش</p>'; };
+    const issueTbl = k => { const g = issueGroups(c, k); return g.length ? `<table><thead><tr><th>الصنف</th><th>الكمية</th><th>✓</th></tr></thead><tbody>${g.map(([src, L]) => `<tr><td colspan="3" class="grp">${src.replace(/^\S+\s/, '')}</td></tr>` + L.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}${x.note ? ` <small>(${esc(x.note)})</small>` : ''}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td><span class="box"></span></td></tr>`).join('')).join('')}</tbody></table>` : '<p>مفيش</p>'; };
     const L = interLevels(c);
     return `<div class="ps"><div class="ph"><h2>ورقة تشغيل — خطة ${esc(p.id)} — ${esc(p.date)}</h2><img src="${LOGO}" alt="مدقق"></div>
       <h3>① الصرف الأول — خامات المنتجات الوسيطة</h3>${issueTbl('issue1')}
-      <h3>② إنتاج المنتجات الوسيطة بالترتيب</h3>${L.length ? L.map(([l, xs], i) => `<h4>الدور ${fmt(l)} — ${i === 0 ? 'ابدأ بدول' : 'بعد الدور ' + fmt(L[i - 1][0])}</h4><table><thead><tr><th>المنتج الوسيط</th><th>الدفعات</th><th>الناتج</th><th>المكونات</th><th>✓</th></tr></thead><tbody>${xs.map(x => `<tr><td class="nm"><b>${esc(it(x.itemId).n)}</b></td><td>${fmt(x.runs)}</td><td><b>${f3(x.produce)}</b> ${esc(it(x.itemId).u)}</td><td class="nm"><small>${ingTxt(ingOf(x, d => (1 + d.w / 100) * x.runs))}</small></td><td><span class="box"></span></td></tr>`).join('')}</tbody></table>`).join('') : '<p>مفيش</p>'}
+      <h3>② إنتاج المنتجات الوسيطة بالترتيب</h3>${L.length ? L.map(([l, xs], i) => `<h4>الدور ${fmt(l)} — ${i === 0 ? 'ابدأ بدول' : 'بعد الدور ' + fmt(L[i - 1][0])}</h4><table><thead><tr><th>المنتج الوسيط</th><th>الدفعات</th><th>الناتج</th><th>المكونات</th><th>✓</th></tr></thead><tbody>${xs.map(x => `<tr><td class="nm"><b>${esc(it(x.itemId).n)}</b></td><td>${fmt(x.runs)}</td><td><b>${esc(qtx(x.itemId, x.produce))}</b></td><td class="nm"><small>${ingTxt(ingOf(x, d => (1 + d.w / 100) * x.runs))}</small></td><td><span class="box"></span></td></tr>`).join('')}</tbody></table>`).join('') : '<p>مفيش</p>'}
       <h3>③ الصرف التاني — خامات المنتج النهائي</h3>${issueTbl('issue2')}
-      <h3>④ إنتاج المنتجات النهائية</h3><table><thead><tr><th>المنتج</th><th>المطلوب</th><th>المكونات</th><th>اتنتج فعلًا</th></tr></thead><tbody>${c.finals.map(x => `<tr><td class="nm"><b>${esc(it(x.itemId).n)}</b></td><td><b>${f3(x.qty)}</b></td><td class="nm"><small>${ingTxt(ingOf(x, d => (1 + d.w / 100) / d.y * x.qty))}</small></td><td></td></tr>`).join('')}</tbody></table>
+      <h3>④ إنتاج المنتجات النهائية</h3><table><thead><tr><th>المنتج</th><th>المطلوب</th><th>المكونات</th><th>اتنتج فعلًا</th></tr></thead><tbody>${c.finals.map(x => `<tr><td class="nm"><b>${esc(it(x.itemId).n)}</b></td><td><b>${f3(x.qty)}</b></td><td class="nm"><small>${ingTxt(finIng(x))}</small></td><td></td></tr>`).join('')}</tbody></table>
       <h3>⑤ قفل الصالة</h3><p>الوسيط الباقي يروح مخزن الوسيطة، والخامات الباقية ترجع مخزن الخامات بعد العد.</p>
       <div class="sig"><div>مدير الإنتاج</div><div>الشيف</div><div>أمين المخزن</div></div><p class="foot">مدقق • التصنيع</p></div>`;
   }
-  async function printHTML(h) {
+  async function printHTML(h, receipt) {
     $('#print').innerHTML = h;
+    let pg = null;
+    if (receipt) { pg = document.createElement('style'); pg.textContent = '@media print{@page{size:80mm auto;margin:2mm}}'; document.head.appendChild(pg); }
     try { await Promise.all([...$('#print').querySelectorAll('img')].map(im => im.decode().catch(() => { }))); } catch (e) { }
     window.print();
+    if (pg) setTimeout(() => pg.remove(), 500);
+  }
+
+  /* ---------- وصف الحركة اللي بتحصل وقت التسجيل ---------- */
+  function lineList(L) {
+    const t = L.map(x => `${item(x.itemId).n} ${qtx(x.itemId, x.qty)}`);
+    return t.length > 5 ? t.slice(0, 5).join('، ') + ` و${fmt(t.length - 5)} صنف كمان` : t.join('، ');
+  }
+  function stepDesc(p, k, data) {
+    const c = p.calc, out = [];
+    if (k === 'issue1' || k === 'issue2') {
+      issueGroups(c, k).forEach(([src, L]) => {
+        if (/النهائية/.test(src)) out.push(`المنتجات الجاهزة (${fmt(L.length)} صنف) بتتحوّل يدوي — مش هتتسجل دلوقتي`);
+        else out.push(`تحويل ${src.replace(/^\S+\s/, '')} ← صالة الإنتاج: ${lineList(L)}`);
+      });
+    } else if (k === 'make1') {
+      (c.make || []).forEach(m => out.push(`أمر تصنيع: ${qtx(m.itemId, m.produce)} «${item(m.itemId).n}» (${fmt(m.runs)} دفعة) — الخامات بتتخصم من صالة الإنتاج والوسيط بيدخلها`));
+    } else if (k === 'make2') {
+      const e = data.extra || {};
+      if ((e.raw || []).length) out.push(`ملحق صرف من مخزن الخامات ← صالة الإنتاج: ${lineList(e.raw)}`);
+      if ((e.fin || []).length) out.push(`ملحق صرف من مخزن المنتجات النهائية ← صالة الإنتاج: ${lineList(e.fin)}`);
+      (e.inter || []).forEach(x => out.push(`أمر تصنيع وسيط زيادة: ${qtx(x.itemId, x.produce)} «${item(x.itemId).n}»`));
+      c.finals.forEach(x => { const q = (data.made || {})[x.itemId]; if (q > 0) out.push(`أمر تصنيع: ${fmt(q)} «${item(x.itemId).n}» — المكونات بتتخصم من الصالة والمنتج يدخل مخزن المنتجات النهائية`); });
+    } else if (k === 'close') {
+      const b = data.back || [], i = b.filter(x => x.kind === 'inter' && x.qty > 0), r = b.filter(x => x.kind === 'raw' && x.qty > 0);
+      if (i.length) out.push(`تحويل الوسيط الباقي ← مخزن المنتجات الوسيطة: ${lineList(i)}`);
+      if (r.length) out.push(`تحويل الخامات الباقية ← مخزن الخامات: ${lineList(r)}`);
+      const sh = b.filter(x => x.system - x.qty > 1e-9).length;
+      if (sh) out.push(`${fmt(sh)} صنف فيه عجز هيتسجل`);
+    }
+    return out.length ? out : null;
   }
 
   /* ---------- الأوامر ---------- */
@@ -488,7 +635,7 @@
     },
     mStock: () => { M.showStock = !M.showStock; render(); },
     mNew: () => { newDraft(null); M.q = ''; M.onlyQty = false; M.sel = 'new'; render(); },
-    mOpen: b => { const p = plan(b.dataset.id); if (!p) return; M.sel = p.id; M.made = {}; M.back = {}; M.q = ''; M.onlyQty = false; if (p.status === 'مسودة') newDraft(p); render(); window.scrollTo(0, 0); },
+    mOpen: b => { const p = plan(b.dataset.id); if (!p) return; M.sel = p.id; M.made = {}; M.back = {}; M.ans = {}; M.q = ''; M.onlyQty = false; if (p.status === 'مسودة') newDraft(p); render(); window.scrollTo(0, 0); },
     mBack: () => { M.sel = null; render(); },
     mSClear: () => { M.q = ''; const i = $('#mSearch'); if (i) { i.value = ''; i.focus(); } applyFilter(); },
     mOnlyQty: () => { M.onlyQty = !M.onlyQty; applyFilter(); },
@@ -507,25 +654,34 @@
       if (!arm('mDel')) return;
       await run('mSave', async () => { await mpost('mfg_deletePlan', M.draft.id, me()); M.st = await mpost('mfg_state'); M.sel = null; toast('المسودة اتمسحت'); });
     },
+    mAns: b => { M.ans[b.dataset.id] = b.dataset.v; render(); },
     mStep: async b => {
       const k = b.dataset.k, p = plan(M.sel); if (!p) return;
       const data = {};
+      let v = null;
       if (k === 'make2') {
-        data.made = {};
-        for (const x of p.calc.finals) { const v = Number(enD(M.made[x.itemId] != null ? M.made[x.itemId] : x.qty)); if (!(v >= 0)) { toast('اكتب الكمية اللي اتنتجت صح'); return; } data.made[x.itemId] = v; }
+        v = varCalc(p, M.made);
+        if (v.bad) { toast('اكتب الكمية اللي اتنتجت فعلًا صح لكل المنتجات'); return; }
+        const un = v.qs.find(q => !q.ans);
+        if (un) { toast(`جاوب الأول: الشيف وزّع «${item(un.itemId).n}» الموجود ولا زوّد وسيط؟`); return; }
+        const sp = v.qs.find(q => q.ans === 'spread');
+        if (sp) { toast(`السيستم مش هيقبل العدد ده بالوسيط الموجود من «${item(sp.itemId).n}» — اقرا الملاحظة تحت السؤال`); return; }
+        data.made = v.made;
+        data.extra = { raw: v.raw, fin: v.fin, inter: v.inter };
       }
       if (k === 'close') {
         data.back = [];
-        for (const r of hallRows()) { const v = Number(enD(M.back[r.itemId] != null ? M.back[r.itemId] : r.system)); if (!(v >= 0)) { toast('اكتب الموجود فعلًا صح'); return; } data.back.push({ itemId: r.itemId, qty: v, system: r.system, kind: r.kind }); }
+        for (const r of hallRows()) { const x = Number(enD(M.back[r.itemId] != null ? M.back[r.itemId] : r.system)); if (!(x >= 0)) { toast('اكتب الموجود فعلًا صح'); return; } data.back.push({ itemId: r.itemId, qty: x, system: r.system, kind: r.kind }); }
       }
       if (!arm('mStep:' + k)) return;
       await run('mStep', async () => {
         try { await mpost('mfg_step', p.id, k, data, p.ver, me()); }
         finally { M.st = await mpost('mfg_state'); }
+        M.ans = {};
         toast('اتسجل ✅');
-      });
+      }, stepDesc(p, k, data));
     },
-    mPrint: b => { const p = plan(M.sel); if (p) printHTML(voucher(p, b.dataset.k)); },
+    mPrint: b => { const p = plan(M.sel); if (p) printHTML(voucher(p, b.dataset.k), true); },
     mPrintPlan: () => { const p = plan(M.sel); if (p) printHTML(planSheet(p)); },
     // لوحة التوزيع: «المتاح» من مخزن المنتجات النهائية في السيستم
     availPos: async () => {
@@ -546,7 +702,7 @@
     const t = e.target;
     if (t.id === 'mSearch') { M.q = t.value; applyFilter(); return; }
     if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
-    if (t.dataset.mmade != null) M.made[t.dataset.mmade] = t.value;
+    if (t.dataset.mmade != null) { M.made[t.dataset.mmade] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 500); }
     if (t.dataset.mback != null) M.back[t.dataset.mback] = t.value;
   });
 

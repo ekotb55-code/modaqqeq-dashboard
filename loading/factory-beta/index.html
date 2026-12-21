@@ -145,6 +145,8 @@ td.na{color:#C3CAD8}
 .bkmsg{margin:12px 0 2px;font-weight:800;font-size:1.1rem;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.45)}
 .bkmsg i{display:inline-block;width:1.2em;text-align:start;font-style:normal}
 .bksub{margin:0;color:rgba(255,255,255,.88);font-size:.85rem;text-shadow:0 1px 6px rgba(0,0,0,.45)}
+.bkdesc{margin:8px auto 8px;max-width:min(92vw,620px);background:rgba(10,20,40,.55);border-radius:14px;padding:8px 14px;color:#fff;font-weight:600;font-size:.92rem;line-height:1.7;text-align:start}
+.bkdesc p{margin:2px 0}
 @media (prefers-reduced-motion:reduce){.bktruck{animation-duration:5s}.bkroad:after,.bktruck .tk-body{animation:none}}
 [hidden]{display:none!important}
 
@@ -171,6 +173,21 @@ td.na{color:#C3CAD8}
   .ps .sig{display:flex;gap:30px;margin-top:34px}
   .ps .sig div{flex:1;border-top:1.5px solid #333;padding-top:6px;text-align:center;font-weight:700}
   .ps .foot{margin-top:14px;color:#555;font-size:11px;text-align:center}
+  .ps.rc{width:72mm;margin:0 auto;font-size:12px;page-break-after:auto}
+  .ps.rc .ph{flex-direction:column;gap:4px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px;text-align:center}
+  .ps.rc .ph img{height:34px}
+  .ps.rc .ph h2{font-size:1.05rem;font-family:inherit;font-weight:800}
+  .ps.rc .meta{display:block;margin-bottom:6px}
+  .ps.rc .meta div{border:0;border-bottom:1px dashed #999;border-radius:0;padding:2px 0;display:flex;justify-content:space-between;gap:6px}
+  .ps.rc .meta b{display:inline;font-size:12px}
+  .ps.rc table{width:100%;border:0}
+  .ps.rc th,.ps.rc td{border:0;border-bottom:1px dashed #999;padding:3px 2px;white-space:normal;font-size:12px}
+  .ps.rc thead th{background:#fff!important;border-bottom:1.5px solid #000}
+  .ps.rc td.grp{font-weight:800;text-align:start;border-bottom:1.5px solid #000;padding-top:6px}
+  .ps.rc td.q{white-space:nowrap;font-weight:800}
+  .ps.rc .box{width:14px;height:14px;border-width:1.2px}
+  .ps.rc .sig{flex-direction:column;gap:22px;margin-top:22px}
+  .ps.rc .foot{margin-top:8px;font-size:10px}
 }
 </style>
 </head>
@@ -187,9 +204,9 @@ const $=s=>document.querySelector(s);
 const AR='٠١٢٣٤٥٦٧٨٩';
 const enD=s=>String(s??'').replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=v=>v===''||v==null?'—':Number(v).toLocaleString('ar-EG');
-const fmtT=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return t||'';const h=+m[1];return `${(h%12||12).toLocaleString('ar-EG')}:${m[2].replace(/\d/g,d=>AR[d])} ${h<12?'ص':'م'}`};
-const fmtD=d=>{const m=String(d||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?`${(+m[3]).toLocaleString('ar-EG')}/${(+m[2]).toLocaleString('ar-EG')}`:(d||'')};
+const fmt=v=>v===''||v==null?'—':Number(v).toLocaleString('en-US');
+const fmtT=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return t||'';const h=+m[1];return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
+const fmtD=d=>{const m=String(d||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]}/${+m[2]}`:(d||'')};
 const fmtDT=s=>s?`${fmtD(s)} ${fmtT(s.split(' ')[1]||'')}`:'';
 const intOf=v=>{const s=enD(v).trim();if(s==='')return null;return /^\d+$/.test(s)?+s:NaN};
 function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,3500)}
@@ -210,7 +227,8 @@ const BK_MSG={login:'بيدخّلك',state:'بيحدّث',fxStart:'بيقفل ا
 let BKDOTS=null;
 function busyOn(action,data){
   const b=$('#busy');const m=action==='fxSave'&&data&&data.publish?'بيبعت النصيب للمناديب':(BK_MSG[action]||'لحظة واحدة');
-  b.innerHTML=`<div class="bkcard"><div class="bkscene"><div class="bkroad"></div><div class="bktruck">${BK_SVG}</div></div><p class="bkmsg">${esc(m)}<i></i></p><p class="bksub">ثواني ويخلص، متقفلش الصفحة</p></div>`;
+  const ds=data&&data.desc?[].concat(data.desc).filter(Boolean):[];
+  b.innerHTML=`<div class="bkcard"><div class="bkscene"><div class="bkroad"></div><div class="bktruck">${BK_SVG}</div></div><p class="bkmsg">${esc(m)}<i></i></p>${ds.length?`<div class="bkdesc">${ds.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`:''}<p class="bksub">ثواني ويخلص، متقفلش الصفحة</p></div>`;
   b.hidden=false;let n=0;clearInterval(BKDOTS);BKDOTS=setInterval(()=>{const i=b.querySelector('.bkmsg i');if(i)i.textContent='.'.repeat(n=(n+1)%4)},350);
 }
 function busyOff(){const b=$('#busy');b.hidden=true;b.innerHTML='';clearInterval(BKDOTS)}
@@ -274,7 +292,7 @@ let VIEW='dist';try{VIEW=localStorage.getItem('mdq-fx-view')||'dist'}catch(e){}
 function topHTML(){
   return `<header class="top"><img src="${LOGO}" alt="مدقق"><h1>شاشة المصنع<small>${esc(FX().shop)} • ${esc(ST.me.name)}</small></h1>
     <span class="vtabs"><button class="btn ${VIEW==='dist'?'primary':''}" data-act="vdist">🚚 الطلبات والتوزيع</button><button class="btn ${VIEW==='mfg'?'primary':''}" data-act="vmfg">🏭 التصنيع</button></span>
-    <span class="muted" style="font-size:.85rem">${LASTOK?'آخر تحديث '+LASTOK.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'}):''}</span>
+    <span class="muted" style="font-size:.85rem">${LASTOK?'آخر تحديث '+LASTOK.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'}):''}</span>
     <button class="btn" data-act="refresh">تحديث</button><button class="btn" data-act="logout">خروج</button></header>`;
 }
 function render(){
@@ -367,7 +385,7 @@ function sheetHTML(o){
   const now=new Date();
   return `<div class="ps"><div class="ph"><h2>إذن تجهيز تحميل</h2><img src="${LOGO}" alt="مدقق"></div>
   <div class="meta"><div>المحل<b>${esc(o.shop)}</b></div><div>المندوب<b>${esc(o.driver)}</b></div><div>العربية<b>${esc(o.truck||'—')}</b></div>
-  <div>تاريخ الطلب<b>${fmtD(o.date)} ${fmtT(o.t)}</b></div><div>تاريخ الطباعة<b>${now.toLocaleDateString('ar-EG')} ${now.toLocaleTimeString('ar-EG',{hour:'numeric',minute:'2-digit'})}</b></div><div>رقم الطلب<b>${esc(o.id)}</b></div></div>
+  <div>تاريخ الطلب<b>${fmtD(o.date)} ${fmtT(o.t)}</b></div><div>تاريخ الطباعة<b>${now.toLocaleDateString('en-GB')} ${now.toLocaleTimeString('en-GB',{hour:'numeric',minute:'2-digit'})}</b></div><div>رقم الطلب<b>${esc(o.id)}</b></div></div>
   <table><thead><tr><th>#</th><th>الصنف</th><th>الوحدة</th><th>المطلوب</th><th>المجهّز</th><th>✓</th></tr></thead><tbody>
   ${L.map((l,i)=>`<tr><td>${fmt(i+1)}</td><td class="nm">${esc(l.n)}</td><td>${esc(l.u)}</td><td>${fmt(l.req)}</td><td><b>${l.a==null||isNaN(l.a)?'':fmt(l.a)}</b></td><td><span class="box"></span></td></tr>`).join('')}
   <tr><td></td><td class="nm"><b>الإجمالي (${fmt(L.length)} صنف)</b></td><td></td><td><b>${fmt(tr)}</b></td><td><b>${fmt(ta)}</b></td><td></td></tr></tbody></table>
@@ -444,6 +462,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=3"></script>
+<script src="mfg.js?v=4"></script>
 </body>
 </html>
