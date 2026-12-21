@@ -193,30 +193,31 @@ td.na{color:#C3CAD8}
 .ps .sig{display:flex;gap:30px;margin-top:34px}
 .ps .sig div{flex:1;border-top:1.5px solid #333;padding-top:6px;text-align:center;font-weight:700}
 .ps .foot{margin-top:14px;color:#555;font-size:11px;text-align:center}
-.ps.rc{width:72mm;margin:0 auto;font-size:12px;page-break-after:auto}
-.ps.rc .ph{flex-direction:column;gap:4px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px;text-align:center}
-.ps.rc .ph img{height:34px}
-.ps.rc .ph h2{font-size:1.05rem;font-family:inherit;font-weight:800}
-.ps.rc .meta{display:block;margin-bottom:6px}
-.ps.rc .meta div{border:0;border-bottom:1px dashed #999;border-radius:0;padding:2px 0;display:flex;justify-content:space-between;gap:6px}
-.ps.rc .meta b{display:inline;font-size:12px}
+/* الريسيت: كل المقاسات نسبة من عرض الورقة (--u = 1% من عرضها) علشان يملا الورقة أياً كان مقاسها في الطابعة */
+.ps.rc{width:auto;margin:0;padding:0 3%;font-size:calc(var(--u,1vw) * 4.3);font-weight:600;color:#000;page-break-after:auto}
+.ps.rc .ph{flex-direction:column;gap:.3em;border-bottom:.15em solid #000;padding-bottom:.4em;margin-bottom:.4em;text-align:center}
+.ps.rc .ph img{height:2.8em}
+.ps.rc .ph h2{font-size:1.3em;font-family:inherit;font-weight:800}
+.ps.rc .meta{display:block;margin-bottom:.4em}
+.ps.rc .meta div{border:0;border-bottom:.08em dashed #777;border-radius:0;padding:.15em 0;display:flex;justify-content:space-between;gap:.5em}
+.ps.rc .meta b{display:inline;font-size:1em}
 .ps.rc table{width:100%;border:0}
-.ps.rc th,.ps.rc td{border:0;border-bottom:1px dashed #999;padding:3px 2px;white-space:normal;font-size:12px}
-.ps.rc thead th{background:#fff!important;border-bottom:1.5px solid #000}
-.ps.rc td.grp{font-weight:800;text-align:start;border-bottom:1.5px solid #000;padding-top:6px}
+.ps.rc th,.ps.rc td{border:0;border-bottom:.08em dashed #777;padding:.25em .15em;white-space:normal;font-size:1em}
+.ps.rc thead th{background:#fff!important;border-bottom:.12em solid #000}
+.ps.rc td.grp{font-weight:800;text-align:start;border-bottom:.12em solid #000;padding-top:.5em}
 .ps.rc td.q{white-space:nowrap;font-weight:800}
-.ps.rc .box{width:14px;height:14px;border-width:1.2px}
-.ps.rc .sig{flex-direction:column;gap:22px;margin-top:22px}
-.ps.rc .foot{margin-top:8px;font-size:10px}
+.ps.rc .box{width:1.1em;height:1.1em;border-width:.1em}
+.ps.rc .sig{flex-direction:column;gap:1.8em;margin-top:1.8em}
+.ps.rc .foot{margin-top:.6em;font-size:.8em}
 .ps.rc .tgrid{display:block}
-.ps.rc .tfin{border:1.5px solid #000;border-radius:6px;padding:4px 6px;margin:0 0 8px;background:#fff}
-.ps.rc .tfin>.th{color:#000;font-size:13px;border-bottom:1.5px solid #000;padding-bottom:3px;margin-bottom:2px}
-.ps.rc .trw{padding:3px 0;font-size:12px;border-bottom:1px dashed #999;color:#000}
+.ps.rc .tfin{border:.12em solid #000;border-radius:.4em;padding:.3em .45em;margin:0 0 .6em;background:#fff}
+.ps.rc .tfin>.th{color:#000;font-size:1.1em;border-bottom:.12em solid #000;padding-bottom:.2em;margin-bottom:.15em}
+.ps.rc .trw{padding:.25em 0;font-size:1em;border-bottom:.08em dashed #999;color:#000}
 .ps.rc .trw.ti{border-bottom:0}
-.ps.rc .tbox{border:1px dashed #000;background:#fff;border-radius:4px;padding:0 5px;margin:0 8px 4px 0}
-.ps.rc .tbox>.trw{color:#000;border-color:#ccc}
-.ps.rc .ttag{background:#fff;color:#000;border:1px solid #000;font-size:9px;padding:0 4px}
-.ps.rc .sub2{margin:0 0 6px;font-size:11px;color:#000}
+.ps.rc .tbox{border:.1em dashed #000;background:#fff;border-radius:.3em;padding:0 .4em;margin:0 .7em .3em 0}
+.ps.rc .tbox>.trw{color:#000;border-color:#bbb}
+.ps.rc .ttag{background:#fff;color:#000;border:.08em solid #000;font-size:.72em;padding:0 .35em}
+.ps.rc .sub2{margin:0 0 .4em;font-size:.9em;color:#000}
 </style>
 </head>
 <body>
@@ -503,6 +504,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=8"></script>
+<script src="mfg.js?v=9"></script>
 </body>
 </html>
