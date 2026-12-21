@@ -593,8 +593,17 @@
   async function printHTML(h, receipt) {
     $('#print').innerHTML = h;
     let pg = null;
-    if (receipt) { pg = document.createElement('style'); pg.textContent = '@media print{@page{size:80mm auto;margin:2mm}}'; document.head.appendChild(pg); }
     try { await Promise.all([...$('#print').querySelectorAll('img')].map(im => im.decode().catch(() => { }))); } catch (e) { }
+    if (receipt) {
+      // كروم مش بيقبل «طول أوتوماتيك» للورقة، فبنقيس طول الريسيت ونديله مقاس بالظبط (80 مم × الطول)
+      const pr = $('#print'), st = pr.getAttribute('style') || '';
+      pr.setAttribute('style', 'display:block;position:absolute;top:0;left:-9999px;visibility:hidden');
+      const hmm = Math.ceil((pr.scrollHeight || pr.offsetHeight) * 25.4 / 96) + 8;
+      pr.setAttribute('style', st);
+      pg = document.createElement('style');
+      pg.textContent = `@media print{@page{size:80mm ${Math.max(60, hmm)}mm;margin:0}.ps.rc{margin:2mm auto 0}}`;
+      document.head.appendChild(pg);
+    }
     window.print();
     if (pg) setTimeout(() => pg.remove(), 500);
   }

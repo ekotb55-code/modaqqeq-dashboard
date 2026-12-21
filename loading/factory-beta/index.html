@@ -175,47 +175,48 @@ td.na{color:#C3CAD8}
   body{background:#fff}
   .wrap,#toast,#busy{display:none!important}
   #print{display:block}
-  .ps{page-break-after:always;font-size:13px}
-  .ps:last-child{page-break-after:auto}
-  .ps .ph{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #1766E3;padding-bottom:8px;margin-bottom:10px}
-  .ps .ph img{height:56px}
-  .ps .ph h2{font:400 1.6rem var(--f-display);margin:0}
-  .ps .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 16px;margin-bottom:10px}
-  .ps .meta div{border:1px solid #ccd;border-radius:8px;padding:5px 10px}
-  .ps .meta b{display:block;font-size:1.05rem}
-  .ps table{border:1px solid #889;border-collapse:collapse}
-  .ps th,.ps td{border:1px solid #889;padding:6px 8px;position:static!important;background:#fff!important;color:#000!important}
-  .ps thead th{background:#E8EEFA!important}
-  .ps td.nm{text-align:start}
-  .ps .box{width:26px;height:22px;border:1.5px solid #333;display:inline-block;border-radius:4px}
-  .ps .sig{display:flex;gap:30px;margin-top:34px}
-  .ps .sig div{flex:1;border-top:1.5px solid #333;padding-top:6px;text-align:center;font-weight:700}
-  .ps .foot{margin-top:14px;color:#555;font-size:11px;text-align:center}
-  .ps.rc{width:72mm;margin:0 auto;font-size:12px;page-break-after:auto}
-  .ps.rc .ph{flex-direction:column;gap:4px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px;text-align:center}
-  .ps.rc .ph img{height:34px}
-  .ps.rc .ph h2{font-size:1.05rem;font-family:inherit;font-weight:800}
-  .ps.rc .meta{display:block;margin-bottom:6px}
-  .ps.rc .meta div{border:0;border-bottom:1px dashed #999;border-radius:0;padding:2px 0;display:flex;justify-content:space-between;gap:6px}
-  .ps.rc .meta b{display:inline;font-size:12px}
-  .ps.rc table{width:100%;border:0}
-  .ps.rc th,.ps.rc td{border:0;border-bottom:1px dashed #999;padding:3px 2px;white-space:normal;font-size:12px}
-  .ps.rc thead th{background:#fff!important;border-bottom:1.5px solid #000}
-  .ps.rc td.grp{font-weight:800;text-align:start;border-bottom:1.5px solid #000;padding-top:6px}
-  .ps.rc td.q{white-space:nowrap;font-weight:800}
-  .ps.rc .box{width:14px;height:14px;border-width:1.2px}
-  .ps.rc .sig{flex-direction:column;gap:22px;margin-top:22px}
-  .ps.rc .foot{margin-top:8px;font-size:10px}
-  .ps.rc .tgrid{display:block}
-  .ps.rc .tfin{border:1.5px solid #000;border-radius:6px;padding:4px 6px;margin:0 0 8px;background:#fff}
-  .ps.rc .tfin>.th{color:#000;font-size:13px;border-bottom:1.5px solid #000;padding-bottom:3px;margin-bottom:2px}
-  .ps.rc .trw{padding:3px 0;font-size:12px;border-bottom:1px dashed #999;color:#000}
-  .ps.rc .trw.ti{border-bottom:0}
-  .ps.rc .tbox{border:1px dashed #000;background:#fff;border-radius:4px;padding:0 5px;margin:0 8px 4px 0}
-  .ps.rc .tbox>.trw{color:#000;border-color:#ccc}
-  .ps.rc .ttag{background:#fff;color:#000;border:1px solid #000;font-size:9px;padding:0 4px}
-  .ps.rc .sub2{margin:0 0 6px;font-size:11px;color:#000}
 }
+/* ورق الطباعة: برّه @media print علشان نقدر نقيس طول الريسيت قبل الطباعة (#print مستخبي على الشاشة) */
+.ps{page-break-after:always;font-size:13px}
+.ps:last-child{page-break-after:auto}
+.ps .ph{display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #1766E3;padding-bottom:8px;margin-bottom:10px}
+.ps .ph img{height:56px}
+.ps .ph h2{font:400 1.6rem var(--f-display);margin:0}
+.ps .meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 16px;margin-bottom:10px}
+.ps .meta div{border:1px solid #ccd;border-radius:8px;padding:5px 10px}
+.ps .meta b{display:block;font-size:1.05rem}
+.ps table{border:1px solid #889;border-collapse:collapse}
+.ps th,.ps td{border:1px solid #889;padding:6px 8px;position:static!important;background:#fff!important;color:#000!important}
+.ps thead th{background:#E8EEFA!important}
+.ps td.nm{text-align:start}
+.ps .box{width:26px;height:22px;border:1.5px solid #333;display:inline-block;border-radius:4px}
+.ps .sig{display:flex;gap:30px;margin-top:34px}
+.ps .sig div{flex:1;border-top:1.5px solid #333;padding-top:6px;text-align:center;font-weight:700}
+.ps .foot{margin-top:14px;color:#555;font-size:11px;text-align:center}
+.ps.rc{width:72mm;margin:0 auto;font-size:12px;page-break-after:auto}
+.ps.rc .ph{flex-direction:column;gap:4px;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:6px;text-align:center}
+.ps.rc .ph img{height:34px}
+.ps.rc .ph h2{font-size:1.05rem;font-family:inherit;font-weight:800}
+.ps.rc .meta{display:block;margin-bottom:6px}
+.ps.rc .meta div{border:0;border-bottom:1px dashed #999;border-radius:0;padding:2px 0;display:flex;justify-content:space-between;gap:6px}
+.ps.rc .meta b{display:inline;font-size:12px}
+.ps.rc table{width:100%;border:0}
+.ps.rc th,.ps.rc td{border:0;border-bottom:1px dashed #999;padding:3px 2px;white-space:normal;font-size:12px}
+.ps.rc thead th{background:#fff!important;border-bottom:1.5px solid #000}
+.ps.rc td.grp{font-weight:800;text-align:start;border-bottom:1.5px solid #000;padding-top:6px}
+.ps.rc td.q{white-space:nowrap;font-weight:800}
+.ps.rc .box{width:14px;height:14px;border-width:1.2px}
+.ps.rc .sig{flex-direction:column;gap:22px;margin-top:22px}
+.ps.rc .foot{margin-top:8px;font-size:10px}
+.ps.rc .tgrid{display:block}
+.ps.rc .tfin{border:1.5px solid #000;border-radius:6px;padding:4px 6px;margin:0 0 8px;background:#fff}
+.ps.rc .tfin>.th{color:#000;font-size:13px;border-bottom:1.5px solid #000;padding-bottom:3px;margin-bottom:2px}
+.ps.rc .trw{padding:3px 0;font-size:12px;border-bottom:1px dashed #999;color:#000}
+.ps.rc .trw.ti{border-bottom:0}
+.ps.rc .tbox{border:1px dashed #000;background:#fff;border-radius:4px;padding:0 5px;margin:0 8px 4px 0}
+.ps.rc .tbox>.trw{color:#000;border-color:#ccc}
+.ps.rc .ttag{background:#fff;color:#000;border:1px solid #000;font-size:9px;padding:0 4px}
+.ps.rc .sub2{margin:0 0 6px;font-size:11px;color:#000}
 </style>
 </head>
 <body>
@@ -502,6 +503,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=7"></script>
+<script src="mfg.js?v=8"></script>
 </body>
 </html>
