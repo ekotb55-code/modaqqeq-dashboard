@@ -60,6 +60,18 @@
   table.mini td.nm{position:static;min-width:0;font-weight:500}
   table.mini td.q{text-align:start;font-weight:800;white-space:nowrap}
   table.mini em{font-style:normal;color:var(--blue);font-size:.78rem}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr));gap:12px;align-items:start}
+  .tfin{border:2px solid var(--blue);border-radius:14px;padding:10px 14px;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+  .tfin>.th{display:flex;justify-content:space-between;gap:10px;font-weight:800;color:#0C447C;font-size:1.08rem;margin-bottom:6px}
+  .trw{display:flex;justify-content:space-between;gap:10px;padding:6px 2px;border-bottom:1px solid var(--line)}
+  .trw.ti{border-bottom:0;font-weight:700}
+  .trw b{white-space:nowrap}
+  .tbox{border:1.5px dashed #0F6E56;background:#E8F7F0;border-radius:10px;padding:2px 12px;margin:0 18px 8px 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .tbox>.trw{border-color:#B6E3CF;color:#085041}
+  .tbox>.trw:last-child,.tfin>.trw:last-child{border-bottom:0}
+  .ttag{font-size:.72rem;padding:1px 8px;border-radius:8px;background:#E1F5EE;color:#085041;margin-inline-start:6px;font-weight:600}
+  .ttag.r{background:#FAEEDA;color:#633806}
+  .dist{display:block;color:var(--muted);font-size:.78rem;font-weight:500;line-height:1.7}
   .xbox{border:2px solid #F0B429;background:#FFFBEB;border-radius:14px;padding:10px 12px;margin:10px 0}
   .xbox h4{margin:0 0 6px}
   .qbox{border:2px solid var(--red);background:#FFF5F5;border-radius:14px;padding:10px 12px;margin:10px 0}
@@ -297,6 +309,7 @@
       <tr id="mNone"${fs.some(f => mShow(f.n, f.id)) ? ' hidden' : ''}><td colspan="4" class="empty">مفيش منتج بالاسم ده</td></tr>
       ${(() => { let z = 0; return fs.map(f => { const sh = mShow(f.n, f.id), alt = sh && (z++ % 2 === 1); return `<tr data-mrow="${esc(f.n)}" data-mid="${esc(f.id)}" class="${alt ? 'alt' : ''}${hasQty(f.id) ? ' rhas' : ''}"${sh ? '' : ' hidden'}><td class="nm">${esc(f.n)}</td><td>${fmt(dem[N(f.n)] || 0)}</td><td>${f3(stk(f.id, 'fin'))}</td><td><input class="mq" data-mq="${esc(f.id)}" data-col="mq" data-k="mq-${esc(f.id)}" inputmode="decimal" value="${esc(d.qty[f.id] || '')}" placeholder="0"></td></tr>`; }).join(''); })()}
       </tbody></table></div></section>
+      <section><h2>🌳 سكريبت الشيف</h2><p class="sub">كل منتج بيتكوّن من إيه بالكمية — والوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>${treeView(c.finals)}</section>
       ${calcView(c, s1, s4, rdy)}
       <section><div class="acts" style="margin:0">${shortN ? `<span class="pill bad">⚠ ${fmt(shortN)} خامة مش كفاية في المخزن</span>` : ''}${rdyN ? `<span class="pill bad">⚠ ${fmt(rdyN)} منتج جاهز مش كفاية — لازم يتنتج في خطة قبلها</span>` : ''}<span class="sp"></span>
       ${d.id ? '<button class="btn danger" data-act="mDel">مسح المسودة</button>' : ''}<button class="btn" data-act="mBack">رجوع</button><button class="btn" data-act="mSaveDraft">💾 حفظ مسودة</button>
@@ -306,9 +319,9 @@
   function calcView(c, s1, s4, rdy) {
     const it = id => item(id);
     const tl = (rows, cols) => `<div class="tw" style="max-height:none"><table><thead><tr>${cols}</tr></thead><tbody>${rows || '<tr><td colspan="9" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
-    const inter = c.inter.slice().sort((a, b) => (a.lvl || 1) - (b.lvl || 1));
+    const inter = c.inter.slice().sort((a, b) => (a.lvl || 1) - (b.lvl || 1)), D = distOf(c.finals);
     return `<section><h2>🥣 المنتجات الوسيطة</h2><p class="sub">الوسيط بيتصنع بدفعات كاملة («الناتج في المرة» في تعريف التصنيع)، والزيادة بتفضل في مخزن الوسيطة للمرة الجاية. «الدور» = ترتيب الشغل: الدور 1 الأول لأن الدور 2 محتاجه.</p>
-      ${tl(inter.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>${esc(it(x.itemId).u)}</small></td><td><span class="lvl l${Math.min(x.lvl || 1, 4)}">الدور ${fmt(x.lvl || 1)}</span></td><td>${esc(qtx(x.itemId, x.need))}</td><td>${x.fromStock ? esc(qtx(x.itemId, x.fromStock)) : '—'}</td><td>${x.runs ? `<b>${fmt(x.runs)}</b> دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b>` : '—'}</td><td>${x.left ? esc(qtx(x.itemId, x.left)) : '—'}</td></tr>`).join(''),
+      ${tl(inter.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>${esc(it(x.itemId).u)}</small>${distTxt(D, x.itemId) ? `<span class="dist">رايح لـ: ${esc(distTxt(D, x.itemId))}</span>` : ''}</td><td><span class="lvl l${Math.min(x.lvl || 1, 4)}">الدور ${fmt(x.lvl || 1)}</span></td><td>${esc(qtx(x.itemId, x.need))}</td><td>${x.fromStock ? esc(qtx(x.itemId, x.fromStock)) : '—'}</td><td>${x.runs ? `<b>${fmt(x.runs)}</b> دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b>` : '—'}</td><td>${x.left ? esc(qtx(x.itemId, x.left)) : '—'}</td></tr>`).join(''),
       '<th class="nm">المنتج الوسيط</th><th>الدور</th><th>المحتاج</th><th>من الرصيد</th><th>هيتصنع (دفعات)</th><th>هيفضل في المخزن</th>')}</section>
       ${rdy.length ? `<section><h2>🥛 منتجات نهائية جاهزة بتدخل في التصنيع</h2><p class="sub">دي <b>مش هتتصنع</b> في الخطة دي — بتتصرف جاهزة من مخزن المنتجات النهائية. لازم تكون موجودة قبل ما الخطة تبدأ، ولو ناقصة لازم تتنتج في خطة قبلها.</p>
       ${tl(rdy.map(x => `<tr class="${x.short > 0 ? 'rbad' : 'rok'}"><td class="nm">${esc(it(x.itemId).n)}<small>منتج نهائي — مش هيتصنع</small></td><td>${x.for.map(f => esc(it(f).n)).join('<br>')}</td><td>${x.stage === 1 ? 'الصرف الأول' : 'الصرف التاني'}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">ناقص ${esc(qtx(x.itemId, x.short))}</span><br><small class="short">لازم يتنتج في خطة قبلها</small>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join(''),
@@ -370,8 +383,9 @@
     };
     return `<section><h2>🏭 خطة ${esc(p.id)} <span class="pill ${p.status === 'مقفولة' ? 'ok' : 'blue'}">${esc(p.status)}</span></h2>
       <p class="sub">📅 ${esc(p.date)} • اعتمدها ${esc(p.approvedBy || '')}${p.note ? ' • ' + esc(p.note) : ''}</p>
-      <div class="acts" style="margin-top:0"><button class="btn" data-act="mBack">رجوع للخطط</button><button class="btn" data-act="mPrintPlan">🖨️ اطبع ورقة التشغيل</button></div>
+      <div class="acts" style="margin-top:0"><button class="btn" data-act="mBack">رجوع للخطط</button><button class="btn" data-act="mPrintChef">🖨️ اطبع سكريبت الشيف</button><button class="btn" data-act="mPrintPlan">🖨️ اطبع ورقة التشغيل</button></div>
       ${orderStrip(p)}</section>
+      <section><h2>🌳 سكريبت الشيف</h2><p class="sub">كل منتج بيتكوّن من إيه بالكمية — والوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>${treeView(c.finals)}</section>
       <section><div class="steps">${STEPS.map(([k, t, sub], i) => {
         const s = steps[k], cls = s && s.done ? 'done' : i === nowIdx ? 'now' : 'later';
         const btn = i === nowIdx && p.status !== 'مقفولة' ? `<button class="btn ${k.startsWith('make') || k === 'close' ? 'lime' : 'primary'} big" data-act="mStep" data-k="${k}">${ARM === 'mStep:' + k ? 'متأكد؟ دوس تاني' : t.replace(/^\S+\s/, '')}</button>` : '';
@@ -417,6 +431,28 @@
     if (!g.length) return '<p class="muted">مفيش</p>';
     return `<div class="tw qtw" style="max-height:none"><table class="qt"><thead><tr><th class="nm">الصنف</th><th class="q">الكمية</th></tr></thead><tbody>${g.map(([src, rows]) => `<tr class="grp"><td colspan="2">${src}</td></tr>` + rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}${x.note ? `<small>${esc(x.note)}</small>` : ''}</td><td class="q">${esc(qtx(x.itemId, x.qty))}</td></tr>`).join('')).join('')}</tbody></table></div>`;
   }
+
+  /* ---------- سكريبت الشيف: كل منتج بيتكوّن من إيه، والوسيط مكوّناته في صندوق تحته ---------- */
+  function treeOf(id, qty, depth) {
+    const d = defOf(id); if (!d || depth > 6) return [];
+    const FS = finSet(), k = (1 + d.w / 100) / d.y * qty;
+    return d.c.map(([c, q]) => { const kind = FS.has(c) ? 'fin' : defOf(c) ? 'inter' : 'raw', v = q * k; return { itemId: c, qty: v, kind, kids: kind === 'inter' ? treeOf(c, v, depth + 1) : [] }; });
+  }
+  const finTree = x => finIng(x).map(i => ({ itemId: i.itemId, qty: i.qty, kind: i.kind, kids: i.kind === 'inter' ? treeOf(i.itemId, i.qty, 1) : [] }));
+  const treeRows = L => L.map((n, i) => `<div class="trw${n.kids.length ? ' ti' : ''}"><span>${i + 1}. ${esc(item(n.itemId).n)}${n.kind === 'inter' ? '<span class="ttag">وسيط</span>' : n.kind === 'fin' ? '<span class="ttag r">جاهز</span>' : ''}</span><b>${esc(qtx(n.itemId, n.qty))}</b></div>` + (n.kids.length ? `<div class="tbox">${treeRows(n.kids)}</div>` : '')).join('');
+  function treeView(finals) {
+    const L = (finals || []).filter(x => x.qty > 0);
+    if (!L.length) return '<p class="muted">اكتب كمية لمنتج علشان يظهر سكريبته.</p>';
+    return `<div class="tgrid">${L.map((x, i) => `<div class="tfin"><div class="th"><span>${i + 1}) ${esc(item(x.itemId).n)}</span><span>${esc(qtx(x.itemId, x.qty))}</span></div>${treeRows(finTree(x))}</div>`).join('')}</div>`;
+  }
+  // الوسيط رايح لمين: كمية كل وسيط لكل منتج نهائي (حتى لو داخل جوه وسيط تاني)
+  function distOf(finals) {
+    const D = {};
+    const walk = (L, f) => L.forEach(n => { if (n.kind !== 'inter') return; const o = D[n.itemId] || (D[n.itemId] = {}); o[f] = (o[f] || 0) + n.qty; walk(n.kids, f); });
+    (finals || []).filter(x => x.qty > 0).forEach(x => walk(finTree(x), x.itemId));
+    return D;
+  }
+  const distTxt = (D, id) => Object.keys(D[id] || {}).map(f => `${qtx(id, D[id][f])} لـ«${item(f).n}»`).join(' • ');
 
   /* ---------- فرق الإنتاج النهائي ---------- */
   const R6 = v => Math.round(v * 1e6) / 1e6;
@@ -494,10 +530,11 @@
     return Object.keys(lv).map(Number).sort((a, b) => a - b).map(l => [l, lv[l]]);
   }
   function interCards(c) {
-    const L = interLevels(c);
+    const L = interLevels(c), D = distOf(c.finals);
     if (!L.length) return '<p class="muted">مفيش منتجات وسيطة هتتصنع في الخطة دي.</p>';
     return L.map(([l, xs], i) => `<div class="lvbox"><div class="lvh"><span class="lvl l${Math.min(l, 4)}">الدور ${fmt(l)}</span> ${i === 0 ? 'ابدأ بدول — محتاجين خامات بس' : 'بعد ما الدور ' + fmt(L[i - 1][0]) + ' يخلص — محتاجين منه'}</div>
       ${xs.map(x => `<div class="icard"><b>${esc(item(x.itemId).n)}</b> <span>${fmt(x.runs)} دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b></span>
+        ${distTxt(D, x.itemId) ? `<span class="dist">رايح لـ: ${esc(distTxt(D, x.itemId))}</span>` : ''}
         ${ingTbl(ingOf(x, d => (1 + d.w / 100) * x.runs))}</div>`).join('')}</div>`).join('');
   }
   // شريط ترتيب الشغل في أول الخطة
@@ -532,6 +569,13 @@
       <div class="sig"><div>أمين المخزن</div><div>الشيف (استلم)</div></div><p class="foot">مدقق • التصنيع</p></div>`;
   }
   // ورقة التشغيل: الخطة كلها بالترتيب — الصرف، أدوار الوسيط، الصرف التاني، النهائي
+  function chefSheet(p) {
+    const now = new Date();
+    return `<div class="ps"><div class="ph"><h2>سكريبت الشيف — خطة ${esc(p.id)} — ${esc(fmtD(p.date))}</h2><img src="${LOGO}" alt="مدقق"></div>
+      <p style="margin:0 0 10px;color:#555">كل منتج بيتكوّن من إيه. الوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها. • اتطبع ${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</p>
+      ${treeView(p.calc.finals)}
+      <div class="sig"><div>الشيف</div><div>مدير الإنتاج</div></div><p class="foot">مدقق • التصنيع</p></div>`;
+  }
   function planSheet(p) {
     const c = p.calc, it = id => item(id);
     const issueTbl = k => { const g = issueGroups(c, k); return g.length ? `<table><thead><tr><th>الصنف</th><th>الكمية</th><th>✓</th></tr></thead><tbody>${g.map(([src, L]) => `<tr><td colspan="3" class="grp">${src.replace(/^\S+\s/, '')}</td></tr>` + L.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}${x.note ? ` <small>(${esc(x.note)})</small>` : ''}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td><span class="box"></span></td></tr>`).join('')).join('')}</tbody></table>` : '<p>مفيش</p>'; };
@@ -684,6 +728,7 @@
     },
     mPrint: b => { const p = plan(M.sel); if (p) printHTML(voucher(p, b.dataset.k), true); },
     mPrintPlan: () => { const p = plan(M.sel); if (p) printHTML(planSheet(p)); },
+    mPrintChef: () => { const p = plan(M.sel); if (p) printHTML(chefSheet(p)); },
     // لوحة التوزيع: «المتاح» من مخزن المنتجات النهائية في السيستم
     availPos: async () => {
       if (M.phase !== 'ready' || !M.st) {
