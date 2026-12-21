@@ -206,6 +206,15 @@ td.na{color:#C3CAD8}
   .ps.rc .box{width:14px;height:14px;border-width:1.2px}
   .ps.rc .sig{flex-direction:column;gap:22px;margin-top:22px}
   .ps.rc .foot{margin-top:8px;font-size:10px}
+  .ps.rc .tgrid{display:block}
+  .ps.rc .tfin{border:1.5px solid #000;border-radius:6px;padding:4px 6px;margin:0 0 8px;background:#fff}
+  .ps.rc .tfin>.th{color:#000;font-size:13px;border-bottom:1.5px solid #000;padding-bottom:3px;margin-bottom:2px}
+  .ps.rc .trw{padding:3px 0;font-size:12px;border-bottom:1px dashed #999;color:#000}
+  .ps.rc .trw.ti{border-bottom:0}
+  .ps.rc .tbox{border:1px dashed #000;background:#fff;border-radius:4px;padding:0 5px;margin:0 8px 4px 0}
+  .ps.rc .tbox>.trw{color:#000;border-color:#ccc}
+  .ps.rc .ttag{background:#fff;color:#000;border:1px solid #000;font-size:9px;padding:0 4px}
+  .ps.rc .sub2{margin:0 0 6px;font-size:11px;color:#000}
 }
 </style>
 </head>
@@ -493,6 +502,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=6"></script>
+<script src="mfg.js?v=7"></script>
 </body>
 </html>

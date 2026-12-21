@@ -569,12 +569,14 @@
       <div class="sig"><div>أمين المخزن</div><div>الشيف (استلم)</div></div><p class="foot">مدقق • التصنيع</p></div>`;
   }
   // ورقة التشغيل: الخطة كلها بالترتيب — الصرف، أدوار الوسيط، الصرف التاني، النهائي
+  // سكريبت الشيف على ريسيت 8 سم
   function chefSheet(p) {
     const now = new Date();
-    return `<div class="ps"><div class="ph"><h2>سكريبت الشيف — خطة ${esc(p.id)} — ${esc(fmtD(p.date))}</h2><img src="${LOGO}" alt="مدقق"></div>
-      <p style="margin:0 0 10px;color:#555">كل منتج بيتكوّن من إيه. الوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها. • اتطبع ${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</p>
+    return `<div class="ps rc"><div class="ph"><img src="${LOGO}" alt="مدقق"><h2>سكريبت الشيف</h2></div>
+      <div class="meta"><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(fmtD(p.date))}</b></div><div>الطباعة<b>${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</b></div></div>
+      <p class="sub2">الوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>
       ${treeView(p.calc.finals)}
-      <div class="sig"><div>الشيف</div><div>مدير الإنتاج</div></div><p class="foot">مدقق • التصنيع</p></div>`;
+      <div class="sig"><div>الشيف</div></div><p class="foot">مدقق • التصنيع</p></div>`;
   }
   function planSheet(p) {
     const c = p.calc, it = id => item(id);
@@ -728,7 +730,7 @@
     },
     mPrint: b => { const p = plan(M.sel); if (p) printHTML(voucher(p, b.dataset.k), true); },
     mPrintPlan: () => { const p = plan(M.sel); if (p) printHTML(planSheet(p)); },
-    mPrintChef: () => { const p = plan(M.sel); if (p) printHTML(chefSheet(p)); },
+    mPrintChef: () => { const p = plan(M.sel); if (p) printHTML(chefSheet(p), true); },
     // لوحة التوزيع: «المتاح» من مخزن المنتجات النهائية في السيستم
     availPos: async () => {
       if (M.phase !== 'ready' || !M.st) {
