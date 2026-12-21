@@ -107,7 +107,7 @@
   const defOf = id => M.st.defs.find(d => d.p === id);
   const stk = (id, w) => ((M.st.stock[id] || {})[w]) || 0;
   const q3 = v => Math.round((+v || 0) * 1000) / 1000;
-  const f3 = v => { v = q3(v); return v.toLocaleString('en-US', { maximumFractionDigits: 3 }); };
+  const f3 = v => { v = q3(v); return '\u200E' + v.toLocaleString('en-US', { maximumFractionDigits: 3 }); };
   /* ---------- الكميات بالوزن: الكيلو يتكتب جرامات ---------- */
   const nE = (v, d) => (+v || 0).toLocaleString('en-US', { maximumFractionDigits: d == null ? 3 : d });
   const KG_U = /^(كيلو|كجم|كيلوجرام|كيلو جرام|كغ|ك|kg)$/i, G_U = /^(جرام|جم|غ|g)$/i;
@@ -125,6 +125,7 @@
   // 0.2 كيلو ← 200 جم • 8.33 كيلو ← 8 كيلو 330 جم
   function wtxt(kg) {
     kg = Math.round((+kg || 0) * 1e7) / 1e7;
+    if (kg < 0) return '\u200E-' + wtxt(-kg);
     if (kg < 1 - 1e-9) return `${nE(kg * 1000, 2)} جم`;
     const K = Math.floor(kg + 1e-9), g = Math.round((kg - K) * 1000 * 10) / 10;
     return g >= 0.05 ? `${nE(K)} كيلو ${nE(g, 1)} جم` : `${nE(K)} كيلو`;
@@ -163,7 +164,7 @@
   // بيفلتر الصفوف على طول من غير ما يعيد رسم الشاشة (علشان الكتابة متتقطعش)
   function applyFilter() {
     const rows = [...document.querySelectorAll('tr[data-mrow]')]; let shown = 0;
-    rows.forEach(r => { const ok = mShow(r.dataset.mrow, r.dataset.mid); r.hidden = !ok; if (ok) shown++; });
+    rows.forEach(r => { const ok = mShow(r.dataset.mrow, r.dataset.mid); r.hidden = !ok; r.classList.toggle('alt', ok && shown % 2 === 1); if (ok) shown++; });
     const c = $('#mCnt'), none = $('#mNone');
     if (c) c.textContent = cntText(shown, rows.length);
     if (none) none.hidden = shown > 0;
@@ -292,9 +293,9 @@
         <button class="btn" data-act="mSClear" title="امسح البحث">✕</button>
         <button class="btn${M.onlyQty ? ' primary' : ''}" data-act="mOnlyQty">اللي ليها مطلوب بس</button>
         <span id="mCnt" class="muted">${cntText(fs.filter(f => mShow(f.n, f.id)).length, fs.length)}</span></div>
-      <div class="tw" style="max-height:none;margin-top:10px"><table><thead><tr><th class="nm">المنتج النهائي</th><th>طلبات المناديب</th><th>الجاهز في المخزن</th><th>المطلوب إنتاجه</th></tr></thead><tbody>
+      <div class="tw" style="max-height:none;margin-top:10px"><table><thead><tr><th class="nm">المنتج النهائي</th><th>طلبات المناديب</th><th>الجاهز في المخزن</th><th>المطلوب إنتاجه</th></tr></thead><tbody class="jz">
       <tr id="mNone"${fs.some(f => mShow(f.n, f.id)) ? ' hidden' : ''}><td colspan="4" class="empty">مفيش منتج بالاسم ده</td></tr>
-      ${fs.map(f => `<tr data-mrow="${esc(f.n)}" data-mid="${esc(f.id)}"${mShow(f.n, f.id) ? '' : ' hidden'}><td class="nm">${esc(f.n)}</td><td>${fmt(dem[N(f.n)] || 0)}</td><td>${f3(stk(f.id, 'fin'))}</td><td><input class="mq" data-mq="${esc(f.id)}" data-col="mq" data-k="mq-${esc(f.id)}" inputmode="decimal" value="${esc(d.qty[f.id] || '')}" placeholder="0"></td></tr>`).join('')}
+      ${(() => { let z = 0; return fs.map(f => { const sh = mShow(f.n, f.id), alt = sh && (z++ % 2 === 1); return `<tr data-mrow="${esc(f.n)}" data-mid="${esc(f.id)}" class="${alt ? 'alt' : ''}${hasQty(f.id) ? ' rhas' : ''}"${sh ? '' : ' hidden'}><td class="nm">${esc(f.n)}</td><td>${fmt(dem[N(f.n)] || 0)}</td><td>${f3(stk(f.id, 'fin'))}</td><td><input class="mq" data-mq="${esc(f.id)}" data-col="mq" data-k="mq-${esc(f.id)}" inputmode="decimal" value="${esc(d.qty[f.id] || '')}" placeholder="0"></td></tr>`; }).join(''); })()}
       </tbody></table></div></section>
       ${calcView(c, s1, s4, rdy)}
       <section><div class="acts" style="margin:0">${shortN ? `<span class="pill bad">⚠ ${fmt(shortN)} خامة مش كفاية في المخزن</span>` : ''}${rdyN ? `<span class="pill bad">⚠ ${fmt(rdyN)} منتج جاهز مش كفاية — لازم يتنتج في خطة قبلها</span>` : ''}<span class="sp"></span>
@@ -310,14 +311,14 @@
       ${tl(inter.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>${esc(it(x.itemId).u)}</small></td><td><span class="lvl l${Math.min(x.lvl || 1, 4)}">الدور ${fmt(x.lvl || 1)}</span></td><td>${esc(qtx(x.itemId, x.need))}</td><td>${x.fromStock ? esc(qtx(x.itemId, x.fromStock)) : '—'}</td><td>${x.runs ? `<b>${fmt(x.runs)}</b> دفعة × ${esc(qtx(x.itemId, x.yield))} = <b>${esc(qtx(x.itemId, x.produce))}</b>` : '—'}</td><td>${x.left ? esc(qtx(x.itemId, x.left)) : '—'}</td></tr>`).join(''),
       '<th class="nm">المنتج الوسيط</th><th>الدور</th><th>المحتاج</th><th>من الرصيد</th><th>هيتصنع (دفعات)</th><th>هيفضل في المخزن</th>')}</section>
       ${rdy.length ? `<section><h2>🥛 منتجات نهائية جاهزة بتدخل في التصنيع</h2><p class="sub">دي <b>مش هتتصنع</b> في الخطة دي — بتتصرف جاهزة من مخزن المنتجات النهائية. لازم تكون موجودة قبل ما الخطة تبدأ، ولو ناقصة لازم تتنتج في خطة قبلها.</p>
-      ${tl(rdy.map(x => `<tr><td class="nm">${esc(it(x.itemId).n)}<small>منتج نهائي — مش هيتصنع</small></td><td>${x.for.map(f => esc(it(f).n)).join('<br>')}</td><td>${x.stage === 1 ? 'الصرف الأول' : 'الصرف التاني'}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">ناقص ${esc(qtx(x.itemId, x.short))}</span><br><small class="short">لازم يتنتج في خطة قبلها</small>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join(''),
+      ${tl(rdy.map(x => `<tr class="${x.short > 0 ? 'rbad' : 'rok'}"><td class="nm">${esc(it(x.itemId).n)}<small>منتج نهائي — مش هيتصنع</small></td><td>${x.for.map(f => esc(it(f).n)).join('<br>')}</td><td>${x.stage === 1 ? 'الصرف الأول' : 'الصرف التاني'}</td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">ناقص ${esc(qtx(x.itemId, x.short))}</span><br><small class="short">لازم يتنتج في خطة قبلها</small>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join(''),
       '<th class="nm">المنتج</th><th>بيدخل في</th><th>بيتصرف في</th><th>المحتاج</th><th>في مخزن النهائية</th><th>الناقص</th>')}</section>` : ''}
       <section><h2>🧺 خامات المنتجات الوسيطة (المرحلة الأولى)</h2>${rawTable(s1)}</section>
       <section><h2>📦 خامات مباشرة للمنتج النهائي (علب وأغطية وغيرها)</h2>${rawTable(s4)}</section>`;
   }
   function rawTable(rows) {
     return `<div class="tw" style="max-height:none"><table><thead><tr><th class="nm">الخامة</th><th>المطلوب</th><th>في مخزن الخامات</th><th>الناقص</th></tr></thead><tbody>
-      ${rows.length ? rows.map(x => `<tr><td class="nm">${esc(item(x.itemId).n)}<small>${esc(item(x.itemId).u)}</small></td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">${esc(qtx(x.itemId, x.short))}</span>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
+      ${rows.length ? rows.map(x => `<tr class="${x.short > 0 ? 'rbad' : 'rok'}"><td class="nm">${esc(item(x.itemId).n)}<small>${esc(item(x.itemId).u)}</small></td><td><b>${esc(qtx(x.itemId, x.qty))}</b></td><td>${esc(qtx(x.itemId, x.have))}</td><td>${x.short > 0 ? `<span class="short">${esc(qtx(x.itemId, x.short))}</span>` : '<span class="pill ok">كفاية</span>'}</td></tr>`).join('') : '<tr><td colspan="4" class="empty">مفيش</td></tr>'}</tbody></table></div>`;
   }
 
   const STEPS = [
@@ -701,7 +702,7 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.id === 'mSearch') { M.q = t.value; applyFilter(); return; }
-    if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
+    if (t.dataset.mq != null) { M.draft.qty[t.dataset.mq] = t.value; const tr = t.closest('tr'); if (tr) tr.classList.toggle('rhas', hasQty(t.dataset.mq)); clearTimeout(M.rt); M.rt = setTimeout(() => { readDraft(); const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 400); }
     if (t.dataset.mmade != null) { M.made[t.dataset.mmade] = t.value; clearTimeout(M.rt); M.rt = setTimeout(() => { const a = document.activeElement, k = (a && a.dataset && a.dataset.k) || t.dataset.k; render(); const el = document.querySelector(`[data-k="${CSS.escape(k)}"]`); if (el) { el.focus(); const v = el.value; el.value = ''; el.value = v; } }, 500); }
     if (t.dataset.mback != null) M.back[t.dataset.mback] = t.value;
   });

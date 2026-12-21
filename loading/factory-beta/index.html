@@ -91,6 +91,17 @@ tfoot td.nm{background:var(--sunk);z-index:2}
 td.nm small{display:block;color:var(--muted);font-weight:500;font-size:.78rem}
 tbody tr:hover td{background:#F7F9FD}
 tbody tr:hover td.nm{background:#F7F9FD}
+/* صف أبيض وصف لبني فاتح (الجداول اللي فيها فلترة بتاخد علامة alt من الكود علشان الترتيب يفضل صح) */
+:where(tbody:not(.jz) tr:nth-child(even))>td,:where(tbody:not(.jz) tr:nth-child(even))>td.nm{background:#F2F7FF}
+:where(tbody.jz tr.alt)>td,:where(tbody.jz tr.alt)>td.nm{background:#F2F7FF}
+tbody tr:hover>td,tbody tr:hover>td.nm{background:#E8F0FD}
+/* حالة الصف كله: مكتوب فيه كمية / كفاية / ناقص */
+tbody tr.rhas>td,tbody tr.rhas>td.nm{background:#D6E6FF}
+tbody tr.rhas>td.nm{box-shadow:inset -4px 0 0 var(--blue)}
+tbody tr.rok>td,tbody tr.rok>td.nm{background:#E3F6E5}
+tbody tr.rbad>td,tbody tr.rbad>td.nm{background:#FDE3E3}
+tbody tr.rbad>td.nm{box-shadow:inset -4px 0 0 var(--red)}
+tbody tr.rbad .short{color:#B4161B}
 .av,.ai{width:76px;border:2px solid var(--line);border-radius:9px;padding:5px 6px;text-align:center;font-weight:700;background:#fff}
 .av{border-color:#B9C9EA;background:#F3F7FF}
 .av:focus,.ai:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(23,102,227,.18)}
@@ -209,7 +220,7 @@ const $=s=>document.querySelector(s);
 const AR='٠١٢٣٤٥٦٧٨٩';
 const enD=s=>String(s??'').replace(/[٠-٩]/g,d=>AR.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=v=>v===''||v==null?'—':Number(v).toLocaleString('en-US');
+const fmt=v=>v===''||v==null?'—':'\u200E'+Number(v).toLocaleString('en-US');
 const fmtT=t=>{const m=String(t||'').match(/(\d{1,2}):(\d{2})/);if(!m)return t||'';const h=+m[1];return `${h%12||12}:${m[2]} ${h<12?'ص':'م'}`};
 const fmtD=d=>{const m=String(d||'').match(/(\d{4})-(\d{2})-(\d{2})/);return m?`${+m[3]}/${+m[2]}`:(d||'')};
 const fmtDT=s=>s?`${fmtD(s)} ${fmtT(s.split(' ')[1]||'')}`:'';
@@ -467,6 +478,6 @@ setInterval(()=>{
 if(CRED){$('#app').innerHTML='<div class="empty" style="padding-top:20vh">بيحمّل…</div>';post('state').then(r=>{setState(r.state);render()}).catch(e=>{if(/الرقم السري غلط|متوقف/.test(e.message)){CRED=null;try{localStorage.removeItem('mdq-fx-cred')}catch(_){}}toast(e.message);ST=null;render()})}
 else render();
 </script>
-<script src="mfg.js?v=4"></script>
+<script src="mfg.js?v=5"></script>
 </body>
 </html>
