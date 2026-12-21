@@ -576,7 +576,7 @@
       <div class="meta"><div>خطة الإنتاج<b>${esc(p.id)}</b></div><div>تاريخ الإنتاج<b>${esc(fmtD(p.date))}</b></div><div>الطباعة<b>${fmtD(now.toLocaleDateString('en-CA'))} ${fmtT(now.toTimeString())}</b></div></div>
       <p class="sub2">الوجبة الوسيطة مكوّناتها في الصندوق اللي تحتها</p>
       ${treeView(p.calc.finals)}
-      <div class="sig"><div>الشيف</div></div><p class="foot">مدقق • التصنيع</p></div>`;
+      <div class="sig"><div>الشيف</div></div><p class="foot">مدقق • التصنيع • ن10</p></div>`;
   }
   function planSheet(p) {
     const c = p.calc, it = id => item(id);
