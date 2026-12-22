@@ -6241,34 +6241,31 @@ async function bsCall(action, data) {
   return j;
 }
 function bsHtml(s) {
-  const B = s.branches || {}, LAST = s.last || {}, Q = s.queue || [];
+  const B = s.branches || {}, LAST = s.last || {};
   // كل الفروع المربوطة - اللي شغال دلوقتي أول واحد ومتلوّن، وكل فرع بآخر نتيجة ليه (حتى لو من تحديث قبل كده)
   let names = (s.all || []).slice();
   Object.keys(B).concat(Object.keys(LAST)).forEach(n => { if (names.indexOf(n) === -1) names.push(n); });
-  if (s.running && s.current) names = [s.current].concat(names.filter(n => n !== s.current));
+  // (22/12) كذا فرع بيشتغلوا مع بعض، والباقي بالدور (مدير الفرع بيدخل الأول) - كل فرع ليه حالته لوحده
+  const ACT = s.active || [], WL = s.waitList || [];
+  names = ACT.concat(WL, names.filter(n => ACT.indexOf(n) < 0 && WL.indexOf(n) < 0));
   const pagesTxt = x => Object.keys(x.pages || {}).map(p => esc(p) + ': ' + esc(x.pages[p])).join('<br>');
   const rows = names.map(n => {
-    const cur = s.running && n === s.current, wait = s.running && !cur && Q.indexOf(n) > Q.indexOf(s.current) && !B[n];
-    const mine = B[n] && (B[n].done || B[n].error || cur) ? B[n] : null, last = LAST[n];
+    const b = B[n] || {}, cur = b.st === 'run', wait = b.st === 'wait', last = LAST[n];
     let body;
-    if (cur) body = '<b style="color:#B26A00">⏳ شغال دلوقتي: ' + esc(s.step || '') + (s.waiting ? ' (بيبدأ بعد ' + s.waiting + ' ثانية)' : '') + '</b>' + (mine && Object.keys(mine.pages || {}).length ? '<br>' + pagesTxt(mine) : '');
-    else if (wait) body = '<span style="color:var(--muted)">⏳ مستني دوره</span>';
-    else if (mine) body = (mine.error ? '⚠️ ' + esc(mine.error) : pagesTxt(mine));
-    else if (last) body = '<span style="color:var(--muted);font-size:12px">آخر تحديث: ' + esc(new Date(last.at).toLocaleString('ar-EG')) + (last.by ? ' (' + esc(last.by) + ')' : '') + '</span><br>' + (last.error ? '⚠️ ' + esc(last.error) : pagesTxt(last));
+    if (cur) body = '<b style="color:#B26A00">⏳ ' + (b.stopping ? 'بيقف...' : 'شغال دلوقتي: ' + esc(b.step || '')) + '</b>' + (Object.keys(b.pages || {}).length ? '<br>' + pagesTxt(b) : '');
+    else if (wait) body = '<span style="color:var(--muted)">⏳ دوره رقم ' + b.pos + (b.auto ? '' : ' (' + esc(b.by || '') + ')') + '</span>';
+    else if (last) body = '<span style="color:var(--muted);font-size:12px">آخر تحديث: ' + esc(new Date(last.at).toLocaleString('ar-EG')) + (last.by ? ' (' + esc(last.by) + ')' : '') + '</span><br>' + (last.error ? '⚠️ ' + esc(last.error) + '<br>' : '') + pagesTxt(last);
     else body = '<span style="color:var(--muted)">لسه ما اتحدّثش</span>';
     return '<tr style="border-top:1px solid #eee' + (cur ? ';background:#FFF4D6' : '') + '"><td style="padding:6px 4px"><b>' + (cur ? '🔄 ' : '') + esc(n) + '</b></td><td style="padding:6px 4px">' + body + '</td>' +
-      '<td style="padding:6px 4px;white-space:nowrap">' + (s.running ? '' : '<button class="btn soft" style="padding:4px 10px;font-size:12px" data-br="' + esc(n) + '" onclick="bsOne(this.dataset.br)">🔄 حدّث</button>') + '</td></tr>';
+      '<td style="padding:6px 4px;white-space:nowrap">' + (cur || (wait && !b.auto) ? '' : '<button class="btn soft" style="padding:4px 10px;font-size:12px" data-br="' + esc(n) + '" onclick="bsOne(this.dataset.br)">' + (wait ? '⏫ قدّمه' : '🔄 حدّث') + '</button>') + '</td></tr>';
   }).join('');
-  const t = s.finished || s.started;
   return '<h3>🔄 تحديث الفروع من الرئيسي</h3>' +
-    (s.running ? '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال دلوقتي: <b>' + esc(s.current || '') + '</b> • ' + esc(s.step || '') +
-      '<br>' + s.done + ' من ' + s.total + ' فرع' + (s.waiting ? ' • الفرع الجاي بعد ' + s.waiting + ' ثانية' : '') + ' • ' + (s.auto ? 'تلقائي' : 'بدأه ' + esc(s.by || '')) + '</p>'
-      : '<p style="color:var(--muted)">' + (t ? 'آخر تحديث: ' + esc(new Date(t).toLocaleString('ar-EG')) + (s.auto ? ' (تلقائي)' : s.by ? ' (' + esc(s.by) + ')' : '') : 'لسه ما اتعملش تحديث') + '</p>') +
+    (s.running ? '<p style="background:#FFF4D6;padding:10px;border-radius:10px">⏳ شغال دلوقتي: <b>' + esc(ACT.join('، ') || 'بيبدأ خلال دقيقة') + '</b>' + (WL.length ? '<br>مستني الدور: ' + WL.length + ' فرع' : '') + '</p>' : '') +
+    (s.stalled ? '<p style="background:#FDECEA;color:#C62828;padding:10px;border-radius:10px">⚠️ التحديث واقف من شوية - غالبًا حد التشغيل اليومي على السيرفر خلص. هيكمّل لوحده لما يرجع.</p>' : '') +
     (rows ? '<table style="width:100%;border-collapse:collapse;font-size:13px">' + rows + '</table>' : '') +
-    '<p style="color:var(--muted);font-size:12px">فرع ورا فرع، ودقيقتين بين كل فرع.</p>' +
-    (s.stopped && !s.running ? '<p style="color:var(--muted)">⏹ آخر تحديث اتوقف' + (s.stoppedBy ? ' (وقّفه ' + esc(s.stoppedBy) + ')' : '') + '</p>' : '') +
+    '<p style="color:var(--muted);font-size:12px">' + (s.par || 2) + ' فروع بيشتغلوا مع بعض، واللي مديره داس بيدخل الأول.</p>' +
     '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" ' + (s.autoOn ? 'checked' : '') + ' onchange="bsAutoSet(this.checked)"> التحديث التلقائي شغال (9:30 • 1:30 • 5:30 • 9:30)</label>' +
-    '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف التحديث</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
+    '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف كل الفروع</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
     '<button class="btn soft" onclick="amDlg()">🧹 ظبّط أصناف الفرع على المخزن</button>' +
     '<button class="btn soft" onclick="mfsDlg()">🏭 مزامنة التصنيع</button>' +
     '<button class="btn soft" onclick="closeDlg()">قفل</button></div>';
@@ -6283,7 +6280,7 @@ async function bsDlg() {
   }, 10000);
 }
 async function bsStop() {
-  if (!confirm('توقف التحديث؟ هيقف بعد الدفعة اللي شغالة، واللي اتحدّث بيفضل متحدّث.')) return;
+  if (!confirm('توقف تحديث كل الفروع؟ هيقف بعد الدفعة اللي شغالة، واللي اتحدّث بيفضل متحدّث.')) return;
   try { $('bsBox').innerHTML = bsHtml(await bsCall('bsStop', { token })); toast('التحديث اتوقف ⏹'); } catch (e) { toast(msg(e)); }
 }
 async function bsAutoSet(on) {
@@ -6291,10 +6288,10 @@ async function bsAutoSet(on) {
 }
 async function bsOne(br) {
   if (!br || !confirm('هيتعمل تحديث لفرع «' + br + '» لوحده من الرئيسي (الوحدات والأصناف). نبدأ؟')) return;
-  try { await api('dBsOne', { token, branch: br }, true); $('bsBox').innerHTML = bsHtml(await bsCall('bsStatus')); toast('تحديث ' + br + ' بدأ ✅'); } catch (e) { toast(msg(e)); }
+  try { await api('dBsOne', { token, branch: br }, true); $('bsBox').innerHTML = bsHtml(await bsCall('bsStatus')); toast('تحديث ' + br + ' اتسجل ✅'); } catch (e) { toast(msg(e)); }
 }
 async function bsGo() {
-  if (!confirm('هيتعمل "تحديث الكل" في الـ 3 صفحات لكل الفروع المربوطة، فرع ورا فرع. نبدأ؟')) return;
+  if (!confirm('هيتعمل "تحديث الكل" في الـ 3 صفحات لكل الفروع المربوطة. نبدأ؟')) return;
   try { const s = await bsCall('bsAll', { token }); $('bsBox').innerHTML = bsHtml(s); toast('التحديث بدأ ✅'); } catch (e) { toast(msg(e)); }
 }
 
