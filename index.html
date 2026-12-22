@@ -6240,6 +6240,14 @@ async function bsCall(action, data) {
   if (!j.ok) throw new Error(j.error || 'خطأ');
   return j;
 }
+// أصناف البرنامج ما رضيش يحدّثها: بالاسم والسبب (محتاجة تتظبط بالإيد)
+function bsLeft(l) {
+  const n = Number(l.leftN) || 0, a = l.left || [];
+  if (!n) return '';
+  return '<details style="margin-top:4px"><summary style="color:#B26A00;cursor:pointer">⚠️ ' + n + ' صنف البرنامج مش راضي يحدّثهم</summary>' +
+    a.map(x => '<div style="font-size:12px;padding:3px 0">• <b>' + esc(x.n) + '</b>' + (x.s === 2 ? ' (وحدة)' : '') + ' — ' + esc(x.r) + '</div>').join('') +
+    (n > a.length ? '<div style="font-size:12px;color:var(--muted)">و' + (n - a.length) + ' كمان</div>' : '') + '</details>';
+}
 function bsHtml(s) {
   const B = s.branches || {}, LAST = s.last || {};
   // كل الفروع المربوطة - اللي شغال دلوقتي أول واحد ومتلوّن، وكل فرع بآخر نتيجة ليه (حتى لو من تحديث قبل كده)
@@ -6254,7 +6262,7 @@ function bsHtml(s) {
     let body;
     if (cur) body = '<b style="color:#B26A00">⏳ ' + (b.stopping ? 'بيقف...' : 'شغال دلوقتي: ' + esc(b.step || '')) + '</b>' + (Object.keys(b.pages || {}).length ? '<br>' + pagesTxt(b) : '');
     else if (wait) body = '<span style="color:var(--muted)">⏳ دوره رقم ' + b.pos + (b.auto ? '' : ' (' + esc(b.by || '') + ')') + '</span>';
-    else if (last) body = '<span style="color:var(--muted);font-size:12px">آخر تحديث: ' + esc(new Date(last.at).toLocaleString('ar-EG')) + (last.by ? ' (' + esc(last.by) + ')' : '') + '</span><br>' + (last.error ? '⚠️ ' + esc(last.error) + '<br>' : '') + pagesTxt(last);
+    else if (last) body = '<span style="color:var(--muted);font-size:12px">آخر تحديث: ' + esc(new Date(last.at).toLocaleString('ar-EG')) + (last.by ? ' (' + esc(last.by) + ')' : '') + '</span><br>' + (last.error ? '⚠️ ' + esc(last.error) + '<br>' : '') + pagesTxt(last) + bsLeft(last);
     else body = '<span style="color:var(--muted)">لسه ما اتحدّثش</span>';
     return '<tr style="border-top:1px solid #eee' + (cur ? ';background:#FFF4D6' : '') + '"><td style="padding:6px 4px"><b>' + (cur ? '🔄 ' : '') + esc(n) + '</b></td><td style="padding:6px 4px">' + body + '</td>' +
       '<td style="padding:6px 4px;white-space:nowrap">' + (cur || (wait && !b.auto) ? '' : '<button class="btn soft" style="padding:4px 10px;font-size:12px" data-br="' + esc(n) + '" onclick="bsOne(this.dataset.br)">' + (wait ? '⏫ قدّمه' : '🔄 حدّث') + '</button>') + '</td></tr>';
