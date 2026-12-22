@@ -718,9 +718,17 @@ function logout() { try { localStorage.removeItem('retd'); } catch (e) {} token 
 // 💰 المحصّل: بيشوف التحصيل اليومي بس (من المحفوظ، من غير سحب ولا تعديل)
 function isCol() { return String(myRole || '').replace(/[\u064B-\u0652]/g, '') === 'محصل'; }
 
+// 🚚 المندوب: بيشوف المرتجعات المستنية بس (الشاشة في rep.js)
+function isRep() { return String(myRole || '').replace(/[\u064B-\u0652]/g, '') === 'مندوب'; }
+
 function start() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('me').textContent = me;
+  if (isRep()) {
+    document.body.classList.add('repmode');
+    if (window.repStartUI) window.repStartUI(); // لو لسه بيتحمّل: rep.js بيبدأ لوحده
+    return;
+  }
   if (isCol()) {
     document.body.classList.add('colmode');
     $('clHelp').textContent = 'دوس يوم واحد، أو يوم البداية وبعده يوم النهاية، وبعدين «عرض». الأيام اللي بالأحمر بس هي اللي اتقفلت.';
@@ -784,7 +792,7 @@ function render() {
       '<td class="num hide-sm">' + money(r.sub) + '</td><td class="num hide-sm">' + money(r.rateVal) + '</td>' +
       '<td class="num"><b>' + money(r.total) + '</b></td>' +
       '<td>' + (r.prints ? '<span class="chip c-ok">اتطبع ' + r.prints + '</span>' : '<span class="chip c-warn">لسه</span>') + '</td>' +
-      '<td>' + (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ أكد</span>' : '<span class="chip c-wait">مستني</span>') + '</td>' +
+      '<td>' + (r.wh === 'المخزن أكد' ? (r.repDone ? '<span class="chip c-ok">🚚 المندوب ' + esc(r.rep) + ' استلم</span>' : '<span class="chip c-ok">✓ أكد</span>') : r.rep ? '<span class="chip c-warn">🚚 ' + esc(r.rep) + ' بيستلم</span>' : '<span class="chip c-wait">مستني</span>') + arrCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + posCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
@@ -991,6 +999,30 @@ function posCell(r) {
   if (r.wh !== 'المخزن أكد') return '<button class="btn" disabled title="أكّد المرتجع الأول" style="opacity:.35;cursor:not-allowed;filter:grayscale(1)">🔒 ارفع</button>';
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
 }
+// 🚚 المرتجع اللي المندوب استلمه: لسه معاه ولا وصل المخزن
+function arrCell(r) {
+  if (!r.repDone) return '';
+  return '<div style="margin-top:4px" onclick="event.stopPropagation()">' + (r.arrAt ? '<span class="chip c-ok" title="' + esc(r.arrBy) + ' · ' + dt(r.arrAt) + '">📦 وصلت المخزن</span>'
+    : '<button class="btn soft" style="padding:5px 10px;font-size:13px" onclick="arriveRet(\'' + esc(r.id) + '\')">📦 وصلت المخزن</button>') + '</div>';
+}
+function repUpd(id, ret) { const i = all.findIndex(x => x.id === id); if (i >= 0) all[i] = ret; if (cur && cur.id === id) { cur = ret; drawModal(); } render(); }
+async function arriveRet(id) {
+  const r = all.find(x => x.id === id); if (!r) return;
+  if (!confirm('بضاعة مرتجع رقم ' + r.no + ' (' + sn(r.store) + ') وصلت المخزن من المندوب ' + r.rep + '؟')) return;
+  try { repUpd(id, (await api('retDArrive', { id })).ret); toast('اتسجل إنها وصلت المخزن ✓'); } catch (e) { toast(msg(e)); }
+}
+async function releaseRep(id) {
+  const r = all.find(x => x.id === id); if (!r) return;
+  if (!confirm('تفك المرتجع ده من المندوب ' + r.rep + '؟\nاللي سجّله هيتمسح والمرتجع يرجع متاح لأي مندوب.')) return;
+  try { repUpd(id, (await api('repRelease', { id })).ret); toast('المرتجع رجع متاح'); } catch (e) { toast(msg(e)); }
+}
+function repInfo(r) {
+  if (!r.rep) return '';
+  if (!r.repDone) return '<div class="sch-note">🚚 المندوب <b>' + esc(r.rep) + '</b> بيستلمه من ' + dt(r.repAt) + ' <button class="btn soft" style="padding:5px 12px" onclick="releaseRep(\'' + esc(r.id) + '\')">🔓 فكّه منه</button></div>';
+  return '<div class="sch-note">🚚 المندوب <b>' + esc(r.rep) + '</b> أكد واستلم · ' + dt(r.repDone) + '<br>' + (r.arrAt ? '📦 وصلت المخزن · ' + esc(r.arrBy) + ' · ' + dt(r.arrAt) : '⏳ البضاعة لسه مع المندوب ' + esc(r.rep)) +
+    (r.recvNote ? '<br>📝 فروق الاستلام: ' + esc(r.recvNote) : '') +
+    (!posDone(r) && r.repErr ? '<br><b style="color:var(--red)">⚠️ اتأكد وما اترفعش: ' + esc(r.repErr) + '</b>' : '') + '</div>';
+}
 // رقم «فاتورة مرتجع الشراء» اللي اتعملت في برنامج الفرع
 function brCell(r) {
   if (r.brNo) return '<span class="chip c-ok" title="فاتورة مرتجع شراء في برنامج الفرع">#' + esc(r.brNo) + '</span>';
@@ -1099,7 +1131,8 @@ function drawModal() {
   const r = cur;
   $('mbox').innerHTML =
     '<div class="mhead"><h3>مرتجع رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</h3><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span>' +
-    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ المخزن أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + '</div>' +
+    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ ' + (r.repDone ? '' : 'المخزن ') + 'أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + '</div>' +
+    repInfo(r) +
     (r.posBranch ? '<div style="margin-bottom:6px;font-weight:700;color:' + (/✓/.test(r.posBranch) ? 'var(--green)' : 'var(--red)') + '">' + esc(r.posBranch) + '</div>' : '') +
     '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
     '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
@@ -1110,7 +1143,7 @@ function drawModal() {
     '<div class="tot"><span>+ نسبة المخزن ' + num(r.rate) + '%</span><b class="num">' + money(r.rateVal) + '</b></div>' +
     '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-    (r.wh === 'المخزن أكد' ? (r.posId ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    (r.wh === 'المخزن أكد' ? (r.posId || r.repDone ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
     (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + (r.brNo ? ' · مرتجع الفرع #' + esc(r.brNo) : '') + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
       : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
@@ -1134,7 +1167,8 @@ async function confirmRet(id, undo) {
 // ---------- إكسل ----------
 const HEAD = r => ({ 'رقم المرتجع': r.no, 'الفرع': sn(r.store), 'النوع': r.type, 'التاريخ': dt(r.at), 'عمله': r.by, 'عدد الأصناف': r.items, 'عدد القطع': r.qty,
   'المجموع': r.sub, 'نسبة المخزن %': r.rate, 'قيمة النسبة': r.rateVal, 'الإجمالي': r.total, 'مرات الطباعة': r.prints, 'حالة المخزن': r.wh, 'أكده': r.whBy, 'وقت التأكيد': dt(r.whAt),
-  'فاتورة نسخة المخزن': posDone(r) ? r.posId : '', 'رفعها': r.posBy, 'وقت الرفع': dt(r.posAt), 'الفرع (مرتجع مشتريات)': r.posBranch, 'رقم مرتجع الفرع': r.brNo || '' });
+  'فاتورة نسخة المخزن': posDone(r) ? r.posId : '', 'رفعها': r.posBy, 'وقت الرفع': dt(r.posAt), 'الفرع (مرتجع مشتريات)': r.posBranch, 'رقم مرتجع الفرع': r.brNo || '',
+  'المندوب': r.rep || '', 'المندوب استلم': dt(r.repDone), 'وصلت المخزن': dt(r.arrAt), 'فروق الاستلام': r.recvNote || '' });
 function sheet(rows) { const ws = XLSX.utils.json_to_sheet(rows); ws['!views'] = [{ RTL: true }]; return ws; }
 async function exportXlsx() {
   if (typeof XLSX === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني وجرّب تاني');
@@ -3010,5 +3044,6 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
+<script src="rep.js?v=1"></script>
 </body>
 </html>
