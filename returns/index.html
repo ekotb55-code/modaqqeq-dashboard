@@ -101,6 +101,9 @@
   .clnight { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 12px 0; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.8; }
   .clnight.ok { background: #EAF7EE; border: 1.5px solid #A6DDB6; color: #2B8A3E; font-weight: 700; }
   .clnight.bad { background: #FFF4E6; border: 1.5px solid #FFC078; color: #9C4A00; }
+  .cldebt { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 10px 0; padding: 8px 14px; border-radius: 14px; background: #EEF4FF; border: 1.5px solid #BFD3FB; color: #1E4596; font-size: 13.5px; line-height: 1.8; }
+  .cldebt.bad { background: #FFF4E6; border-color: #FFC078; color: #9C4A00; }
+  .cldebt .btn { padding: 6px 12px; font-size: 13px; }
   .clnight details { font-size: 12.5px; margin-top: 2px; } .clnight summary { cursor: pointer; font-weight: 700; }
   .pp.err { background: #FFECEC; border-color: #F3B5B5; } .pp.err .ppf { background: #E03131; } .pp.err .ppt { color: #E03131; } .pp.err img { animation: none; opacity: .5; }
   @keyframes ppBlink { 0%,100% { opacity: 1; transform: scale(1); filter: drop-shadow(0 0 6px rgba(240,140,0,.9)); } 50% { opacity: .25; transform: scale(.9); filter: none; } }
@@ -583,9 +586,10 @@
           <div id="clQn" class="clqn"></div>
         </div>
       </div>
-      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · اتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع. كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
+      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · مديونية الفرع = رصيد الفرع في برنامج المخزن الرئيسي <b>لحد دلوقتي</b> (مش بتاريخ اليوم المختار). كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
       <div id="clNight"></div>
       <div id="clProg" class="hidden"></div>
+      <div id="clDebt"></div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
     </div>
@@ -2325,7 +2329,8 @@ async function odXlsxAll() {
 // نتيجة: تختار يوم أو من يوم لحد يوم وتدوس «عرض» (مفيش سحب لوحده).
 // كل يوم بيتحفظ لوحده على السيرفر ويتقفل (السحب الأوتوماتيك من 3 الفجر - وبيعيد 5 و7 و9 - بيقفل امبارح لكل الفروع).
 // صافي المبيعات (تقرير مجمل الربح) × نسبة الفرع = المفروض يتحصّل،
-// واتحصّل فعلي = «دفع للمورد» في حساب مورد أبو سمرة في برنامج الفرع.
+// ومديونية الفرع = رصيده في نسخة المخزن لحد دلوقتي (colDebt).
+// «اتحصّل فعلي» لسه بيتسحب ويتحفظ في الشيت، بس مش بيتعرض (قرار 23/12/2026).
 // =====================================================================
 let colStores = [], colPcts = {}, colDef = 90, colReady = false, colBusy = false;
 let colRes = {}, colDaysSel = [], colRng = null;  // الفرع -> {rows} أو {loading} أو {err}
@@ -2346,6 +2351,7 @@ async function colInit() {
     $('clAll').value = colDef;
     colReady = true;
     colFilterInfo();
+    colDebtLoad();
     $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
     clLoadMonth(clMonth);
     if (isCol()) {
@@ -2421,6 +2427,7 @@ async function colLoad() {
   const r = { from: clFrom, to: clTo || clFrom };
   colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r; colRes = {};
   const t0 = Date.now();
+  if (Date.now() - colDebtTry > 10 * 60000) colDebtLoad(); // المديونية القديمة تتجدد مع «عرض»
   $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
   let need = [];
   if (isCol()) {
@@ -2563,16 +2570,41 @@ function colFilter() { colFilterInfo(); if (colRng) colDraw(); }
 function colFilterClear() { $('clQ').value = ''; colFilter(); $('clQ').focus(); }
 function colSum(s) {
   const d = colRes[s]; if (!d || !d.rows) return null;
-  const pct = colPct(s), t = { sales: 0, ret: 0, net: 0, paid: 0 };
-  d.rows.forEach(x => { t.sales += x.sales; t.ret += x.ret; t.net += x.net; t.paid += x.paid; });
-  t.exp = t.net * pct / 100; t.diff = t.paid - t.exp; t.pct = pct;
+  const pct = colPct(s), t = { net: 0 };
+  d.rows.forEach(x => { t.net += x.net; });
+  t.exp = t.net * pct / 100; t.pct = pct;
+  t.debt = colDebts && typeof colDebts[s] === 'number' ? colDebts[s] : null; // null = لسه ما جتش أو مش موجود في المخزن
   return t;
 }
-function colState(diff) {
-  if (Math.abs(diff) < 1) return '<span class="chip c-ok">تمام ✓</span>';
-  return diff < 0 ? '<span class="chip c-bad">عجز</span>' : '<span class="chip c-ok">زيادة</span>';
+// ---------- 🧾 مديونية الفروع (رصيد الفرع في برنامج المخزن الرئيسي - لحد دلوقتي) ----------
+let colDebts = null, colDebtAt = '', colDebtErr = '', colDebtBusy = false, colDebtTry = 0;
+async function colDebtLoad(fresh) {
+  if (colDebtBusy) return;
+  colDebtBusy = true; colDebtErr = ''; colDebtTry = Date.now(); colDebtInfo();
+  try { const j = await api('colDebt', { fresh: !!fresh }); colDebts = j.debts || {}; colDebtAt = j.at || ''; colDebtErr = j.err || ''; if (fresh && !colDebtErr) toast('المديونية اتحدّثت ✓'); }
+  catch (e) { colDebtErr = msg(e); }
+  colDebtBusy = false; colDebtInfo();
+  if (colRng && colDaysSel.length) colDraw();
 }
-function colDiff(v) { return '<b class="num" style="color:' + (Math.abs(v) < 1 ? 'var(--text)' : v < 0 ? 'var(--red)' : 'var(--green)') + '">' + money(v) + '</b>'; }
+function colDebtWhen() {
+  if (!colDebtAt) return '';
+  const d = new Date(colDebtAt), h = d.getHours();
+  return clDayHead(day(d)) + ' الساعة ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م');
+}
+function colDebtInfo() {
+  const btn = '<button class="btn soft" onclick="colDebtLoad(true)"' + (colDebtBusy ? ' disabled' : '') + '>🔄 حدّث المديونية</button>';
+  const txt = colDebtBusy ? '⏳ بيجيب مديونية الفروع من المخزن الرئيسي…'
+    : colDebtErr ? '⚠️ المديونية ما اتحدّثتش من المخزن: ' + esc(colDebtErr) + (colDebtAt ? ' — المعروض لحد ' + colDebtWhen() : '')
+    : '🧾 مديونية الفروع من المخزن الرئيسي لحد <b>' + colDebtWhen() + '</b>';
+  $('clDebt').innerHTML = '<div class="cldebt' + (colDebtErr && !colDebtBusy ? ' bad' : '') + '"><span>' + txt + '</span>' + btn + '</div>';
+}
+// رصيد بالسالب = الفرع دافع زيادة (له فلوس عند المخزن)
+function colDebtTxt(v) { return v === null ? (colDebts ? 'مش موجود في المخزن' : colDebtBusy ? 'بيحمّل…' : 'لسه ما جتش') : money(v); }
+function colDebtCell(v) {
+  if (v === null) return '<span style="color:var(--muted);font-size:12.5px">' + colDebtTxt(v) + '</span>';
+  return '<b class="num" style="color:' + (v < 0 ? 'var(--green)' : 'var(--red)') + '">' + money(v) + '</b>' + (v < 0 ? ' <span class="chip c-ok">ليه رصيد</span>' : '');
+}
+function colDebtSum(list) { const a = list.map(s => colSum(s)).filter(t => t && t.debt !== null); return a.length ? a.reduce((x, t) => x + t.debt, 0) : null; }
 // الموبايل: الجدول كله يبان على عرض الشاشة من غير سحب يمين وشمال
 function clFit() { fitTables(); clWrapH(); }
 // ارتفاع الجدول على قد الشاشة تحت الهيدر، عشان صف العناوين والإجمالي يفضلوا قدامك
@@ -2635,14 +2667,14 @@ function colDraw() {
   if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
   if (isCol()) return colDrawCards();
   const days = colDaysSel, multi = days.length > 1;
-  const T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0, n: 0 }, TD = days.map(() => ({ exp: 0, paid: 0 }));
-  const nCols = 9 + (multi ? days.length : 0);
+  const T = { net: 0, exp: 0, n: 0 }, TD = days.map(() => 0);
+  const nCols = 5 + (multi ? days.length : 0);
   const ow = document.querySelector('#clList .cltw'), keep = ow ? [ow.scrollLeft, ow.scrollTop] : null;
   const shown = colShown();
   colFilterInfo();
   let h = '<div class="cltw"><table class="tbl cltbl"><thead><tr><th>الفرع</th>' +
-    (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>مفروض / اتحصّل</div></th>').join('') : '') +
-    '<th>المبيعات</th><th>مرتجع المبيعات</th><th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>';
+    (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>المفروض</div></th>').join('') : '') +
+    '<th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>مديونية الفرع</th></tr></thead><tbody>';
   shown.forEach(s => {
     const i = colStores.indexOf(s), d = colRes[s] || {}, t = colSum(s);
     const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:76px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
@@ -2654,18 +2686,15 @@ function colDraw() {
       h += '<tr><td><b>' + esc(sn(s)) + '</b></td><td colspan="' + (nCols - 1) + '">' + st + '</td></tr>';
       return;
     }
-    T.sales += t.sales; T.ret += t.ret; T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++;
+    T.net += t.net; T.exp += t.exp; T.n++;
     h += '<tr><td><b>' + esc(sn(s)) + '</b></td>' +
-      (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k].exp += e; TD[k].paid += x.paid;
-        return '<td class="dc"><div>' + money(e) + '</div><div class="p' + (x.paid ? '' : ' z') + '">' + money(x.paid) + '</div></td>'; }).join('') : '') +
-      '<td class="num">' + money(t.sales) + '</td><td class="num">' + money(t.ret) + '</td><td class="num"><b>' + money(t.net) + '</b></td>' +
-      '<td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td class="num"><b>' + money(t.paid) + '</b></td><td>' + colDiff(t.diff) + '</td>' +
-      '<td>' + colState(t.diff) + '</td></tr>';
+      (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k] += e; return '<td class="dc">' + money(e) + '</td>'; }).join('') : '') +
+      '<td class="num"><b>' + money(t.net) + '</b></td><td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td>' + colDebtCell(t.debt) + '</td></tr>';
   });
+  const debt = colDebtSum(shown);
   if (T.n) h += '<tr class="cltot"><td><b>الإجمالي (' + T.n + ' فرع)</b></td>' +
-    (multi ? TD.map(x => '<td class="dc"><div><b>' + money(x.exp) + '</b></div><div class="p"><b>' + money(x.paid) + '</b></div></td>').join('') : '') +
-    '<td class="num"><b>' + money(T.sales) + '</b></td><td class="num"><b>' + money(T.ret) + '</b></td>' +
-    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + money(T.paid) + '</b></td><td>' + colDiff(T.diff) + '</td><td>' + colState(T.diff) + '</td></tr>';
+    (multi ? TD.map(x => '<td class="dc"><b>' + money(x) + '</b></td>').join('') : '') +
+    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + (debt === null ? '—' : money(debt)) + '</b></td></tr>';
   if (!shown.length) h += '<tr><td colspan="' + nCols + '" style="text-align:center;color:var(--muted);padding:18px">🔍 مفيش فرع بالاسم ده</td></tr>';
   h += '</tbody></table></div>';
   $('clList').innerHTML = h;
@@ -2673,44 +2702,42 @@ function colDraw() {
   clWrapInit(nw);
   if (keep) { nw.scrollLeft = keep[0]; nw.scrollTop = keep[1]; }
   clFit();
-  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : colRng.from + ' ← ' + colRng.to;
-  $('clStats').innerHTML = [['الأيام', per], ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج'], ['الفرق', money(T.diff) + ' ج']]
-    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
+  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : clDayHead(colRng.from) + ' ← ' + clDayHead(colRng.to);
+  $('clStats').innerHTML = [['الأيام', per], ['صافي المبيعات', money(T.net) + ' ج'], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['إجمالي المديونية', debt === null ? '—' : money(debt) + ' ج']]
+    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : x[1].length > 13 ? '20px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
 }
 
-// 💰 شاشة المحصّل: كارت لكل فرع (المفروض / اتحصّل / الفرق) - من غير نسب تتعدّل
+// 💰 شاشة المحصّل: كارت لكل فرع (المفروض / المديونية) - من غير نسب تتعدّل
 function colDrawCards() {
   const days = colDaysSel, multi = days.length > 1, q = colQ();
-  const T = { net: 0, exp: 0, paid: 0, diff: 0, n: 0 };
-  const cls = v => Math.abs(v) < 1 ? 'ok' : v < 0 ? 'bad' : 'mid';
+  const T = { net: 0, exp: 0, n: 0 }, debt = colDebtSum(colStores);
   const rw = (l, v, x) => '<div class="rw' + (x || '') + '"><span>' + l + '</span>' + v + '</div>';
   let cards = '';
   colStores.forEach(s => {
     const d = colRes[s] || {}, t = colSum(s);
-    if (t) { T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff; T.n++; }
+    if (t) { T.net += t.net; T.exp += t.exp; T.n++; }
     if (q && (arNorm(sn(s)) + ' | ' + arNorm(s)).indexOf(q) === -1) return;
     if (!t) {
       cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div><div class="wait">' +
         (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div></div>';
       return;
     }
-    cards += '<div class="clc ' + cls(t.diff) + '"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + colState(t.diff) + '</div>' +
+    cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div>' +
       rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
       rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
-      rw('اتحصّل فعلي', '<b class="num">' + money(t.paid) + '</b>') +
-      rw('الفرق', colDiff(t.diff), ' df') +
-      (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>المفروض</b><b>اتحصّل</b>' +
-        d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span><span class="num">' + money(x.paid) + '</span>').join('') +
+      rw('مديونية الفرع', '<div>' + colDebtCell(t.debt) + '</div>', ' df') +
+      (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>صافي المبيعات</b><b>المفروض</b>' +
+        d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span>').join('') +
         '</div></details>' : '') + '</div>';
   });
-  const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span>' + colState(T.diff) + '</div>' +
-    rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') + rw('اتحصّل فعلي', '<b class="num">' + money(T.paid) + '</b>') +
-    rw('الفرق', colDiff(T.diff), ' df') + '</div>' : '';
+  const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span></div>' +
+    rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') +
+    rw('إجمالي المديونية', '<b class="num">' + (debt === null ? '—' : money(debt)) + '</b>', ' df') + '</div>' : '';
   $('clList').innerHTML = (cards || tot) ? '<div class="clcards">' + (q ? '' : tot) + (cards || '<div class="empty">مفيش فرع بالاسم ده</div>') + '</div>'
     : '<div class="empty">مفيش بيانات</div>';
-  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : colRng.from + ' ← ' + colRng.to;
-  $('clStats').innerHTML = [['الأيام', per], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['اتحصّل فعلي', money(T.paid) + ' ج']]
-    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
+  const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : clDayHead(colRng.from) + ' ← ' + clDayHead(colRng.to);
+  $('clStats').innerHTML = [['الأيام', per], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['إجمالي المديونية', debt === null ? '—' : money(debt) + ' ج']]
+    .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : x[1].length > 13 ? '20px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
 }
 
 async function colSetPct(i, v) {
@@ -2735,6 +2762,7 @@ function colQTag() { const v = ($('clQ') && $('clQ').value.trim()) || ''; return
 async function colXlsx() {
   if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
   const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تنزل - اختار يوم ودوس عرض الأول');
+  if (colDebtBusy) return toast('استنى ثواني — المديونية لسه بتتجاب من المخزن');
   const wb = new ExcelJS.Workbook(), buf = await logoBuf();
   const colName = n => { let s = ''; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
   const head = (ws, title, cols) => {
@@ -2744,46 +2772,45 @@ async function colXlsx() {
     const last = colName(cols.length);
     ws.mergeCells('A2:' + last + '2'); ws.getCell('A2').value = title;
     ws.getCell('A2').font = { name: 'Arial', size: 14, bold: true, color: { argb: 'FF1E7BC8' } }; ws.getCell('A2').alignment = { horizontal: 'center' };
-    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = colRng.from === colRng.to ? 'يوم ' + colRng.from : 'من ' + colRng.from + ' إلى ' + colRng.to;
+    ws.mergeCells('A3:' + last + '3'); ws.getCell('A3').value = (colRng.from === colRng.to ? 'يوم ' + colRng.from : 'من ' + colRng.from + ' إلى ' + colRng.to) + (colDebtAt ? ' — المديونية لحد ' + colDebtWhen() : '');
     ws.getCell('A3').font = { name: 'Arial', size: 10 }; ws.getCell('A3').alignment = { horizontal: 'center' };
     const hr = ws.getRow(4); hr.height = 30; cols.forEach((c, i) => { const cell = hr.getCell(i + 1); cell.value = c;
       cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E7BC8' } }; cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; });
     cols.forEach((c, i) => ws.getColumn(i + 1).width = i === 0 ? 26 : 15);
   };
-  const add = (ws, line, bold, diffCol) => {
+  const add = (ws, line, bold) => {
     const row = ws.addRow(line);
     row.eachCell((c, n) => { c.font = { name: 'Arial', size: 10, bold: !!bold }; c.alignment = { horizontal: n === 1 ? 'right' : 'center' }; if (typeof c.value === 'number' && n > 1) c.numFmt = '#,##0.00'; });
-    if (diffCol) { const v = Number(line[diffCol - 1]) || 0; if (Math.abs(v) >= 1) row.getCell(diffCol).font = { name: 'Arial', size: 10, bold: true, color: { argb: v < 0 ? 'FFE0393E' : 'FF22A04B' } }; }
   };
-  const st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
   const r2 = v => Number((Number(v) || 0).toFixed(2));
   const days = colDaysSel, multi = days.length > 1;
   const ws = wb.addWorksheet('التحصيل');
-  const dayCols = multi ? days.flatMap(dd => ['مفروض ' + clDayHead(dd), 'اتحصّل ' + clDayHead(dd)]) : [];
-  const base = ['المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق', 'الحالة'];
+  const dayCols = multi ? days.map(dd => 'المفروض ' + clDayHead(dd)) : [];
+  const base = ['صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'مديونية الفرع'];
   head(ws, colQTag() ? 'تقرير التحصيل' + colQTag() : 'تقرير التحصيل — كل الفروع', ['الفرع'].concat(dayCols, base));
-  const dc = 1 + dayCols.length + 7, T = { sales: 0, ret: 0, net: 0, exp: 0, paid: 0, diff: 0 }, TD = days.map(() => [0, 0]);
-  list.forEach(s => { const t = colSum(s); ['sales', 'ret', 'net', 'exp', 'paid', 'diff'].forEach(k => T[k] += t[k]);
-    const per = multi ? colRes[s].rows.flatMap((x, k) => { const e = x.net * t.pct / 100; TD[k][0] += e; TD[k][1] += x.paid; return [r2(e), r2(x.paid)]; }) : [];
-    add(ws, [sn(s)].concat(per, [r2(t.sales), r2(t.ret), r2(t.net), t.pct, r2(t.exp), r2(t.paid), r2(t.diff), st(t.diff)]), false, dc); });
-  add(ws, ['الإجمالي'].concat(multi ? TD.flatMap(x => [r2(x[0]), r2(x[1])]) : [], [r2(T.sales), r2(T.ret), r2(T.net), '', r2(T.exp), r2(T.paid), r2(T.diff), st(T.diff)]), true, dc);
-  ws.getColumn(1 + dayCols.length + 4).numFmt = '0.##';
+  const T = { net: 0, exp: 0 }, TD = days.map(() => 0), debt = colDebtSum(list);
+  list.forEach(s => { const t = colSum(s); T.net += t.net; T.exp += t.exp;
+    const per = multi ? colRes[s].rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k] += e; return r2(e); }) : [];
+    add(ws, [sn(s)].concat(per, [r2(t.net), t.pct, r2(t.exp), t.debt === null ? colDebtTxt(null) : r2(t.debt)])); });
+  add(ws, ['الإجمالي'].concat(multi ? TD.map(r2) : [], [r2(T.net), '', r2(T.exp), debt === null ? '' : r2(debt)]), true);
+  ws.getColumn(1 + dayCols.length + 2).numFmt = '0.##';
   const wd = wb.addWorksheet('تفاصيل الأيام');
-  head(wd, 'تقرير التحصيل — تفاصيل الأيام' + colQTag(), ['الفرع', 'التاريخ', 'المبيعات', 'مرتجع المبيعات', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل', 'اتحصّل فعلي', 'الفرق']);
+  head(wd, 'تقرير التحصيل — تفاصيل الأيام' + colQTag(), ['الفرع', 'التاريخ', 'صافي المبيعات', 'النسبة %', 'المفروض يتحصّل']);
   list.forEach(s => { const pct = colPct(s); colRes[s].rows.forEach(x => { const e = x.net * pct / 100;
-    add(wd, [sn(s), x.date, r2(x.sales), r2(x.ret), r2(x.net), pct, r2(e), r2(x.paid), r2(x.paid - e)], false, 9); }); });
+    add(wd, [sn(s), x.date, r2(x.net), pct, r2(e)]); }); });
   const tag = colRng.from === colRng.to ? colRng.from : colRng.from + ' - ' + colRng.to;
   try { const out = await wb.xlsx.writeBuffer(); dl(new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), 'تقرير التحصيل - ' + tag + (colQTag() ? ' - ' + sheetName($('clQ').value.trim()) : '') + '.xlsx'); }
   catch (e) { toast(msg(e)); }
 }
 function colPrint() {
   const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تتطبع - اختار يوم ودوس عرض الأول');
-  const T = { net: 0, exp: 0, paid: 0, diff: 0 }, st = v => Math.abs(v) < 1 ? 'تمام' : v < 0 ? 'عجز' : 'زيادة';
-  doPrint('<div>' + (colRng.from === colRng.to ? 'يوم ' + esc(colRng.from) : 'من ' + esc(colRng.from) + ' إلى ' + esc(colRng.to)) + esc(colQTag()) + '</div><br><table><thead><tr><th>الفرع</th><th>المبيعات</th><th>مرتجع</th><th>صافي المبيعات</th><th>النسبة</th><th>المفروض يتحصّل</th><th>اتحصّل فعلي</th><th>الفرق</th><th>الحالة</th></tr></thead><tbody>' +
-    list.map(s => { const t = colSum(s); T.net += t.net; T.exp += t.exp; T.paid += t.paid; T.diff += t.diff;
-      return '<tr><td>' + esc(sn(s)) + '</td><td>' + money(t.sales) + '</td><td>' + money(t.ret) + '</td><td>' + money(t.net) + '</td><td>' + num(t.pct) + '%</td><td>' + money(t.exp) + '</td><td>' + money(t.paid) + '</td><td>' + money(t.diff) + '</td><td>' + st(t.diff) + '</td></tr>'; }).join('') +
-    '<tr><td><b>الإجمالي</b></td><td></td><td></td><td><b>' + money(T.net) + '</b></td><td></td><td><b>' + money(T.exp) + '</b></td><td><b>' + money(T.paid) + '</b></td><td><b>' + money(T.diff) + '</b></td><td><b>' + st(T.diff) + '</b></td></tr>' +
+  if (colDebtBusy) return toast('استنى ثواني — المديونية لسه بتتجاب من المخزن');
+  const T = { net: 0, exp: 0 }, debt = colDebtSum(list);
+  doPrint('<div>' + (colRng.from === colRng.to ? 'يوم ' + esc(colRng.from) : 'من ' + esc(colRng.from) + ' إلى ' + esc(colRng.to)) + esc(colQTag()) + (colDebtAt ? ' — المديونية لحد ' + esc(colDebtWhen()) : '') + '</div><br><table><thead><tr><th>الفرع</th><th>صافي المبيعات</th><th>النسبة</th><th>المفروض يتحصّل</th><th>مديونية الفرع</th></tr></thead><tbody>' +
+    list.map(s => { const t = colSum(s); T.net += t.net; T.exp += t.exp;
+      return '<tr><td>' + esc(sn(s)) + '</td><td>' + money(t.net) + '</td><td>' + num(t.pct) + '%</td><td>' + money(t.exp) + '</td><td>' + colDebtTxt(t.debt) + '</td></tr>'; }).join('') +
+    '<tr><td><b>الإجمالي</b></td><td><b>' + money(T.net) + '</b></td><td></td><td><b>' + money(T.exp) + '</b></td><td><b>' + (debt === null ? '—' : money(debt)) + '</b></td></tr>' +
     '</tbody></table>', 'تقرير التحصيل - أبو سمرة');
 }
 
