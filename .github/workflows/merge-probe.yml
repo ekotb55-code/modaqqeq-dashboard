@@ -1,0 +1,30 @@
+name: فحص تجميع الأصناف (قراية بس)
+on:
+  push:
+    branches: [merge-probe]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: القراية من نسخة المخزن
+        env:
+          WH_URL: ${{ secrets.WH_URL }}
+          WH_USER: ${{ secrets.WH_USER }}
+          WH_PASS: ${{ secrets.WH_PASS }}
+        run: pip install --quiet requests && python3 probe/probe.py
+      - name: تشفير النتيجة ورفعها على فرع merge-out
+        run: |
+          tar -cJf res.tar.xz res
+          openssl rand -hex 32 > k.txt
+          mkdir out
+          openssl enc -aes-256-ctr -pbkdf2 -in res.tar.xz -out out/res.bin -pass file:k.txt
+          openssl pkeyutl -encrypt -pubin -inkey probe/pub.pem -pkeyopt rsa_padding_mode:oaep -in k.txt -out out/key.bin
+          rm -rf res res.tar.xz k.txt
+          cd out && git init -q -b merge-out
+          git config user.name modaqqeq-bot && git config user.email modaqqeq-bot@users.noreply.github.com
+          git add -A && git commit -q -m "نتيجة الفحص (متشفّرة)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:merge-out
