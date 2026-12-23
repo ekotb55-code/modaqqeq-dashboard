@@ -192,6 +192,17 @@
   .clc details { margin-top: 6px; font-size: 12.5px; } .clc summary { cursor: pointer; color: var(--main-2); font-weight: 700; }
   .clc .dl { display: grid; grid-template-columns: auto 1fr 1fr; gap: 2px 10px; margin-top: 6px; }
   .clc .dl b { color: var(--muted); font-weight: 700; }
+  .crp { background: #fff; border: 1.5px solid #B7E4C2; border-radius: 16px; padding: 10px 12px; margin: 10px 0; }
+  .crh { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .crh input { width: auto; padding: 5px 8px; font-size: 13px; }
+  .crt { color: #1F7A35; font-size: 13.5px; font-weight: 700; }
+  .crr { border-top: 1px dashed var(--line); padding: 8px 0; margin-top: 8px; } .crr.off { opacity: .6; } .crr.wait { background: #FFF9EC; }
+  .crm { color: var(--muted); font-size: 12.5px; margin: 2px 0; } .crs { color: #B45309; font-size: 12.5px; } .crb { display: flex; gap: 6px; margin-top: 4px; }
+  .crw { background: #FFF4E6; border: 1px solid #FFC078; color: #9C4A00; border-radius: 12px; padding: 8px 10px; margin: 8px 0; font-size: 13.5px; }
+  .crsum { color: #1F7A35; font-weight: 700; font-size: 13px; margin: 6px 0; } .crbig { width: 100%; margin-top: 8px; }
+  .crf h3 { margin: 0 0 10px; } .crf label { display: block; margin: 10px 0; font-weight: 700; } .crf input { width: 100%; margin-top: 4px; font-size: 16px; } .crf #crA { font-size: 24px; font-weight: 800; text-align: center; }
+  .crf .rw { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; } .crf .rw span { color: var(--muted); }
+  .crmt, .crb2 { display: flex; gap: 8px; margin-top: 12px; } .crmt .btn, .crb2 .btn { flex: 1; } .crerr { color: var(--red); font-weight: 700; min-height: 20px; }
+  .crbigv { font-size: 32px; font-weight: 800; text-align: center; color: #1F7A35; } .crc { text-align: center; margin: 6px 0; }
   .clc.ctot { background: #FFF1EA; border-inline-start-color: #F08C00; }
   @media (max-width: 700px) {
     body.colmode .clwrap { padding: 10px; gap: 10px; }
@@ -590,6 +601,7 @@
       <div id="clNight"></div>
       <div id="clProg" class="hidden"></div>
       <div id="clDebt"></div>
+      <div id="crBox"></div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
     </div>
@@ -2352,6 +2364,7 @@ async function colInit() {
     colReady = true;
     colFilterInfo();
     colDebtLoad();
+    if (typeof crLoad === 'function') crLoad();
     $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
     clLoadMonth(clMonth);
     if (isCol()) {
@@ -2663,18 +2676,20 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)); }
 
+// زرار «تحصيل» واللي اتحصّل (collect.js) - لو الملف ما اتحمّلش الشاشة بتشتغل من غيره
+function crC(s, card) { return typeof crCell === 'function' ? crCell(s, card) : ''; }
 function colDraw() {
   if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
   if (isCol()) return colDrawCards();
   const days = colDaysSel, multi = days.length > 1;
   const T = { net: 0, exp: 0, n: 0 }, TD = days.map(() => 0);
-  const nCols = 5 + (multi ? days.length : 0);
+  const nCols = 6 + (multi ? days.length : 0);
   const ow = document.querySelector('#clList .cltw'), keep = ow ? [ow.scrollLeft, ow.scrollTop] : null;
   const shown = colShown();
   colFilterInfo();
   let h = '<div class="cltw"><table class="tbl cltbl"><thead><tr><th>الفرع</th>' +
     (multi ? days.map(dd => '<th class="dh">' + clDayHead(dd) + (dd === clToday ? ' ⏳' : '') + '<div>المفروض</div></th>').join('') : '') +
-    '<th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>مديونية الفرع</th></tr></thead><tbody>';
+    '<th>صافي المبيعات</th><th>النسبة %</th><th>المفروض يتحصّل</th><th>مديونية الفرع</th><th>التحصيل</th></tr></thead><tbody>';
   shown.forEach(s => {
     const i = colStores.indexOf(s), d = colRes[s] || {}, t = colSum(s);
     const pctIn = '<input class="num" type="number" min="1" max="100" step="0.5" value="' + colPct(s) + '" style="width:76px;padding:5px 8px" onchange="colSetPct(' + i + ', this.value)">';
@@ -2689,12 +2704,12 @@ function colDraw() {
     T.net += t.net; T.exp += t.exp; T.n++;
     h += '<tr><td><b>' + esc(sn(s)) + '</b></td>' +
       (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k] += e; return '<td class="dc">' + money(e) + '</td>'; }).join('') : '') +
-      '<td class="num"><b>' + money(t.net) + '</b></td><td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td>' + colDebtCell(t.debt) + '</td></tr>';
+      '<td class="num"><b>' + money(t.net) + '</b></td><td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td>' + colDebtCell(t.debt) + '</td><td>' + crC(s) + '</td></tr>';
   });
   const debt = colDebtSum(shown);
   if (T.n) h += '<tr class="cltot"><td><b>الإجمالي (' + T.n + ' فرع)</b></td>' +
     (multi ? TD.map(x => '<td class="dc"><b>' + money(x) + '</b></td>').join('') : '') +
-    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + (debt === null ? '—' : money(debt)) + '</b></td></tr>';
+    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + (debt === null ? '—' : money(debt)) + '</b></td><td></td></tr>';
   if (!shown.length) h += '<tr><td colspan="' + nCols + '" style="text-align:center;color:var(--muted);padding:18px">🔍 مفيش فرع بالاسم ده</td></tr>';
   h += '</tbody></table></div>';
   $('clList').innerHTML = h;
@@ -2719,7 +2734,7 @@ function colDrawCards() {
     if (q && (arNorm(sn(s)) + ' | ' + arNorm(s)).indexOf(q) === -1) return;
     if (!t) {
       cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div><div class="wait">' +
-        (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div></div>';
+        (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div>' + crC(s, true) + '</div>';
       return;
     }
     cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div>' +
@@ -2728,7 +2743,7 @@ function colDrawCards() {
       rw('مديونية الفرع', '<div>' + colDebtCell(t.debt) + '</div>', ' df') +
       (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>صافي المبيعات</b><b>المفروض</b>' +
         d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span>').join('') +
-        '</div></details>' : '') + '</div>';
+        '</div></details>' : '') + crC(s, true) + '</div>';
   });
   const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span></div>' +
     rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') +
@@ -3101,5 +3116,6 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
+<script src="collect.js?v=1"></script>
 </body>
 </html>
