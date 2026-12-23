@@ -7127,9 +7127,10 @@ async function igDlg() {
   clearInterval(bsTimer); clearInterval(igTimer);
   try { igI = await arApi('igInfo', { token }); }
   catch (e) { return toast(/طلب مش معروف/.test(msg(e)) ? 'سيرفر التجميع لسه ما اتنشرش' : msg(e)); }
+  if (!(igI.ver >= 2)) return toast('سيرفر التجميع محتاج يتحدّث الأول (ملف Merge ← إصدار جديد)');
   igR = null;
   dlg('<div class="mfsdlg amdlg igdlg"><div class="mfstop"><h3>🔗 تجميع أصناف</h3>' +
-    '<p class="mfsdesc">أصناف الألوان والروايح بتتجمع في صنف واحد «مشكل/ملون»: <b>الكميات</b> بتتجمع (السالب = صفر) والقديم بيتصفّر، <b>الباركودات الفرعية</b> بتتنقل، و<b>الحد الأدنى</b> = أعلى حد.</p>' +
+    '<p class="mfsdesc">أصناف الألوان والروايح بتتجمع في صنف واحد «مشكل/ملون»: <b>الكميات</b> بتتجمع (السالب = صفر) والقديم بيتصفّر، <b>الباركودات الفرعية</b> بتتنقل، و<b>الحد الأدنى</b> = أعلى حد. وفي الآخر القديم اسمه يبدأ بـ«ارشيف» وتصنيفه يبقى <b>«أرشيف أصناف قديمة»</b>.</p>' +
     '<div class="mfsrow"><label for="igBr">الفرع</label><select id="igBr" onchange="igPick()"><option value="">— كل الفروع —</option>' +
     igI.branches.map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
     '<label style="font-weight:600;display:flex;gap:6px;align-items:center"><input type="checkbox" id="igPrice" checked style="width:auto"> لو سعر المجمع صفر: خد أعلى سعر بيع وشراء في مجموعته</label></div></div>' +
@@ -7160,7 +7161,7 @@ function igAll(prog) {
   box.innerHTML = '<div class="mfsres" style="background:#EEF4FB">📄 المجموعات المحفوظة: <b>' + igI.groups.length + '</b> مجموعة فيها <b>' + n + '</b> صنف قديم. ' +
     '<button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="$(\'igFile\').click()">⬆️ ' + (igI.groups.length ? 'ارفع ملف جديد مكانها' : 'ارفع ملف المجموعات') + '</button>' +
     '<div style="color:var(--muted);font-size:12.5px">العمود الأول: الصنف القديم • العمود الأخير: الصنف المجمع.</div></div>' +
-    '<div class="mfsres" style="background:#FFF4D6">⚠️ الفروع بتتحدّث من «' + esc(igI.wh) + '». لازم التجميع يتعمل فيها كمان، وإلا التحديث ممكن يرجّع الباركودات أو الأسعار القديمة. وقّف التحديث التلقائي لحد ما تخلّص.</div>' +
+    '<div class="mfsres" style="background:#FFF4D6">⚠️ الفروع بتتحدّث من «' + esc(igI.wh) + '». لازم التجميع يتعمل فيها كمان، وإلا التحديث ممكن يرجّع الباركودات أو الأسعار القديمة، و«ظبّط أصناف الفرع» ممكن ترجّع القديم من الأرشيف. وقّف التحديث التلقائي لحد ما تخلّص.</div>' +
     '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th>الفرع</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   igActs(prog ? '<button class="btn" style="background:#C62828" onclick="igHalt=true">⏹ وقّف المعاينة</button>' :
     (igI.groups.length ? '<button class="btn soft" onclick="igScanAll()">🔍 معاينة كل الفروع</button>' : '') +
@@ -7201,7 +7202,7 @@ async function igScanAll() {
 }
 async function igRunAll() {
   const L = igI.branches.filter(b => igI.sum[b] && igI.sum[b].n['مستني'] && (igI.queue || []).indexOf(b) < 0);
-  if (igBusy || !L.length || !confirm('هيتنفذ التجميع على ' + L.length + ' فرع:\n' + L.join('، ') + '\n\nالكميات والباركودات هتتغير في السيستم فعلًا. نسخة الرجوع محفوظة لكل مجموعة. نبدأ؟')) return;
+  if (igBusy || !L.length || !confirm('هيتنفذ التجميع على ' + L.length + ' فرع:\n' + L.join('، ') + '\n\nالكميات والباركودات هتتغير في السيستم فعلًا، والأصناف القديمة هتتأرشف. نسخة الرجوع محفوظة لكل مجموعة. نبدأ؟')) return;
   igBusy = true; const bad = [];
   for (const b of L) try {
     const r = await arApi('igStatus', { token, branch: b });
@@ -7230,7 +7231,7 @@ function igPaint() {
   r.rows.forEach(x => {
     const v = x.view || { to: {}, old: [] }, a = v.after || {}, can = !r.running && IG_RUNNABLE.indexOf(x.st) >= 0;
     const col = { 'اتعمل ✓': '#2E7D32', 'فشل': '#C62828', 'محتاجة حل': '#B26A00', 'مستني': '#1460A8' }[x.st] || 'inherit';
-    const line = (o, t) => '<tr' + (t ? ' style="background:#F0F7FF"' : '') + '><td>' + (t ? '🔗 <b>' + esc(o.name) + '</b>' : esc(o.name)) + (o.err ? '<div style="color:#C62828;font-size:12px">' + esc(o.err) + '</div>' : '') + '</td>' +
+    const line = (o, t) => '<tr' + (t ? ' style="background:#F0F7FF"' : '') + '><td>' + (t ? '🔗 <b>' + esc(o.name) + '</b>' : esc(o.name)) + (o.newName && v.after ? '<div style="color:#1460A8;font-size:12px">← ' + esc(o.newName) + '</div>' + (o.cat ? '<div style="color:var(--muted);font-size:12px">🗄️ ' + esc(o.cat) + ' ← ' + esc(v.cat || '') + '</div>' : '') : '') + (o.err ? '<div style="color:#C62828;font-size:12px">' + esc(o.err) + '</div>' : '') + '</td>' +
       '<td>' + (wh ? '<span style="color:var(--muted)">زي ما هي</span>' : o.err ? '—' : ch(o.qty, t ? a.qty : v.after ? 0 : null)) + '</td><td>' + (o.err ? '—' : ch(o.min, t ? a.min : null)) + '</td>' +
       '<td>' + (o.err ? '—' : ch(o.sale, t ? a.sale : null)) + '</td><td>' + (o.err ? '—' : ch(o.pay, t ? a.pay : null)) + '</td>' +
       '<td class="bc">' + (o.subs || []).concat(t ? (a.moved || []).map(m => '+' + m) : []).map(esc).join('<br>') + '</td></tr>';
@@ -7271,11 +7272,11 @@ async function igSend(action, rows, q) {
 }
 function igRun() {
   const L = igSel();
-  igSend('igRun', L, 'هيتنفذ على سيستم ' + igR.branch + ':\n' + L.map(x => '• ' + x.to).join('\n') + '\n\n' + (igR.branch === igR.wh ? 'الباركودات والحد الأدنى والسعر هيتغيروا (الكميات لأ).' : 'الكميات والباركودات هتتغير فعلًا، والأصناف القديمة هتتصفّر.') + '\nالأحسن يكون في وقت مفيهوش بيع. نبدأ؟');
+  igSend('igRun', L, 'هيتنفذ على سيستم ' + igR.branch + ':\n' + L.map(x => '• ' + x.to).join('\n') + '\n\n' + (igR.branch === igR.wh ? 'الباركودات والحد الأدنى والسعر هيتغيروا (الكميات لأ)، والأصناف القديمة هتتأرشف.' : 'الكميات والباركودات هتتغير فعلًا، والأصناف القديمة هتتصفّر وتتأرشف.') + '\nالأحسن يكون في وقت مفيهوش بيع. نبدأ؟');
 }
 function igUndo(row) {
   const L = igR.rows.filter(x => x.row === row);
-  igSend('igUndo', L, 'ترجّع «' + L[0].to + '» في ' + igR.branch + ' زي ما كانت قبل التجميع؟\nالباركودات والكميات بترجع للأصناف القديمة، واللي اتباع بعد التجميع بيتخصم من المجمع.');
+  igSend('igUndo', L, 'ترجّع «' + L[0].to + '» في ' + igR.branch + ' زي ما كانت قبل التجميع؟\nالاسم والتصنيف والباركودات والكميات بترجع للأصناف القديمة، واللي اتباع بعد التجميع بيتخصم من المجمع.');
 }
 
 // ---------- تحديث شيت أصناف المخزن (من سيستم المخزن 4 مرات في اليوم) ----------
