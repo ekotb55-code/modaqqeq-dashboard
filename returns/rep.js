@@ -182,7 +182,23 @@
           (r.mine ? '<div class="mt" style="color:#B45309">▶ كمّل الاستلام</div>' : lock ? '<div class="mt" style="color:#B45309">🔒 بيستلمه ' + esc(r.rep) + '</div>' : '') + '</button>';
       }).join('')).join('') : '<div class="empty">✅ مفيش مرتجعات منتظرة دلوقتي</div>') +
       (S.done.length ? '<div class="rp-h" style="margin-top:22px"><h2 style="font-size:17px">اللي استلمته (آخر يومين)</h2></div>' + S.done.map(r =>
-        '<div class="rp-card"><div class="rp-row"><b>' + esc(sn(r.store)) + '</b> <span class="mt" style="margin:0">رقم ' + r.no + ' · ' + r.items + ' صنف · ' + dt(r.repDone) + '</span><span class="sp"></span>' + stateChip(r) + '</div></div>').join('') : '');
+        '<div class="rp-card"><div class="rp-row"><b>' + esc(sn(r.store)) + '</b> <span class="mt" style="margin:0">رقم ' + r.no + ' · ' + r.items + ' صنف · ' + dt(r.repDone) + '</span><span class="sp"></span>' + stateChip(r) + '</div>' + showBtn(r) + '</div>').join('') : '');
+  }
+  // المندوب يظهر المرتجع للكاشير اللي فاتح (حتى لو اتخفى أو اتطبع)
+  function showBtn(r) {
+    if (r.wh === 'اتلغى') return '';
+    const st = r.hid ? '🙈 الكاشير أخفاه' : r.prints && !(r.shown && r.shown > (r.lastPrint || '')) ? '🖨️ اتطبع ' + r.prints + ' مرة' : '👁️ ظاهر عند الكاشير';
+    return '<div class="rp-row" style="margin-top:10px"><span class="mt" style="margin:0">' + st + '</span><span class="sp"></span><button class="btn soft" data-a="show" data-id="' + esc(r.id) + '">🖨️ أظهره للكاشير</button></div>';
+  }
+  async function showIt(id, b) {
+    if (b) b.disabled = true;
+    try {
+      const j = await api('repShow', { id });
+      const i = S.done.findIndex(x => x.id === id); if (i >= 0) S.done[i] = j.ret;
+      home(); beep(true);
+      await sheet('<h3 style="text-align:center">🖨️ المرتجع بقى ظاهر للكاشير</h3><p style="text-align:center;font-weight:700;line-height:1.9">مرتجع رقم ' + j.ret.no + ' · ' + esc(sn(j.ret.store)) + '<br>قول للكاشير يدوس «🔄 تحديث المرتجعات» في الوردية، وهيظهر له فوق يطبعه.</p><button class="btn" data-v="">تمام</button>');
+    } catch (e) { toast(msg(e)); }
+    if (b) b.disabled = false;
   }
   function stateChip(r) {
     if (r.wh === 'اتلغى') return '<span class="chip c-wait">اتلغى - مفيش أصناف</span>';
@@ -207,6 +223,7 @@
   sec.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
     if (b.dataset.a === 'reload') return reload(!S.wait.length && !S.done.length);
+    if (b.dataset.a === 'show') return showIt(b.dataset.id, b);
     const r = S.wait.find(x => x.id === b.dataset.id); if (r) open(r, b);
   });
 
@@ -316,7 +333,16 @@
     const got = v === 'ok' ? x.qty : v === 'none' ? 0 : null;
     setGot(x, got);
     toast(got === null ? 'رجع للمتبقي' : got ? '✓ ' + x.name : '🚫 الصنف اتلغى والفرع اتبلّغ - ما تستلمش منه حاجة');
+    if (got !== null && !S.lines.some(z => z.got === null)) return allDone();
     if (fromCam && got !== null) camStart();
+  }
+  // آخر صنف اتسجل: رسالة لوحدها، والتأكيد بإيد المندوب
+  async function allDone() {
+    const sh = S.lines.filter(isShort).length, ok = S.lines.length - sh;
+    beep(true);
+    const v = await sheet('<h3 style="text-align:center">✅ كل الأصناف اتسجلت</h3><p style="text-align:center;font-weight:700;line-height:1.9">' + esc(sn(S.cur.store)) + ' · مرتجع ' + S.cur.no + '<br>✓ اتسلم: ' + ok + ' صنف' + (sh ? '<br><span style="color:var(--red)">🚫 مش كامل: ' + sh + ' صنف</span>' : '') + '</p>' +
+      '<button class="btn green" data-v="1">✓ أكّد الاستلام</button><button class="btn ghost" data-v="">أراجع الأصناف</button>');
+    if (v === '1' && S.cur) finish();
   }
   async function notIn(code, fromCam) {
     await sheet('<h3 style="color:var(--red)">🚫 الصنف ده مش في المرتجع</h3><p style="direction:ltr;text-align:right;font-weight:700">' + esc(code) + '</p><p style="font-weight:700;line-height:1.8">ما تستلموش من الفرع. لو شايف إنه موجود في القايمة، دوّر عليه بالاسم ودوس عليه.</p><button class="btn" data-v="">تمام</button>');
@@ -411,8 +437,9 @@
       try { localStorage.removeItem(pk(id)); } catch (e) {}
       o.remove(); leave(); S.confirming = false; beep(true);
       const r = j.ret;
-      await sheet('<h3 style="text-align:center">✅ ' + (j.empty ? 'المرتجع اتلغى' : 'اتأكد الاستلام') + '</h3><p style="text-align:center;font-weight:700;line-height:1.9">' + (j.empty ? 'مفيش ولا صنف اتسلم، فمفيش حاجة اترفعت.' : r.posId ? 'مرتجع ' + esc(sn(r.store)) + ' اترفع على السيستم - فاتورة رقم ' + esc(r.posId) + '<br>والورقة ظهرت للكاشير يطبعها.' : 'استلامك متسجل، بس الرفع على السيستم ما كملش. المخزن هيرفعه من عنده - مش مطلوب منك حاجة.') + '</p><button class="btn" data-v="">تمام</button>');
-      reload();
+      const w = await sheet('<h3 style="text-align:center">✅ ' + (j.empty ? 'المرتجع اتلغى' : 'تم الاستلام') + '</h3><p style="text-align:center;font-weight:700;line-height:1.9">' + (j.empty ? 'مفيش ولا صنف اتسلم، فمفيش حاجة اترفعت.' : r.posId ? 'مرتجع ' + esc(sn(r.store)) + ' اترفع على السيستم - فاتورة رقم ' + esc(r.posId) + '<br>والورقة ظهرت للكاشير يطبعها.' : 'استلامك متسجل، بس الرفع على السيستم ما كملش. المخزن هيرفعه من عنده - مش مطلوب منك حاجة.') + '</p><button class="btn" data-v="">تمام</button>' + (j.empty ? '' : '<button class="btn ghost" data-v="show">🖨️ أظهره للكاشير</button>'));
+      await reload();
+      if (w === 'show') showIt(id);
     } catch (e) {
       o.remove(); S.confirming = false;
       if (/النت فصل/.test(msg(e))) { leave(); await reload(); alert('⚠️ النت فصل وانت بتأكد. لو المرتجع ظاهر تحت «اللي استلمته» يبقى اتأكد، ولو لسه في المنتظرة افتحه ودوس «خلصت» تاني.'); }
