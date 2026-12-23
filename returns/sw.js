@@ -1,6 +1,6 @@
 // تطبيق مرتجعات أبو سمرة (بيتسطب على اللاب أو الموبايل)
 // الصفحة بتتجاب من النت الأول علشان أي تحديث يظهر على طول، ولو النت قاطع بتفتح آخر نسخة محفوظة
-const CACHE = 'modaqqeq-returns-v13';
+const CACHE = 'modaqqeq-returns-v14';
 const SHELL = ['./', './index.html', './rep.js?v=3', './manifest.webmanifest', './ret-icon-192.png', './ret-icon-512.png', '../logo_wide.png', './qr.png'];
 
 self.addEventListener('install', e => {

@@ -112,6 +112,15 @@
   .dcard { background: #fff; border-radius: 18px; box-shadow: var(--shadow); padding: 14px; margin-bottom: 14px; }
   .dhead { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 10px; }
   .dhead b { color: var(--navy); font-size: 17px; }
+  /* فروقات الاستلام: كل طلب سطر واحد مقفول، وبالدوسة يتفتح */
+  .drow { padding: 10px 14px; margin-bottom: 10px; }
+  .drow .dhead { margin: 0; cursor: pointer; user-select: none; gap: 6px 14px; border-radius: 10px; }
+  .drow .dhead:focus-visible { outline: 3px solid #93C5FD; outline-offset: 3px; }
+  .drow .dar { color: #3B82F6; font-size: 15px; transition: transform .15s; }
+  .drow.open .dar { transform: rotate(-90deg); }
+  .drow.open .dhead { margin-bottom: 12px; }
+  .drow .dsum { font-size: 13px; font-weight: 700; display: inline-flex; gap: 6px; align-items: center; }
+  .drow .dsums { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-inline-start: auto; }
   .dparts { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
   .dpart { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px; }
   .dpart h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -1306,7 +1315,7 @@ try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.t
 // الفرع بعد ما يقفل الاستلام بيبعت: الناقص ← مرتجع، والزيادة ← فاتورة مبيعات.
 // المخزن يعدّل الكميات / يمسح صنف / يرفض، يأكد، ويرفع على نسخة المخزن.
 // =====================================================================
-let tab = 'ret', diffs = [], dEdit = {}, dBusy = null, dpp = null;
+let tab = 'ret', diffs = [], dEdit = {}, dBusy = null, dpp = null, dOpenId = null;
 const DK = { ret: { t: '↩️ مرتجع (ناقص أو ما جاش)', btn: '⬆️ اعمل مرتجع', inv: 'فاتورة مرتجع' },
              sale: { t: '🧾 فاتورة مبيعات (جه زيادة)', btn: '🧾 اعمل فاتورة مبيعات', inv: 'فاتورة مبيعات' } };
 function showTab(t) {
@@ -1353,11 +1362,31 @@ function drawDiffs() {
   if (tab !== 'diff') return;
   const list = $('dSt').value === 'open' ? diffs.filter(dOpen) : diffs;
   if (!list.length) { $('dList').innerHTML = '<div class="empty">' + ($('dSt').value === 'open' ? 'مفيش فروقات محتاجة شغل 👌' : 'مفيش طلبات في الفترة دي') + '</div>'; return; }
-  $('dList').innerHTML = list.map(r =>
-    '<div class="dcard"><div class="dhead"><b>طلب رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</b>' +
-    '<span>' + esc(r.title) + '</span><span style="color:var(--muted)">بعتها ' + esc(r.by) + ' · ' + dt(r.at) + '</span></div>' +
-    '<div class="dparts">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dPart(r, k)).join('') + '</div></div>').join('');
+  $('dList').innerHTML = list.map(r => {
+    const on = dOpenId === r.id;
+    return '<div class="dcard drow' + (on ? ' open' : '') + '" data-id="' + esc(r.id) + '">' +
+      '<div class="dhead" role="button" tabindex="0" aria-expanded="' + on + '" onclick="dToggle(\'' + r.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();dToggle(\'' + r.id + '\')}">' +
+      '<span class="dar">◀</span><b>طلب رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</b>' +
+      '<span>' + esc(r.title) + '</span><span style="color:var(--muted)">بعتها ' + esc(r.by) + ' · ' + dt(r.at) + '</span>' +
+      '<span class="dsums">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dSum(r, k)).join('') + '</span></div>' +
+      (on ? '<div class="dparts">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dPart(r, k)).join('') + '</div>' : '') + '</div>';
+  }).join('');
 }
+// ملخص المرتجع / المبيعات في سطر الطلب المقفول
+function dSum(r, k) {
+  const n = r.lines.filter(l => l.kind === k).length;
+  return '<span class="dsum">' + (k === 'ret' ? '↩️ مرتجع: ' : '🧾 مبيعات: ') + (n === 1 ? 'صنف واحد' : n === 2 ? 'صنفين' : n + (n >= 3 && n <= 10 ? ' أصناف' : ' صنف')) + ' ' + dStChip(r[k].status) + '</span>';
+}
+// طلب واحد بس مفتوح في المرة. الكميات المتعدّلة محفوظة في dEdit حتى لو اتقفل
+function dToggle(id) {
+  dOpenId = dOpenId === id ? null : id;
+  drawDiffs();
+  if (!dOpenId) return;
+  const el = [...document.querySelectorAll('#dList .drow')].find(x => x.dataset.id === id);
+  if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' });
+}
+// الطلب خلص (مفيش حاجة مستنية فيه) يتقفل لوحده
+function dDone(r) { if (r && dOpenId === r.id && !dOpen(r)) dOpenId = null; }
 function dPart(r, k) {
   const p = r[k], lines = r.lines.filter(l => l.kind === k);
   const key = r.id + ':' + k, ed = dEdit[key] || {};
@@ -1405,7 +1434,7 @@ async function dSet(id, kind, act) {
   dBusy = key;
   try {
     const j = await api('retDDiffSet', { id, kind, act, lines });
-    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req;
+    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req; dDone(j.req);
     delete dEdit[key];
     toast(act === 'confirm' ? 'اتأكد ✓ - دوس الرفع' : act === 'reject' ? 'اترفض' : 'رجع للمراجعة');
   } catch (e) { alert('❌ ' + msg(e)); }
@@ -1417,7 +1446,7 @@ function dppHtml() {
   return '<div class="pp' + cls + '" style="flex:1"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt" id="dppt">' + esc(dpp.text) + '</div>' +
     '<div class="ppl"><div class="ppf" id="dppf" style="width:' + dpp.pct.toFixed(1) + '%"></div></div></div></div>';
 }
-function dppDraw() { const f = $('dppf'), t = $('dppt'); if (!f || !t) { drawDiffs(); return; } f.style.width = dpp.pct.toFixed(1) + '%'; t.textContent = dpp.text; }
+function dppDraw() { if (!dpp || dpp.key.indexOf(dOpenId + ':') !== 0) return; const f = $('dppf'), t = $('dppt'); if (!f || !t) { drawDiffs(); return; } f.style.width = dpp.pct.toFixed(1) + '%'; t.textContent = dpp.text; }
 async function dPush(id, kind) {
   if (dpp) return;
   const r = diffs.find(x => x.id === id); if (!r) return;
@@ -1443,7 +1472,7 @@ async function dPush(id, kind) {
     const j = await api('retDDiffPush', { id, kind, force });
     savTrack('diffPush', 1, (kind === 'ret' ? 'مرتجع فروقات' : 'مبيعات فروقات') + ' · طلب ' + r.no + ' · ' + r.store, id + ':' + kind, t0);
     await end(true, '✓ اتعمل #' + j.posId);
-    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req;
+    const i = diffs.findIndex(x => x.id === id); if (i >= 0) diffs[i] = j.req; dDone(j.req);
     drawDiffs();
     alert('✅ ' + (kind === 'ret' ? 'اترفع المرتجع - فاتورة رقم ' + j.posId + (j.branch ? '\n' + j.branch : '') + (j.brNo ? '\nرقم مرتجع المشتريات في الفرع: ' + j.brNo : '')
       : 'اتعملت فاتورة المبيعات - ' + j.posId));
