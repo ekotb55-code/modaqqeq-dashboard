@@ -6275,6 +6275,7 @@ function bsHtml(s) {
     '<label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input type="checkbox" ' + (s.autoOn ? 'checked' : '') + ' onchange="bsAutoSet(this.checked)"> التحديث التلقائي شغال (9:30 • 1:30 • 5:30 • 9:30)</label>' +
     '<div class="acts">' + (s.running ? '<button class="btn" style="background:#C62828" onclick="bsStop()">⏹ وقّف كل الفروع</button>' : '<button class="btn" id="bsGo" onclick="bsGo()">حدّث كل الفروع دلوقتي</button>') +
     '<button class="btn soft" onclick="amDlg()">🧹 ظبّط أصناف الفرع على المخزن</button>' +
+    '<button class="btn soft" onclick="igDlg()">🔗 تجميع أصناف</button>' +
     '<button class="btn soft" onclick="mfsDlg()">🏭 مزامنة التصنيع</button>' +
     '<button class="btn soft" onclick="closeDlg()">قفل</button></div>';
 }
@@ -7115,6 +7116,166 @@ async function amExcel() {
     const buf = await wb.xlsx.writeBuffer();
     saveBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), ('ظبط أصناف ' + b + ' على المخزن - ' + new Date().toISOString().slice(0, 10)).replace(/[\\/:*?"<>|]/g, '-') + '.xlsx');
   } catch (e) { toast(msg(e)); }
+}
+
+// ---------- 🔗 تجميع أصناف (سيرفر pos-assist: ig* - archive-server/Merge.gs) ----------
+// أصناف الألوان/الروايح بتتجمع في صنف «مشكل/ملون»: الكميات بتتجمع، الباركودات الفرعية بتتنقل، والحد الأدنى = أعلى حد.
+// الفروع جاية من تاب «ربط برامج البيع» كل مرة، والمجموعات بتترفع إكسل مرة وبتفضل محفوظة.
+let igI = null, igR = null, igSkip = new Set(), igTimer = null, igBusy = false, igHalt = false;
+const IG_RUNNABLE = ['مستني', 'فشل', 'شغال'];
+async function igDlg() {
+  clearInterval(bsTimer); clearInterval(igTimer);
+  try { igI = await arApi('igInfo', { token }); }
+  catch (e) { return toast(/طلب مش معروف/.test(msg(e)) ? 'سيرفر التجميع لسه ما اتنشرش' : msg(e)); }
+  igR = null;
+  dlg('<div class="mfsdlg amdlg igdlg"><div class="mfstop"><h3>🔗 تجميع أصناف</h3>' +
+    '<p class="mfsdesc">أصناف الألوان والروايح بتتجمع في صنف واحد «مشكل/ملون»: <b>الكميات</b> بتتجمع (السالب = صفر) والقديم بيتصفّر، <b>الباركودات الفرعية</b> بتتنقل، و<b>الحد الأدنى</b> = أعلى حد.</p>' +
+    '<div class="mfsrow"><label for="igBr">الفرع</label><select id="igBr" onchange="igPick()"><option value="">— كل الفروع —</option>' +
+    igI.branches.map(b => '<option>' + esc(b) + '</option>').join('') + '</select>' +
+    '<label style="font-weight:600;display:flex;gap:6px;align-items:center"><input type="checkbox" id="igPrice" checked style="width:auto"> لو سعر المجمع صفر: خد أعلى سعر بيع وشراء في مجموعته</label></div></div>' +
+    '<div id="amBox"></div><div class="mfsfoot"><span id="igActs" style="display:contents"></span><span class="sp"></span>' +
+    '<button class="btn soft" onclick="igClose();bsDlg()">↩️ رجوع</button><button class="btn soft" onclick="igClose();closeDlg()">قفل</button></div>' +
+    '<input type="file" id="igFile" class="hidden" accept=".xlsx,.xls" onchange="igUpload(this)"></div>');
+  igAll();
+}
+function igClose() { clearInterval(igTimer); igHalt = true; }
+function igActs(h) { const a = $('igActs'); if (a) a.innerHTML = h; }
+const igErr = e => { const b = $('amBox'); if (b) b.innerHTML = '<p class="mfsres" style="background:#FDECEA">⚠️ ' + esc(msg(e)) + '</p>'; };
+// ---------- كل الفروع ----------
+function igAll(prog) {
+  const box = $('amBox'); if (!box) return;
+  clearInterval(igTimer);
+  const n = igI.groups.reduce((a, g) => a + g.from.length, 0), Q = igI.queue || [];
+  if (Q.length && !prog) igTimer = setInterval(igAllPoll, 15000);
+  let ready = 0;
+  const rows = igI.branches.map(b => {
+    const s = igI.sum[b], c = (s && s.n) || {}, q = Q.indexOf(b);
+    ready += q < 0 ? (c['مستني'] || 0) : 0;
+    const p = [['مستني', '⏳ جاهزة', '#1460A8'], ['اتعمل ✓', '✅ اتعملت', '#2E7D32'], ['محتاجة حل', '⛔ محتاجة حل', '#B26A00'], ['فشل', '❌ فشلت', '#C62828'], ['اترجع ↩️', '↩️ رجعت', '#6A1B9A'], ['شغال', '🔄 شغالة', '#B26A00']]
+      .filter(x => c[x[0]]).map(x => '<b style="color:' + x[2] + '">' + x[1] + ' ' + c[x[0]] + '</b>').join(' • ');
+    return '<tr' + (prog === b || q === 0 ? ' style="background:#FFF4D6"' : '') + '><td><b>' + esc(b) + '</b>' + (b === igI.wh ? '<div class="bc" style="direction:rtl">الكميات ما بتتلمسش هنا</div>' : '') + '</td><td>' +
+      (prog === b ? '⏳ بيتعمله معاينة...' : q >= 0 ? '⏳ ' + (q ? 'مستني دوره' : 'بيتنفذ') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
+      '</td><td><button class="btn soft" style="padding:4px 10px;font-size:12px" data-b="' + esc(b) + '" onclick="igOpen(this.dataset.b)">افتح</button></td></tr>';
+  }).join('');
+  box.innerHTML = '<div class="mfsres" style="background:#EEF4FB">📄 المجموعات المحفوظة: <b>' + igI.groups.length + '</b> مجموعة فيها <b>' + n + '</b> صنف قديم. ' +
+    '<button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="$(\'igFile\').click()">⬆️ ' + (igI.groups.length ? 'ارفع ملف جديد مكانها' : 'ارفع ملف المجموعات') + '</button>' +
+    '<div style="color:var(--muted);font-size:12.5px">العمود الأول: الصنف القديم • العمود الأخير: الصنف المجمع.</div></div>' +
+    '<div class="mfsres" style="background:#FFF4D6">⚠️ الفروع بتتحدّث من «' + esc(igI.wh) + '». لازم التجميع يتعمل فيها كمان، وإلا التحديث ممكن يرجّع الباركودات أو الأسعار القديمة. وقّف التحديث التلقائي لحد ما تخلّص.</div>' +
+    '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th>الفرع</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+  igActs(prog ? '<button class="btn" style="background:#C62828" onclick="igHalt=true">⏹ وقّف المعاينة</button>' :
+    (igI.groups.length ? '<button class="btn soft" onclick="igScanAll()">🔍 معاينة كل الفروع</button>' : '') +
+    (ready ? '<button class="btn" style="background:#C62828" onclick="igRunAll()">✅ نفّذ كل الجاهز (' + ready + ')</button>' : '') +
+    (Q.length ? '<button class="btn" style="background:#C62828" onclick="igStop()">⏹ وقّف التنفيذ</button>' : ''));
+}
+async function igAllPoll() {
+  if (!$('igBr')) return clearInterval(igTimer);
+  try { igI = await arApi('igInfo', { token }); if ($('igBr') && !$('igBr').value) igAll(); } catch (e) { /* المرة الجاية */ }
+}
+function igOpen(b) { $('igBr').value = b; igPick(); }
+async function igUpload(inp) {
+  const f = inp.files[0]; inp.value = ''; if (!f) return;
+  try {
+    const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+    const R = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }).map(r => r.map(c => String(c).replace(/\s+/g, ' ').trim()));
+    const col = R.some(r => r[2]) ? 2 : 1, G = {};
+    R.forEach(r => { if (r[0] && r[col] && r[0] !== 'الصنف' && r[0] !== 'الصنف القديم') (G[r[col]] = G[r[col]] || []).push(r[0]); });
+    const groups = Object.keys(G).map(to => ({ to, from: G[to] }));
+    if (!groups.length) return toast('الملف مفيهوش أصناف: العمود الأول القديم والعمود الأخير المجمع');
+    if (!confirm('الملف فيه ' + groups.length + ' مجموعة و' + groups.reduce((a, g) => a + g.from.length, 0) + ' صنف قديم.\nهيتحفظوا مكان المجموعات اللي قبل كده. نكمّل؟')) return;
+    igI = await arApi('igGroups', { token, groups }); igAll(); toast('المجموعات اتحفظت ✅ - اعمل معاينة');
+  } catch (e) { toast(msg(e)); }
+}
+const igPrice = () => $('igPrice') && $('igPrice').checked ? 'max' : '';
+async function igScanAll() {
+  if (igBusy) return; igBusy = true; igHalt = false; const bad = [], price = igPrice();
+  for (const b of igI.branches) {
+    if (igHalt || !$('igBr')) break;
+    if ((igI.queue || []).indexOf(b) >= 0) continue;
+    igAll(b);
+    try { const r = await arApi('igScan', { token, branch: b, price }); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at }; }
+    catch (e) { bad.push(b + ': ' + msg(e)); }
+  }
+  igBusy = false;
+  if ($('igBr') && !$('igBr').value) { igAll(); if (bad.length) $('amBox').insertAdjacentHTML('afterbegin', '<p class="mfsres" style="background:#FDECEA">⚠️ ' + bad.map(esc).join('<br>') + '</p>'); }
+  toast(igHalt ? 'المعاينة اتوقفت ⏹' : 'المعاينة خلصت ✅ - ما اتغيرش حاجة في السيستم');
+}
+async function igRunAll() {
+  const L = igI.branches.filter(b => igI.sum[b] && igI.sum[b].n['مستني'] && (igI.queue || []).indexOf(b) < 0);
+  if (igBusy || !L.length || !confirm('هيتنفذ التجميع على ' + L.length + ' فرع:\n' + L.join('، ') + '\n\nالكميات والباركودات هتتغير في السيستم فعلًا. نسخة الرجوع محفوظة لكل مجموعة. نبدأ؟')) return;
+  igBusy = true; const bad = [];
+  for (const b of L) try {
+    const r = await arApi('igStatus', { token, branch: b });
+    await arApi('igRun', { token, branch: b, groups: r.rows.filter(x => x.st === 'مستني').map(x => x.to) });
+  } catch (e) { bad.push(b + ': ' + msg(e)); }
+  igBusy = false; toast(bad.length ? '⚠️ ' + bad.join(' • ') : 'التنفيذ بدأ ✅ - تقدر تقفل الشاشة'); igAllPoll();
+}
+async function igStop() {
+  if (!confirm('توقف التنفيذ على كل الفروع؟\nالمجموعة اللي شغالة هتخلص الأول، والباقي يفضل مستني.')) return;
+  try { await arApi('igStop', { token }); toast('التنفيذ بيقف ⏹'); $('igBr').value ? igPick() : igAllPoll(); } catch (e) { toast(msg(e)); }
+}
+// ---------- فرع واحد ----------
+async function igPick() {
+  clearInterval(igTimer); const b = $('igBr').value; igSkip = new Set(); igActs('');
+  $('amBox').innerHTML = '<p class="mfswait">⏳ ...</p>';
+  try { if (!b) { igI = await arApi('igInfo', { token }); return igAll(); } igR = await arApi('igStatus', { token, branch: b }); igPaint(); } catch (e) { igErr(e); }
+}
+function igPaint() {
+  const box = $('amBox'), r = igR; if (!box || !r) return;
+  clearInterval(igTimer); if (r.running) igTimer = setInterval(igPoll, 10000);
+  const wh = r.branch === r.wh, num = v => v === undefined || v === null ? '—' : esc(String(v));
+  const ch = (a, b) => b === undefined || b === null || a === b ? num(a) : num(a) + ' ← <b style="color:#1460A8">' + num(b) + '</b>';
+  let h = r.running ? '<p class="mfswait">⏳ ' + (r.queue[0] === r.branch ? 'التنفيذ شغال' : 'مستني دوره') + ' - تقدر تقفل الشاشة، السيرفر بيكمّل لوحده.</p>' : '';
+  if (r.err) h += '<p class="mfsres" style="background:#FDECEA">⚠️ ' + esc(r.err) + '</p>';
+  if (!r.rows.length) h += '<p class="mfsmeta">الفرع ده لسه ما اتعملوش معاينة. المعاينة مش بتغيّر حاجة في السيستم.</p>';
+  r.rows.forEach(x => {
+    const v = x.view || { to: {}, old: [] }, a = v.after || {}, can = !r.running && IG_RUNNABLE.indexOf(x.st) >= 0;
+    const col = { 'اتعمل ✓': '#2E7D32', 'فشل': '#C62828', 'محتاجة حل': '#B26A00', 'مستني': '#1460A8' }[x.st] || 'inherit';
+    const line = (o, t) => '<tr' + (t ? ' style="background:#F0F7FF"' : '') + '><td>' + (t ? '🔗 <b>' + esc(o.name) + '</b>' : esc(o.name)) + (o.err ? '<div style="color:#C62828;font-size:12px">' + esc(o.err) + '</div>' : '') + '</td>' +
+      '<td>' + (wh ? '<span style="color:var(--muted)">زي ما هي</span>' : o.err ? '—' : ch(o.qty, t ? a.qty : v.after ? 0 : null)) + '</td><td>' + (o.err ? '—' : ch(o.min, t ? a.min : null)) + '</td>' +
+      '<td>' + (o.err ? '—' : ch(o.sale, t ? a.sale : null)) + '</td><td>' + (o.err ? '—' : ch(o.pay, t ? a.pay : null)) + '</td>' +
+      '<td class="bc">' + (o.subs || []).concat(t ? (a.moved || []).map(m => '+' + m) : []).map(esc).join('<br>') + '</td></tr>';
+    h += '<details class="mfssec" open><summary>' + (can ? '<input type="checkbox" style="width:auto" data-r="' + x.row + '" ' + (igSkip.has(x.row) ? '' : 'checked') + ' onclick="event.stopPropagation()" onchange="igTog(this)"> ' : '') + esc(x.to) + ' <span style="color:' + col + '">(' + esc(x.st) + ')</span>' +
+      (x.undo && !r.running ? ' <button class="btn soft" style="padding:3px 9px;font-size:12px" data-r="' + x.row + '" onclick="event.preventDefault();event.stopPropagation();igUndo(+this.dataset.r)">↩️ رجّعها</button>' : '') + '</summary>' +
+      (x.note ? '<p class="hint" style="white-space:pre-line">' + esc(x.note) + '</p>' : '') +
+      '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th>الصنف</th><th>الكمية</th><th>الحد الأدنى</th><th>البيع</th><th>الشراء</th><th>الباركودات الفرعية</th></tr></thead><tbody>' +
+      (v.old || []).map(o => line(o)).join('') + line(v.to, true) + '</tbody></table></div></details>';
+  });
+  box.innerHTML = h; igBtns();
+}
+const igSel = () => igR.rows.filter(x => IG_RUNNABLE.indexOf(x.st) >= 0 && !igSkip.has(x.row));
+function igTog(c) { const n = +c.dataset.r; if (c.checked) igSkip.delete(n); else igSkip.add(n); igBtns(); }
+function igNone(on) { igR.rows.forEach(x => { if (on) igSkip.add(x.row); else igSkip.delete(x.row); }); igPaint(); }
+function igBtns() {
+  if (igR.running) return igActs('<button class="btn" style="background:#C62828" onclick="igStop()">⏹ وقّف التنفيذ</button>');
+  const n = igSel().length, any = igR.rows.some(x => IG_RUNNABLE.indexOf(x.st) >= 0);
+  igActs('<button class="btn soft" onclick="igScan()">🔍 ' + (igR.rows.length ? 'معاينة جديدة' : 'معاينة') + '</button>' +
+    (any ? '<button class="btn soft" onclick="igNone(' + (n > 0) + ')">' + (n ? 'شيل علامة الكل' : 'علّم الكل') + '</button>' : '') +
+    (n ? '<button class="btn" style="background:#C62828" onclick="igRun()">✅ نفّذ (' + n + ')</button>' : ''));
+}
+async function igPoll() {
+  const b = $('igBr'); if (!b || !igR || b.value !== igR.branch) return clearInterval(igTimer);
+  try { const r = await arApi('igStatus', { token, branch: b.value }); if (!$('igBr') || $('igBr').value !== r.branch) return; const was = igR.running; igR = r; igPaint(); if (was && !r.running) toast('التنفيذ خلص - راجع النتيجة'); } catch (e) { /* المرة الجاية */ }
+}
+async function igScan() {
+  const b = $('igBr').value; if (!b || igBusy) return;
+  igBusy = true; clearInterval(igTimer); igActs('');
+  $('amBox').innerHTML = '<p class="mfswait">⏳ بقرا الأصناف من سيستم ' + esc(b) + '... (دقيقة تقريبًا)</p>';
+  try { const r = await arApi('igScan', { token, branch: b, price: igPrice() }); igSkip = new Set(); if ($('igBr') && $('igBr').value === b) { igR = r; igPaint(); } toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم'); } catch (e) { igErr(e); igActs('<button class="btn soft" onclick="igScan()">🔍 جرّب تاني</button>'); }
+  igBusy = false;
+}
+async function igSend(action, rows, q) {
+  if (igBusy || !rows.length || !confirm(q)) return;
+  igBusy = true;
+  try { igR = await arApi(action, { token, branch: igR.branch, groups: rows.map(x => x.to) }); igPaint(); toast('اتسجل ✅ - هيبدأ خلال دقيقة'); } catch (e) { toast(msg(e)); }
+  igBusy = false;
+}
+function igRun() {
+  const L = igSel();
+  igSend('igRun', L, 'هيتنفذ على سيستم ' + igR.branch + ':\n' + L.map(x => '• ' + x.to).join('\n') + '\n\n' + (igR.branch === igR.wh ? 'الباركودات والحد الأدنى والسعر هيتغيروا (الكميات لأ).' : 'الكميات والباركودات هتتغير فعلًا، والأصناف القديمة هتتصفّر.') + '\nالأحسن يكون في وقت مفيهوش بيع. نبدأ؟');
+}
+function igUndo(row) {
+  const L = igR.rows.filter(x => x.row === row);
+  igSend('igUndo', L, 'ترجّع «' + L[0].to + '» في ' + igR.branch + ' زي ما كانت قبل التجميع؟\nالباركودات والكميات بترجع للأصناف القديمة، واللي اتباع بعد التجميع بيتخصم من المجمع.');
 }
 
 // ---------- تحديث شيت أصناف المخزن (من سيستم المخزن 4 مرات في اليوم) ----------
