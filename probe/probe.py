@@ -5,7 +5,12 @@ import html, json, os, re, sys, time
 from urllib.parse import urljoin, urlparse
 import requests
 
-URL, USER, PW = os.environ['WH_URL'].strip(), os.environ['WH_USER'], os.environ['WH_PASS']
+URL, USER, PW = os.environ['WH_URL'].strip(), os.environ['WH_USER'].strip(), os.environ['WH_PASS']
+# الرابط ممكن يكون متسجل بصفحة الدخول (.../modern/login.php?lan=ar): ناخد الفولدر بس (زي publish.py)
+URL = URL.split('#')[0].split('?')[0]
+last = URL.rstrip('/').rsplit('/', 1)[-1]
+if not URL.endswith('/') and '.' in last and not URL.rstrip('/').endswith('//' + last):
+    URL = URL[:len(URL) - len(last)]
 if not URL.endswith('/'):
     URL += '/'
 HOST = urlparse(URL).netloc
