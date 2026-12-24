@@ -2077,8 +2077,15 @@ async function odGetStore(store, fresh) {
 }
 
 function odBtns(dis) { ['odAllPull', 'odAllOne'].forEach(id => { const b = $(id); if (b) b.disabled = dis; }); }
+// الخط بيتبني مرة واحدة وبعدها النص والنسبة بس بيتغيّروا (علشان دوسة «إيقاف» ما تضيعش وهو بيتحدّث)
+let odStop = null; // دالة إيقاف «حمّل الكل» وهو بيتجهّز (null = مفيش حاجة تتوقف)
 function odProg(txt, pct) {
-  $('odProgress').innerHTML = '<div class="pp"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt">' + esc(txt) + '</div><div class="ppl"><div class="ppf" style="width:' + pct + '%"></div></div></div></div>';
+  const box = $('odProgress');
+  if (!box.querySelector('.pp')) box.innerHTML = '<div class="pp"><img src="../icon.png" alt="مدقق"><div class="ppb"><div class="ppt"></div><div class="ppl"><div class="ppf"></div></div></div>' +
+    '<button class="btn ghost" id="odStopBtn" style="flex:none" onclick="odStop && odStop()">⏹ إيقاف</button></div>';
+  box.querySelector('.ppt').textContent = txt;
+  box.querySelector('.ppf').style.width = pct + '%';
+  $('odStopBtn').classList.toggle('hidden', !odStop);
 }
 
 // =====================================================================
@@ -2430,13 +2437,22 @@ async function odXlsxAll() {
   const per = [], fails = [], all = odAll; // لو العلامة اتغيّرت والملف بيتجهّز، الملف كله يفضل بنفس الاختيار
   const wb = new ExcelJS.Workbook();
   const wsTot = wb.addWorksheet('الإجمالي'); // أول تاب
-  for (let k = 0; k < ready.length; k++) {
+  let stopped = false;
+  const stopP = new Promise(r => { odStop = () => { stopped = true; r(); }; });
+  for (let k = 0; k < ready.length && !stopped; k++) {
     const s = ready[k];
     odProg('بيجهّز: ' + sn(s) + ' (' + (k + 1) + ' من ' + ready.length + ')', Math.round(k / ready.length * 100));
-    try { const d = await odGetStore(s, false); const lines = await odFillStore(wb, s, d, all); per.push({ store: s, lines }); }
+    await new Promise(r => setTimeout(r, 0)); // فرصة للصفحة ترسم وتستقبل دوسة «إيقاف»
+    try { const d = await Promise.race([odGetStore(s, false), stopP]); if (stopped) break; const lines = await odFillStore(wb, s, d, all); per.push({ store: s, lines }); }
     catch (e) { fails.push(s); }
   }
+  odStop = null;
+  if (stopped) { // اتوقف: مفيش ملف ناقص بينزل
+    $('odProgress').classList.add('hidden'); odBtns(false); odBusy = false;
+    return toast('⏹ اتوقف — الملف ما نزلش');
+  }
   odProg('بيحفظ الملف…', 100);
+  await new Promise(r => setTimeout(r, 30));
   try {
     if (per.length) await odFillTotal(wb, wsTot, per); else wb.removeWorksheet(wsTot.id);
     dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + (sel.length === odStores.length ? 'كل المحلات' : sel.length + ' محل') + (all ? ' - كل الأصناف' : '') + ' - ' + odStamp() + '.xlsx');
