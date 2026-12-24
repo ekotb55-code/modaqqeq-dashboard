@@ -108,9 +108,9 @@ let crHf = null;
 function crHandsHtml() {
   const hs = CR.hands || [], st = CR.settled || [];
   let h = hs.map((x, i) => '<div class="crr crhn"><div class="crcu"><div>👛 ' + (x.me ? '<b>معاك دلوقتي</b>' : 'مع <b>' + esc(x.name) + '</b>') + ' <b class="num">' + crPub(x.amount) + '</b> كاش <span class="crm">(' + x.n + ' إيصال)</span>' +
-    (x.wait ? '<div class="crs">⚠️ ومعاهم ' + x.wait + ' عملية لسه مش مؤكدة</div>' : '') + (x.me ? '<div class="crm">سلّمها للخزنة، وبتاع الخزنة يدوس «استلمت الفلوس» من عنده</div>' : '') + '</div>' +
-    (CR.canRecv && !x.me && x.n ? '<button class="btn sm" onclick="crHandOpen(' + i + ')">📥 استلمت الفلوس</button>' : '') + '</div></div>').join('');
-  h += st.map(x => '<div class="crr' + (x.off ? ' off' : '') + '"><div>📥 ' + (x.me ? 'سلّمت' : 'المخزن استلم') + ' <b class="num">' + crPub(x.got) + '</b>' + (x.me ? '' : ' من <b>' + esc(x.name) + '</b>') + '</div><div class="crm">استلمها ' + esc(x.by) + ' · ' + crTime(x) + ' · تسليم ' + x.no + ' · ' + x.n + ' إيصال</div>' +
+    (x.wait ? '<div class="crs">⚠️ ومعاهم ' + x.wait + ' عملية لسه مش مؤكدة</div>' : '') + (x.me && !CR.canRecv ? '<div class="crm">سلّمها للخزنة، وبتاع الخزنة يدوس «استلمت الفلوس» من عنده</div>' : '') + '</div>' +
+    (CR.canRecv && x.n ? '<button class="btn sm" onclick="crHandOpen(' + i + ')">📥 ' + (x.me ? 'حطيتها في الخزنة' : 'استلمت الفلوس') + '</button>' : '') + '</div></div>').join('');
+  h += st.map(x => '<div class="crr' + (x.off ? ' off' : '') + '"><div>📥 ' + (x.me ? 'سلّمت' : 'المخزن استلم') + ' <b class="num">' + crPub(x.got) + '</b>' + (x.me ? '' : ' من <b>' + esc(x.name) + '</b>') + '</div><div class="crm">' + (x.self ? '<b style="color:#B45309">⚠️ ' + esc(x.by) + ' استلمها من نفسه</b>' : 'استلمها ' + esc(x.by)) + ' · ' + crTime(x) + ' · تسليم ' + x.no + ' · ' + x.n + ' إيصال</div>' +
     (x.off ? '<div class="crs">اتلغى</div>' : x.diff ? '<div class="crs">' + crDiffTxt(x.diff) + (x.note ? ' — ' + esc(x.note) : '') + '</div>' : x.note ? '<div class="crm">' + esc(x.note) + '</div>' : '') +
     (CR.canUndo && !x.off && !x.me ? '<div class="crb"><button class="btn ghost sm" onclick="crHandUndo(' + x.no + ')">إلغاء التسليم</button></div>' : '') + '</div>').join('');
   return h;
@@ -119,7 +119,7 @@ function crDiffTxt(v) { return v < 0 ? '⚠️ ناقص ' + crPub(-v) : '⚠️ 
 function crHandOpen(i) {
   const x = CR.hands[i]; if (!x || crBusy) return;
   crHf = { x: x, cid: crUid() };
-  crBox('<h3>📥 استلام كاش من ' + esc(x.name) + '</h3><div class="crc">المفروض معاه</div><div class="crbigv num">' + crPub(x.amount) + '</div>' +
+  crBox((x.me ? '<h3>📥 تسليم اللي معاك للخزنة</h3><div class="crw">الفلوس دي إنت اللي محصّلها، فهتتسجل «استلمها من نفسه».</div><div class="crc">المفروض معاك</div>' : '<h3>📥 استلام كاش من ' + esc(x.name) + '</h3><div class="crc">المفروض معاه</div>') + '<div class="crbigv num">' + crPub(x.amount) + '</div>' +
     '<details class="crhd"><summary>' + x.n + ' إيصال</summary>' + x.items.map(o => '<div class="rw"><span>' + esc(sn(o.store)) + ' · ' + clDayHead(o.day) + ' · إيصال ' + o.sn + '</span><b class="num">' + money(o.amount) + '</b></div>').join('') + '</details>' +
     '<label>عدّ الفلوس واكتب اللي استلمته<input id="crG" type="text" inputmode="decimal" autocomplete="off" placeholder="0" oninput="crHandDiff()"></label>' +
     '<label>ملاحظة <span id="crGn">(لو حابب)</span><input id="crGt" type="text" maxlength="120" autocomplete="off"></label>' +

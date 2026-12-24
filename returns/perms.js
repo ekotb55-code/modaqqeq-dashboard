@@ -44,7 +44,8 @@ function pmOpen(e) {
   const u = pmUsers.find(x => x.email === e); if (!u || u.boss || (u.own && !u.col)) return;
   pmE = { u, p: Object.assign({}, u.perm), mine: !!u.mine }; pmEdit(); document.getElementById('modal').classList.remove('hidden');
 }
-function pmBad() { return !pmE.u.col && pmE.p.crs > 0 && pmE.p.safe === 2; }
+// بيحصّل وبيستلم للخزنة مع بعض: مسموح، بس بنفكّر المدير
+function pmBoth() { return !pmE.u.col && pmE.p.crs > 0 && pmE.p.safe === 2; }
 function pmDirty() { return pmE.mine !== !!pmE.u.mine || !pmE.u.col && PM_K.some(k => pmE.p[k[0]] !== pmE.u.perm[k[0]]); }
 // 👁️ «اتحصّل النهارده»: بتاعته بس ولا الكل
 function pmMineRow() {
@@ -62,8 +63,8 @@ function pmEdit() {
     (u.custom && u.by ? '<div class="pmn" style="margin:0">آخر تغيير: ' + esc(u.by) + ' · ' + dt(u.at) + '</div>' : '') +
     '<div class="pmq"><span style="color:var(--muted);font-size:13px">اختيار سريع:</span>' + Object.keys(PM_SETS).map(k => '<button class="btn ghost sm" style="padding:5px 12px" onclick="pmPick(\'' + k + '\')">' + k + '</button>').join('') + '</div>' +
     PM_K.map(k => '<div class="pmr"><div><b>' + k[1] + '</b><small>' + k[2] + '</small></div><div class="pms">' + (k[3] || PM_LV).map((t, v) => '<button class="l' + v + (p[k[0]] === v ? ' on' : '') + '" aria-pressed="' + (p[k[0]] === v) + '" onclick="pmSet(\'' + k[0] + '\',' + v + ')">' + t + '</button>').join('') + '</div></div>' + (k[0] === 'crs' && p.col ? pmMineRow() : '')).join('') +
-    '<div id="pmErr" class="crerr" style="color:var(--red);font-weight:700;margin:10px 0;min-height:20px">' + (pmBad() ? 'اللي بيحصّل من الفروع ما ينفعش هو اللي يستلم الفلوس للخزنة' : pmHas({ perm: p }) ? '' : '⚠️ كده مش هيقدر يدخل الداش بورد') + '</div>' +
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn green" id="pmSave" onclick="pmGo()"' + (pmBad() || !pmDirty() ? ' disabled style="opacity:.45"' : '') + '>✅ احفظ</button><button class="btn ghost" onclick="closeModal()">رجوع</button>' +
+    '<div id="pmErr" class="crerr" style="color:var(--red);font-weight:700;margin:10px 0;min-height:20px">' + (pmBoth() ? '⚠️ هيحصّل من الفروع ويستلم من نفسه، ومفيش حد تاني هيعدّ وراه. العملية هتتعلّم «استلمها من نفسه».' : pmHas({ perm: p }) ? '' : '⚠️ كده مش هيقدر يدخل الداش بورد') + '</div>' +
+    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn green" id="pmSave" onclick="pmGo()"' + (!pmDirty() ? ' disabled style="opacity:.45"' : '') + '>✅ احفظ</button><button class="btn ghost" onclick="closeModal()">رجوع</button>' +
     (u.custom ? '<span style="flex:1"></span><button class="btn soft" onclick="pmGo(true)">↩️ رجّعه لصلاحيات الشيت</button>' : '') + '</div>';
 }
 function pmPick(k) { PM_K.forEach((x, i) => { pmE.p[x[0]] = Number(PM_SETS[k][i]); }); pmEdit(); }
@@ -74,7 +75,7 @@ function pmSet(k, v) {
   pmEdit();
 }
 async function pmGo(reset) {
-  if (pmBusy || (!reset && pmBad())) return;
+  if (pmBusy) return;
   if (reset && !confirm('ترجّع «' + pmE.u.name + '» للصلاحيات الأصلية بتاعة «' + (pmE.u.role || 'من غير صلاحية') + '» اللي في الشيت؟')) return;
   pmBusy = true; const er = document.getElementById('pmErr'); er.textContent = 'بيحفظ…';
   try {
