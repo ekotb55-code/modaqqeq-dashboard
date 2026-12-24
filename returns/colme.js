@@ -11,7 +11,10 @@
   const css = document.createElement('style');
   css.textContent = `
   body.colmode { zoom: var(--z, 1); }
-  body.colmode header #me, body.colmode header > .hbar > .btn.ghost, body.colmode header #instH { display: none !important; }
+  body.colmode header { display: none !important; } /* (24/12) من غير هيدر: الترحيب هو أول حاجة فوق */
+  body.colmode main { padding-top: 12px; }
+  body.colmode #clStats .stat:first-child { grid-column: auto; }
+  body.colmode #clStats .stat:nth-child(2) { background: linear-gradient(135deg, #39B54A, #1F9E3E); }
   body.colmode header .hbar { flex-wrap: nowrap; gap: 10px; padding: 8px 12px; } body.colmode header .hbar img { height: 36px; }
   body.colmode header .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cm-gear { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--soft); color: var(--main-2); display: grid; place-items: center; overflow: hidden; flex: none; border: 2px solid var(--line); font-size: 18px; font-weight: 800; }
@@ -21,6 +24,7 @@
   .cmhi .av { width: 64px; height: 64px; border-radius: 50%; flex: none; background: rgba(255,255,255,.22); border: 2.5px solid rgba(255,255,255,.7); display: grid; place-items: center; font-size: 28px; font-weight: 800; overflow: hidden; padding: 0; color: #fff; }
   .cmhi .av img { width: 100%; height: 100%; object-fit: cover; }
   .cmhi .tx { flex: 1; min-width: 0; } .cmhi .g { font-size: 19px; font-weight: 800; line-height: 1.4; } .cmhi .d { font-size: 13px; opacity: .88; font-weight: 600; }
+  .cmhi .st { width: 40px; height: 40px; flex: none; border-radius: 50%; padding: 0; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; align-self: flex-start; } .cmhi .st svg { width: 22px; height: 22px; }
   .cmhi .ch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .cmhi .ch span { background: rgba(255,255,255,.2); border-radius: 20px; padding: 3px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; }
   /* 📐 الترتيب على التطبيق: البحث فوق ← الفروع ← النتيجة (بتتفتح وتتقفل) ← التحصيلات النهارده تحت خالص */
   body.colmode #colSec > .clsearch { width: 100%; margin: 0 0 12px; background: var(--card); box-shadow: var(--shadow); }
@@ -33,6 +37,16 @@
   .cmpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; direction: ltr; }
   .cmpad button { height: 58px; font-size: 26px; font-weight: 800; border-radius: 16px; background: var(--card); color: var(--text); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); padding: 0; }
   .cmpad button:active { transform: translateY(2px); box-shadow: none; } .cmpad button.k2 { font-size: 20px; background: var(--soft); color: var(--main-2); }
+  /* 💸 الانترو: فلوس نازلة زي المطر وبتتكوّم تحت (كل ما التطبيق يتفتح) */
+  .cmintro { position: fixed; inset: 0; z-index: 80; color: #fff; display: flex; align-items: center; justify-content: center; text-align: center; transition: opacity .45s; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; direction: rtl; overflow: hidden; }
+  .cmintro.out { opacity: 0; pointer-events: none; } .cmintro canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .cmintro .in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px; margin-bottom: 18vh; }
+  .cmintro .in > * { opacity: 0; animation: cmup .6s ease forwards; } .cmintro .in > :nth-child(1) { animation-delay: 1.1s; } .cmintro .in > :nth-child(2) { animation-delay: 1.35s; } .cmintro .in > :nth-child(n+3) { animation-delay: 1.6s; }
+  .cmintro .av { width: 104px; height: 104px; border-radius: 50%; background: rgba(255,255,255,.2); border: 3px solid rgba(255,255,255,.8); display: grid; place-items: center; font-size: 44px; font-weight: 800; overflow: hidden; } .cmintro .av img { width: 100%; height: 100%; object-fit: cover; }
+  .cmintro h2 { margin: 0; font-size: 26px; font-weight: 800; text-shadow: 0 2px 10px rgba(0,0,0,.18); } .cmintro p { margin: 0; font-weight: 700; font-size: 16px; opacity: .95; }
+  .cmintro .lnk { background: none; color: #fff; text-decoration: underline; font-weight: 700; opacity: .9; } .cmintro .err { color: #fff; font-weight: 700; min-height: 20px; }
+  @keyframes cmup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .cmas { display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 50vh; overflow-y: auto; margin: 8px 0; } .cmas label { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 12px; font-weight: 700; cursor: pointer; } .cmas label.on { border-color: var(--green); background: #EFFAF2; } .cmas input { width: 20px; height: 20px; }
   /* 🔒 قفل البصمة + زرار الدخول */
   .cmlock { position: fixed; inset: 0; z-index: 70; background: linear-gradient(160deg, var(--main), var(--main-2)); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
   .cmlock .av { width: 108px; height: 108px; border-radius: 50%; background: rgba(255,255,255,.2); border: 3px solid rgba(255,255,255,.75); display: grid; place-items: center; font-size: 46px; font-weight: 800; overflow: hidden; } .cmlock .av img { width: 100%; height: 100%; object-fit: cover; }
@@ -126,8 +140,8 @@
     } catch (e) {}
     const d = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
     hi.innerHTML = '<button class="av cmav" type="button" aria-label="الإعدادات">' + avHtml(ph, me) + '</button><div class="tx"><div class="g">' + greet() + ' يا ' + esc(first(me)) + ' 👋</div><div class="d">' + esc(d) + '</div>' +
-      (chips.length ? '<div class="ch">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') + '</div>';
-    hi.querySelector('.av').onclick = () => settings();
+      (chips.length ? '<div class="ch">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') + '</div><button class="st" type="button" aria-label="الإعدادات">' + GEAR + '</button>';
+    hi.querySelector('.av').onclick = () => settings(); hi.querySelector('.st').onclick = () => settings();
   }
 
   // ---------- ⚙️ الإعدادات ----------
@@ -221,7 +235,7 @@
       const old = bioGet(), dev = (navigator.userAgentData && navigator.userAgentData.platform) || (/Android/i.test(navigator.userAgent) ? 'أندرويد' : /iPhone|iPad/i.test(navigator.userAgent) ? 'آيفون' : 'كمبيوتر');
       const j = await api('colBioOn', { dev: dev, old: old ? old.id : '' });
       ls('col_bio', JSON.stringify({ cred: b64(c.rawId), id: j.id, key: j.key, email: j.email, name: me }));
-      ss('col_unlocked', '1');
+      unlockedNow = true;
       toast('👆 الدخول بالبصمة اتفعّل ✓');
     } catch (e) { toast(fpErr(e)); }
   }
@@ -246,7 +260,7 @@
       const j = await api('colBioLogin', { email: b.email, id: b.id, key: b.key });
       token = j.token; me = j.name; myRole = j.role || '';
       try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
-      ss('col_unlocked', '1');
+      unlockedNow = true;
       const box = document.getElementById('cmBioL'); if (box) box.remove();
       start();
     } catch (e) {
@@ -264,19 +278,81 @@
     const card = document.querySelector('#login .login-card'), h = card && card.querySelector('h2'); if (h) h.after(x);
     if (!ss('col_auto_fp')) { ss('col_auto_fp', '1'); bioLogin(x); } // أول ما يفتح: البصمة بتطلب لوحدها مرة
   }
-  // 🔒 قفل الفتح: الجلسة لسه شغالة بس البصمة متفعّلة ← لازم البصمة كل ما التطبيق يتفتح
-  function lock() {
-    const b = bioGet(); if (!b || ss('col_unlocked') || document.querySelector('.cmlock')) return;
-    const o = document.createElement('div'); o.className = 'cmlock';
-    o.innerHTML = '<div class="av">' + avHtml(phOf(b.name) || ph, me) + '</div><h2>' + greet() + ' يا ' + esc(first(me)) + ' 👋</h2><p>افتح بالبصمة</p>' +
-      '<button class="cmfp" type="button" aria-label="افتح بالبصمة">' + FP + '</button><div class="err" style="color:#fff"></div><button class="lnk" type="button">ادخل بكلمة السر</button>';
+  // 💸 الانترو (كل ما التطبيق يتفتح): فلوس نازلة زي المطر وبتتكوّم تحت، وبعدين الترحيب.
+  //    لو البصمة متفعّلة والدخول من جلسة محفوظة: زرار البصمة بيظهر في الآخر ولازم يفتح بيها.
+  let unlockedNow = false;
+  function introLine() {
+    try { const c = cacheGet(), mine = c && c.cr && (c.cr.hands || []).find(x => x.me); if (mine && mine.amount) return '👛 معاك دلوقتي ' + money(mine.amount) + ' ج'; } catch (e) {}
+    return 'يلا بينا نحصّل 💪';
+  }
+  function rain(cv, done) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, x = cv.getContext('2d');
+    cv.width = W * dpr; cv.height = H * dpr; x.scale(dpr, dpr);
+    const sz = Math.max(26, Math.min(48, W / 9)), cols = Math.ceil(W / (sz * .5)), pile = new Array(cols).fill(0), ps = [];
+    for (let i = 0; i < Math.round(W / 6); i++) ps.push({ x: Math.random() * W, y: -Math.random() * H * 1.3 - sz, v: H / 70 + Math.random() * H / 110, r: Math.random() * 6.3, vr: (Math.random() - .5) * .16, k: Math.random() < .3, done: false });
+    const bill = p => {
+      x.save(); x.translate(p.x, p.y); x.rotate(p.r);
+      if (p.k) { x.fillStyle = '#FFC93C'; x.strokeStyle = '#B07A00'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, sz * .27, 0, 6.3); x.fill(); x.stroke(); x.beginPath(); x.arc(0, 0, sz * .14, 0, 6.3); x.stroke(); }
+      else { const w = sz, h = sz * .52; x.fillStyle = '#5DBB63'; x.strokeStyle = '#2E7D32'; x.lineWidth = 2; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h); x.fillStyle = '#E8F8EC'; x.beginPath(); x.arc(0, 0, h * .28, 0, 6.3); x.fill(); }
+      x.restore();
+    };
+    const land = p => { const c = Math.max(0, Math.min(cols - 1, Math.floor(p.x / (sz * .5)))), f = H - pile[c] - sz * .2; p.y = f; p.done = true; p.vr = 0; p.r = (Math.random() - .5) * .7; pile[c] += sz * .22; if (c) pile[c - 1] += sz * .09; if (c < cols - 1) pile[c + 1] += sz * .09; };
+    const still = document.documentElement.hasAttribute('data-reduce-motion') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { ps.forEach(land); ps.forEach(bill); return () => {}; }
+    let raf = 0, t0 = 0, stop = false;
+    const fr = t => {
+      if (stop) return; if (!t0) t0 = t;
+      x.clearRect(0, 0, W, H);
+      ps.forEach(p => { if (!p.done) { p.y += p.v; p.r += p.vr; const c = Math.max(0, Math.min(cols - 1, Math.floor(p.x / (sz * .5)))); if (p.y >= H - pile[c] - sz * .2) land(p); } bill(p); });
+      if (t - t0 < 4500 && ps.some(p => !p.done)) raf = requestAnimationFrame(fr); else if (done) done();
+    };
+    raf = requestAnimationFrame(fr);
+    return () => { stop = true; cancelAnimationFrame(raf); };
+  }
+  function intro(fromLoad) {
+    if (document.querySelector('.cmintro')) return;
+    const b = bioGet(), needFp = !!b && fromLoad && !unlockedNow, cs = getComputedStyle(document.body);
+    const o = document.createElement('div'); o.className = 'cmintro';
+    o.style.background = 'linear-gradient(165deg,' + (cs.getPropertyValue('--main').trim() || '#D9480F') + ',' + (cs.getPropertyValue('--main-2').trim() || '#B23A0A') + ')';
+    o.innerHTML = '<canvas aria-hidden="true"></canvas><div class="in"><div class="av">' + avHtml(ph || phOf(), me) + '</div><h2>' + greet() + ' يا ' + esc(first(me)) + ' 👋</h2><p>' + esc(introLine()) + '</p>' +
+      (needFp ? '<button class="cmfp" type="button" aria-label="افتح بالبصمة">' + FP + '</button><div class="err"></div><button class="lnk" type="button">ادخل بكلمة السر</button>' : '') + '</div>';
+    document.documentElement.appendChild(o);
+    let stopRain = () => {};
+    const end = () => { if (o.classList.contains('out')) return; o.classList.add('out'); setTimeout(() => { stopRain(); o.remove(); }, 480); if (!bioGet()) setTimeout(bioOffer, 900); };
+    stopRain = rain(o.querySelector('canvas'));
+    if (!needFp) { const t = setTimeout(end, 3300); o.onclick = () => { clearTimeout(t); end(); }; return; }
     const go = async () => {
       const e = o.querySelector('.err'); e.textContent = '';
-      try { await fpCheck(b.cred); ss('col_unlocked', '1'); o.remove(); } catch (x) { e.textContent = fpErr(x); }
+      try { await fpCheck(b.cred); unlockedNow = true; end(); } catch (x) { e.textContent = fpErr(x); }
     };
     o.querySelector('.cmfp').onclick = go;
     o.querySelector('.lnk').onclick = () => logout();
-    document.body.appendChild(o); go();
+    setTimeout(go, 1700);
+  }
+
+  // ---------- 💾 آخر عرض محفوظ على الموبايل (يوم امبارح): بيظهر فورًا لما يفتح، وبعدين بيتحدّث ----------
+  const cacheK = () => 'col_cache_' + me;
+  function cacheGet() { try { return JSON.parse(ls(cacheK()) || 'null'); } catch (e) { return null; } }
+  function cacheSave() {
+    try {
+      if (!colOn() || !colRng || typeof clYesterday !== 'function' || colRng.from !== clYesterday() || colRng.to !== colRng.from || !colStores.length) return;
+      ls(cacheK(), JSON.stringify({ day: colRng.from, stores: colStores, pcts: colPcts, def: colDef, res: colRes, days: colDaysSel, debts: colDebts, debtAt: colDebtAt, cr: typeof CR !== 'undefined' ? CR : null, at: Date.now() }));
+    } catch (e) {}
+  }
+  function cacheShow() {
+    const c = cacheGet();
+    if (!c || typeof clYesterday !== 'function' || c.day !== clYesterday() || !c.stores || !c.stores.length) return;
+    try {
+      colStores = c.stores; colPcts = c.pcts || {}; colDef = c.def || 90; colRes = c.res || {}; colDaysSel = c.days || [c.day]; colRng = { from: c.day, to: c.day };
+      if (c.debts) { colDebts = c.debts; colDebtAt = c.debtAt || ''; }
+      if (c.cr && typeof CR !== 'undefined' && !CR) { CR = c.cr; if (typeof crDay !== 'undefined') crDay = c.cr.from || crDay; }
+      clFrom = c.day; clTo = '';
+      window.cmHasView = true;
+      if (typeof colDebtInfo === 'function') colDebtInfo();
+      if (typeof colFilterInfo === 'function') colFilterInfo();
+      if (CR && typeof crDraw === 'function') crDraw();
+      colDraw();
+    } catch (e) { window.cmHasView = false; }
   }
 
   // ---------- 🔢 كيبورد الأرقام (في خانة مبلغ التحصيل) ----------
@@ -315,19 +391,54 @@
       window.crFormDraw.cm = 1;
     }
     if (typeof crDraw === 'function' && !crDraw.cm) { const d0 = crDraw; window.crDraw = function () { const r = d0.apply(this, arguments); hello(); return r; }; window.crDraw.cm = 1; }
-    if (typeof colDrawCards === 'function' && !colDrawCards.cm) { const c0 = colDrawCards; window.colDrawCards = function () { const r = c0.apply(this, arguments); hello(); return r; }; window.colDrawCards.cm = 1; }
+    if (typeof colDrawCards === 'function' && !colDrawCards.cm) { const c0 = colDrawCards; window.colDrawCards = function () { const r = c0.apply(this, arguments); hello(); cacheSave(); return r; }; window.colDrawCards.cm = 1; }
     // ⚙️ مين يأكد (للمدير ومدير المخزن): مين عنده بصمة + إلغاءها
     if (typeof crConf === 'function' && !crConf.cm) {
       const k0 = crConf;
-      window.crConf = async function () { await k0.apply(this, arguments); try { bioMap = (await api('colBioList')).bio || {}; if (document.querySelector('#mbox .crf') && typeof crConfDraw === 'function') crConfDraw(); } catch (e) {} };
+      window.crConf = async function () {
+        await k0.apply(this, arguments);
+        const [b, a] = await Promise.all([api('colBioList').catch(() => null), api('colAssignList').catch(() => null)]);
+        if (b) bioMap = b.bio || {};
+        if (a) { asMap = a.assign || {}; asStores = a.stores || []; }
+        if ((b || a) && document.querySelector('#mbox .crf') && typeof crConfDraw === 'function') crConfDraw();
+      };
       window.crConf.cm = 1;
     }
   }
-  let bioMap = {};
+  let bioMap = {}, asMap = {}, asStores = [], asEdit = null;
+  const isColRole = r => r === 'محصل' || r === 'مخزن ومحصل';
+  // 🏪 فروع المحصّل: «كل الفروع» أو الفروع المحددة + زرار تعديل
+  function asRow(x) {
+    if (!x || !isColRole(x.role) || !asStores.length) return '';
+    const l = asMap[x.email] || [];
+    return '<div class="crm" style="margin-top:4px">🏪 ' + (l.length ? '<b>' + l.length + ' فرع:</b> ' + esc(l.map(sn).join('، ')) : '<b>كل الفروع</b>') +
+      ' <button class="btn soft sm" onclick="cmAsOpen(\'' + esc(x.email).replace(/'/g, '') + '\')">تحديد الفروع</button></div>';
+  }
+  window.cmAsOpen = function (email) {
+    const u = (typeof crUsers !== 'undefined' ? crUsers : []).find(x => x.email === email); if (!u) return;
+    asEdit = { email, name: u.name, sel: new Set(asMap[email] || []) };
+    asDraw();
+  };
+  function asDraw() {
+    const e = asEdit, all = sSort(asStores);
+    crBox('<h3>🏪 فروع ' + esc(e.name) + '</h3><div class="crm" style="line-height:1.8">اختار الفروع اللي هيشوفها ويحصّل منها. لو ما اخترتش ولا فرع = <b>كل الفروع</b>.</div>' +
+      '<div style="display:flex;gap:8px;margin:8px 0"><button class="btn soft sm" onclick="cmAsAll(1)">اختار الكل</button><button class="btn ghost sm" onclick="cmAsAll(0)">شيل الكل</button><span class="crm" id="cmAsN" style="align-self:center"></span></div>' +
+      '<div class="cmas">' + all.map((s, i) => '<label class="' + (e.sel.has(s) ? 'on' : '') + '"><input type="checkbox" data-i="' + i + '"' + (e.sel.has(s) ? ' checked' : '') + ' onchange="cmAsTick(this)">' + esc(sn(s)) + '</label>').join('') + '</div>' +
+      '<div id="crE" class="crerr"></div><div class="crb2"><button class="btn green" onclick="cmAsSave()">حفظ</button><button class="btn ghost" onclick="crConfDraw()">رجوع</button></div>');
+    asCount();
+  }
+  function asCount() { const n = document.getElementById('cmAsN'); if (n) n.textContent = asEdit.sel.size ? asEdit.sel.size + ' فرع' : 'كل الفروع'; }
+  window.cmAsTick = function (el) { const s = sSort(asStores)[+el.dataset.i]; if (el.checked) asEdit.sel.add(s); else asEdit.sel.delete(s); el.parentNode.classList.toggle('on', el.checked); asCount(); };
+  window.cmAsAll = function (on) { asEdit.sel = new Set(on ? asStores : []); asDraw(); };
+  window.cmAsSave = async function () {
+    const e = asEdit, all = e.sel.size === asStores.length;
+    try { asMap = (await api('colAssignSet', { email: e.email, stores: all ? [] : [...e.sel] })).assign || {}; toast('اتحفظ ✓ — المحصّل يقفل التطبيق ويفتحه تاني'); crConfDraw(); }
+    catch (x) { const el = document.getElementById('crE'); if (el) el.textContent = msg(x); }
+  };
   // بيتنده من crConfDraw في collect.js لكل يوزر
   window.cmBioRow = function (x) {
-    const b = x && bioMap[x.email]; if (!b) return '';
-    return '<div class="crbio">👆 بصمة على ' + b.n + ' موبايل' + (b.last ? ' · آخر دخول ' + esc(dt(b.last)) : '') + '<button class="btn ghost sm" onclick="cmBioKill(\'' + esc(x.email).replace(/'/g, '') + '\')">إلغاء البصمة</button></div>';
+    const b = x && bioMap[x.email]; if (!b) return asRow(x);
+    return asRow(x) + '<div class="crbio">👆 بصمة على ' + b.n + ' موبايل' + (b.last ? ' · آخر دخول ' + esc(dt(b.last)) : '') + '<button class="btn ghost sm" onclick="cmBioKill(\'' + esc(x.email).replace(/'/g, '') + '\')">إلغاء البصمة</button></div>';
   };
   window.cmBioKill = async function (email) {
     const u = (typeof crUsers !== 'undefined' ? crUsers : []).find(x => x.email === email);
@@ -366,17 +477,19 @@
 
   // ---------- البداية ----------
   let armed = false;
-  window.cmStartUI = function () {
+  // fromLoad = جلسة محفوظة (التطبيق لسه فاتح) ← لو البصمة متفعّلة لازم يفتح بيها. من غير fromLoad = لسه داخل بكلمة السر أو البصمة
+  window.cmStartUI = function (fromLoad) {
     hookCr();
     if (!colOn() || armed) return; armed = true;
+    if (!fromLoad) unlockedNow = true;
     applyLook();
-    document.querySelector('header .hbar').appendChild(gear);
+    ph = phOf();
+    intro(!!fromLoad);
     layout();
-    ph = phOf(); paintAv(); hello(); loadMe();
-    if (bioGet()) lock(); else setTimeout(bioOffer, 1500);
+    paintAv(); cacheShow(); hello(); loadMe();
   };
   hookCr();
-  if (colOn()) window.cmStartUI();
+  if (colOn()) window.cmStartUI(true);
   else if (!token) { loginBtn(); }
   // شاشة الدخول بتاعة أي حد تاني: ما تاخدش ثيم المحصّل
   if (!colOn()) clearLook();

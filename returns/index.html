@@ -2406,7 +2406,7 @@ async function colInit() {
   clToday = day(new Date());
   if (!clMonth) clMonth = clToday.slice(0, 7);
   colDrawCal();
-  $('clList').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
+  if (!window.cmHasView) $('clList').innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
   try {
     const j = await api('colInit');
     colStores = sSort(j.stores || []); colPcts = j.pcts || {}; colDef = j.def || 90;
@@ -2416,7 +2416,7 @@ async function colInit() {
     colFilterInfo();
     colDebtLoad();
     if (typeof crLoad === 'function') crLoad();
-    $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
+    if (!window.cmHasView) $('clList').innerHTML = '<div class="empty">📅 اختار يوم من النتيجة (أو يوم البداية وبعده يوم النهاية) ودوس «عرض»</div>';
     clLoadMonth(clMonth);
     if (isCol()) {
       // المحصّل: أول ما يفتح يلاقي امبارح معروض على طول (من المحفوظ)
@@ -2489,20 +2489,21 @@ async function colLoad() {
   if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
   if (!clFrom) return toast('اختار يوم من النتيجة الأول');
   const r = { from: clFrom, to: clTo || clFrom };
-  colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r; colRes = {};
+  colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r;
+  if (!(isCol() && window.cmHasView)) colRes = {}; // المحصّل: اللي ظاهر من الموبايل بيفضل لحد ما الجديد يوصل
   const t0 = Date.now();
   if (Date.now() - colDebtTry > 10 * 60000) colDebtLoad(); // المديونية القديمة تتجدد مع «عرض»
-  $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
+  if (!(isCol() && window.cmHasView)) $('clList').innerHTML = '<div class="empty">بيجيب المحفوظ…</div>';
   let need = [];
   if (isCol()) {
     // المحصّل: المحفوظ بس - مفيش سحب من برامج الفروع
     try {
-      const j = await api('colSaved', r);
-      colDaysSel = j.days || [];
+      const j = await api('colSaved', r), res = {};
       colStores.forEach(s => {
         const rows = (j.rows || {})[s];
-        colRes[s] = rows && rows.length && rows.every(x => x.final) ? { rows } : { notyet: true };
+        res[s] = rows && rows.length && rows.every(x => x.final) ? { rows } : { notyet: true };
       });
+      colDaysSel = j.days || []; colRes = res;
       colDraw();
       const n = colStores.filter(s => colRes[s].notyet).length;
       if (n) toast(n === colStores.length ? 'الأيام دي لسه ما اتقفلتش' : n + ' فرع لسه ما اتقفلوش في الأيام دي');
@@ -2803,7 +2804,9 @@ function colDrawCards() {
   $('clList').innerHTML = (cards || tot) ? '<div class="clcards">' + (q ? '' : tot) + (cards || '<div class="empty">مفيش فرع بالاسم ده</div>') + '</div>'
     : '<div class="empty">مفيش بيانات</div>';
   const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : clDayHead(colRng.from) + ' ← ' + clDayHead(colRng.to);
-  $('clStats').innerHTML = [['الأيام', per], ['المفروض يتحصّل', money(T.exp) + ' ج'], ['إجمالي المديونية', debt === null ? '—' : money(debt) + ' ج']]
+  // المحصّل: الأيام + اللي حصّله هو بنفسه (CR.mine من crList عن أيام التحصيل)
+  const mine = typeof CR !== 'undefined' && CR && typeof CR.mine === 'number' ? money(CR.mine) + ' ج' : '…';
+  $('clStats').innerHTML = [['الأيام', per], ['✅ حصّلت' + (typeof crPayDays === 'function' && CR ? ' ' + crPayDays() : ''), mine]]
     .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num" style="font-size:' + (x[0] === 'الأيام' ? '17px' : x[1].length > 13 ? '20px' : '24px') + '">' + esc(x[1]) + '</div></div>').join('');
 }
 
@@ -3169,6 +3172,6 @@ async function psPdf(id) {
 </script>
 <script src="rep.js?v=4"></script>
 <script src="collect.js?v=8"></script>
-<script src="colme.js?v=2"></script>
+<script src="colme.js?v=3"></script>
 </body>
 </html>
