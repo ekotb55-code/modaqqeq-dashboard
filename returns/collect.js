@@ -1,5 +1,6 @@
 // ===== 💰 زرار «تحصيل» (24/12/2026): إيصال استلام من عميل (سند قبض) في المخزن الرئيسي =====
-// المحصّل: كاش بس. المدير: كاش / إنستاباي / تحويل. السيرفر: CollectReceipt.gs (crList / crSave / crCheck / crCancel).
+// المحصّل: كاش بس. المدير ومدير المخزن: كاش / إنستاباي / تحويل. السيرفر: CollectReceipt.gs (crList / crSave / crCheck / crCancel / crConf / crConfSet).
+// 🔒 كل تحصيل الكاشير بيأكده بكلمة المرور، إلا اليوزر اللي عليه «تأكيد تلقائي» من ⚙️.
 // بيستخدم حاجات index.html: api / toast / esc / money / sn / msg / isCol / colDebts / colDraw / closeModal / doPrint / token
 let CR = null, crBusy = false, crForm = null, crShow = null, crDay = '', crLoadN = 0;
 const crWaiting = o => o.st === 'مش مؤكد' || o.st === 'جاري التسجيل';
@@ -44,14 +45,14 @@ function crDraw() {
   const l = CR.list || [], t = crSum(), wait = l.filter(crWaiting);
   let h = '<div class="crp"><div class="crh"><b>💰 التحصيلات ' + crDayName() + '</b><span class="crt">' + (t.n ? t.n + ' إيصال · ' + crSumTxt(t) : 'لسه مفيش') + '</span>' +
     '<span style="flex:1"></span><input type="date" value="' + esc(crDay) + '" max="' + esc(CR.today) + '" onchange="if (this.value) crLoad(this.value)">' +
-    '<button class="btn soft sm" onclick="crLoad()">🔄 تحديث</button></div>';
+    '<button class="btn soft sm" onclick="crLoad()">🔄 تحديث</button>' + (CR.admin ? '<button class="btn ghost sm" onclick="crConf()">⚙️ مين يأكد</button>' : '') + '</div>';
   if (wait.length) h += '<div class="crw">⚠️ فيه ' + wait.length + ' عملية لسه مش مؤكدة — دوس «اتأكد» قبل ما تسجّل تاني لنفس الفرع</div>';
   (CR.extra || []).forEach(s => { h += '<div class="crr"><div class="rw" style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>' + esc(sn(s)) + '</b><button class="btn green sm" onclick="crStart(' + crAll().indexOf(s) + ')">💰 تحصيل</button></div><div class="crm">المديونية: ' + crDebtTxt(crDebtOf(s)) + '</div></div>'; });
   h += l.map(o => {
     const i = l.indexOf(o), bad = o.st === 'ما اتسجلش' || o.st === 'اتلغى';
     return '<div class="crr' + (bad ? ' off' : crWaiting(o) ? ' wait' : '') + '"><div><b>' + esc(sn(o.store)) + '</b> <span class="num">' + crPub(o.amount) + '</span></div>' +
       '<div class="crm">' + esc(o.method) + (o.ref ? ' #' + esc(o.ref) : '') + ' · ' + esc(o.by) + ' · ' + (o.day === crDay ? '' : esc(o.day) + ' ') + crTime(o) +
-      (o.no ? ' · إيصال ' + esc(o.no) : '') + (o.note ? ' · ' + esc(o.note) : '') + '</div>' +
+      (o.no ? ' · إيصال ' + esc(o.no) : '') + (o.conf ? ' · ' + (o.auto ? '⚡ تأكيد تلقائي' : '🔒 أكدها ' + esc(o.conf)) : '') + (o.note ? ' · ' + esc(o.note) : '') + '</div>' +
       (o.st !== 'تم' ? '<div class="crs">' + esc(o.st) + (o.err ? ': ' + esc(o.err) : '') + '</div>' : o.err ? '<div class="crs">⚠️ ' + esc(o.err) + '</div>' : '') +
       '<div class="crb">' + (o.st === 'تم' ? '<button class="btn soft sm" onclick="crView(' + i + ')">🧾 الإيصال</button>' : '') +
       (crWaiting(o) && (CR.methods || []).length ? '<button class="btn sm" onclick="crCheck(' + i + ')">🔎 اتأكد</button>' : '') +
@@ -95,35 +96,64 @@ function crNext() {
   const f = crForm, v = crNum(f.amount), er = t => { document.getElementById('crE').textContent = t; };
   if (!(v > 0)) return er('اكتب المبلغ صح');
   if (f.method !== 'كاش' && !f.ref) return er('اكتب رقم العملية');
-  f.v = v; crConfirm('');
+  f.v = v; f.sure = false; crStep('');
 }
+function crStep(warn, bad) { return CR.auto ? crConfirm(warn) : crCashier(warn, bad); }
+// تأكيد تلقائي (اليوزر ده متظبط كده من الإعداد)
 function crConfirm(warn) {
   const f = crForm, d = crDebtOf(f.s);
   crBox('<h3>راجع قبل التسجيل</h3>' + (warn ? '<div class="crw">' + esc(warn) + '</div>' : '') +
     '<div class="crbigv num">' + crPub(f.v) + '</div><div class="crc">' + esc(f.method) + (f.ref && f.method !== 'كاش' ? ' #' + esc(f.ref) : '') + ' من <b>' + esc(sn(f.s)) + '</b></div>' +
     crDebtRow('المديونية قبل', d) + crDebtRow('المديونية بعد', d === null ? null : d - f.v) +
-    '<div class="crc" style="font-size:12.5px;color:var(--muted)">هيتعمل إيصال استلام من عميل في المخزن الرئيسي، ومش هيتعدّل بعد التسجيل</div>' +
-    '<div class="crb2"><button class="btn green" onclick="crSend(' + (warn ? 'true' : 'false') + ')">✅ سجّل التحصيل</button><button class="btn ghost" onclick="crFormDraw()">تعديل</button></div>');
+    '<div class="crc" style="font-size:12.5px;color:var(--muted)">⚡ هيتأكد تلقائي بأكونت الفرع، ومش هيتعدّل بعد التسجيل</div>' +
+    '<div class="crb2"><button class="btn green" onclick="crSend()">✅ سجّل التحصيل</button><button class="btn ghost" onclick="crFormDraw()">تعديل</button></div>');
 }
-async function crSend(sure) {
+// 🔒 شاشة الكاشير: يشوف المبلغ ويكتب اسمه وكلمة المرور بنفسه. الأسامي بس بتتحفظ على الجهاز، وكلمة المرور لأ.
+function crNames(s) { try { return (JSON.parse(localStorage.getItem('cr_names') || '{}')[s] || []); } catch (e) { return []; } }
+function crNameAdd(s, n) {
+  try { const m = JSON.parse(localStorage.getItem('cr_names') || '{}'); m[s] = [n].concat((m[s] || []).filter(x => x !== n)).slice(0, 8); localStorage.setItem('cr_names', JSON.stringify(m)); } catch (e) {}
+}
+function crCashier(warn, bad) {
+  const f = crForm, ns = crNames(f.s);
+  crBox('<h3>🔒 تأكيد الكاشير — ' + esc(sn(f.s)) + '</h3>' + (warn ? '<div class="crw">' + esc(warn) + '</div>' : '') +
+    '<div class="crc">هيتحصّل منك</div><div class="crbigv num">' + crPub(f.v) + '</div><div class="crc">' + esc(f.method) + (f.ref && f.method !== 'كاش' ? ' #' + esc(f.ref) : '') + ' · بيستلمها <b>' + esc(me) + '</b></div>' +
+    (ns.length ? '<div class="crnm">' + ns.map((n, i) => '<button type="button" class="btn ghost sm" onclick="crPickName(' + i + ')">' + esc(n) + '</button>').join('') + '</div>' : '') +
+    '<label>اسم المستخدم بتاعك<input id="crU" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(f.cUser || '') + '"></label>' +
+    '<label>كلمة المرور<input id="crP" type="password" autocomplete="new-password" onkeydown="if (event.key === \'Enter\') crCashierGo()"></label>' +
+    '<div id="crE" class="crerr">' + esc(bad || '') + '</div>' +
+    '<div class="crb2"><button class="btn green" onclick="crCashierGo()">✅ أأكد وأسجّل</button><button class="btn ghost" onclick="crFormDraw()">تعديل المبلغ</button></div>');
+  setTimeout(() => { const e = document.getElementById(f.cUser ? 'crP' : 'crU'); if (e) e.focus(); }, 50);
+}
+function crPickName(i) { document.getElementById('crU').value = crNames(crForm.s)[i] || ''; document.getElementById('crP').focus(); }
+function crCashierGo() {
+  const n = document.getElementById('crU').value.trim(), p = document.getElementById('crP').value;
+  if (!n || !p) { document.getElementById('crE').textContent = 'اكتب اسم المستخدم وكلمة المرور'; return; }
+  crForm.cUser = n; crSend(p);
+}
+async function crSend(pass) {
   if (crBusy) return;
   crBusy = true;
-  const f = crForm, body = { store: f.s, amount: f.v, method: f.method, ref: f.method === 'كاش' ? '' : f.ref, note: f.note, clientId: f.cid, sure: !!sure };
-  crBox('<div class="crc" style="padding:26px 0">⏳ بيسجّل الإيصال في المخزن الرئيسي…<br><small>ما تقفلش الصفحة</small></div>');
+  const f = crForm, body = { store: f.s, amount: f.v, method: f.method, ref: f.method === 'كاش' ? '' : f.ref, note: f.note, clientId: f.cid, sure: !!f.sure };
+  if (!CR.auto) { body.cUser = f.cUser || ''; body.cPass = pass || ''; }
+  crBox('<div class="crc" style="padding:26px 0">⏳ بيأكد ويسجّل الإيصال في المخزن الرئيسي…<br><small>ما تقفلش الصفحة</small></div>');
   let j = null, err = '';
   // نفس الكود بيتبعت تاني لو النت فصل: السيرفر بيرجّع نفس العملية وما بيسجّلش مرتين
   for (let k = 0; k < 2 && !j; k++) {
     try { j = await api('crSave', body); }
     catch (e) { err = msg(e); if (!/النت فصل/.test(err)) break; if (!k) await new Promise(r => setTimeout(r, 4000)); }
   }
+  body.cPass = pass = '';
   crBusy = false;
   if (!j) {
     const net = /النت فصل/.test(err);
     crBox('<h3>' + (net ? '⚠️ النت فصل' : '✗ ما اتسجلش') + '</h3><div class="crw">' + esc(net ? 'مش عارفين الإيصال اتسجل ولا لأ. لما النت يرجع دوس «حاول تاني» من هنا — مش هيتسجل مرتين.' : err) + '</div>' +
-      '<div class="crb2">' + (net ? '<button class="btn green" onclick="crSend(' + !!sure + ')">حاول تاني</button>' : '<button class="btn" onclick="crForm.cid=crUid();crFormDraw()">رجوع للتعديل</button>') + '<button class="btn ghost" onclick="closeModal();crLoad()">قفل</button></div>');
+      '<div class="crb2">' + (net ? '<button class="btn green" onclick="crSend()">حاول تاني</button>' : '<button class="btn" onclick="crForm.cid=crUid();crFormDraw()">رجوع للتعديل</button>') + '<button class="btn ghost" onclick="closeModal();crLoad()">قفل</button></div>');
     return;
   }
-  if (j.twin) return crConfirm('فيه ' + crPub(j.twin.amount) + ' اتسجلت من نفس الفرع الساعة ' + crTime(j.twin) + ' (' + j.twin.by + '). لو ده تحصيل تاني غيرها دوس «سجّل».');
+  if (j.need) { CR.auto = false; return crCashier('الكاشير لازم يأكد بكلمة المرور علشان الإيصال يتسجل'); } // ما اتسجلش لسه
+  if (j.bad) return crCashier('', '✗ ' + j.bad);
+  if (j.twin) { f.sure = true; return crStep('فيه ' + crPub(j.twin.amount) + ' اتسجلت من نفس الفرع الساعة ' + crTime(j.twin) + ' (' + j.twin.by + '). لو ده تحصيل تاني غيرها كمّل، ولو هي نفسها اقفل.'); }
+  if (!CR.auto && f.cUser) crNameAdd(f.s, f.cUser);
   crGot(j.rec);
 }
 // رد السيرفر: نحدّث المديونية والقايمة ونعرض الإيصال
@@ -135,7 +165,7 @@ function crGot(o) {
 }
 function crView(i) { const o = CR.list[i]; if (o) crViewObj(o); }
 function crLines(o) {
-  return [['الفرع', sn(o.store)], ['المبلغ', crPub(o.amount)], ['الطريقة', o.method + (o.ref ? ' #' + o.ref : '')], ['التاريخ', o.day + ' ' + crTime(o)], ['استلمها', o.by],
+  return [['الفرع', sn(o.store)], ['المبلغ', crPub(o.amount)], ['الطريقة', o.method + (o.ref ? ' #' + o.ref : '')], ['التاريخ', o.day + ' ' + crTime(o)], ['سجّلها', o.by], ['أكدها', o.conf ? o.conf + (o.auto ? ' (تلقائي)' : '') : ''],
     ['رقم الإيصال', o.no || o.id], ['المديونية بعد التحصيل', o.after === null ? '' : money(Math.abs(o.after)) + (o.after < 0 ? ' (ليه رصيد)' : '')], ['ملاحظة', o.note]].filter(x => x[1]);
 }
 function crViewObj(o, fresh) {
@@ -160,5 +190,26 @@ async function crCancel(i) {
   crBusy = true;
   try { await api('crCancel', { id: o.id }); toast('اتلغى ✓'); colDebtLoad(true); } catch (e) { toast(msg(e)); }
   crBusy = false; crLoad();
+}
+// ---------- ⚙️ مين لازم الكاشير يأكد معاه، ومين تأكيده تلقائي ----------
+let crUsers = [];
+async function crConf() {
+  crBox('<div class="crc" style="padding:26px 0">بيحمّل…</div>');
+  try { crUsers = (await api('crConf')).users || []; crConfDraw(); }
+  catch (e) { crBox('<h3>⚙️ تأكيد التحصيل</h3><div class="crw">' + esc(msg(e)) + '</div><div class="crb2"><button class="btn" onclick="closeModal()">تمام</button></div>'); }
+}
+function crConfDraw() {
+  crBox('<h3>⚙️ تأكيد التحصيل</h3><div class="crm" style="line-height:1.8">🔒 الكاشير: لازم يكتب اسمه وكلمة المرور مع كل تحصيل.<br>⚡ تلقائي: بيتأكد بأكونت الفرع اللي في «ربط برامج البيع»، من غير ما الفرع يوافق بنفسه.</div>' +
+    crUsers.map((x, i) => '<div class="crr"><div class="crcu"><div><b>' + esc(x.name) + '</b> <span class="crm">' + esc(x.role) + (x.me ? ' · إنت' : '') + '</span>' +
+      (x.auto && x.by ? '<div class="crm">فتحه ' + esc(x.by) + '</div>' : '') + (x.lock ? '<div class="crm">المدير بس اللي يغيّره</div>' : '') + '</div>' +
+      '<div class="crsw"><button class="btn sm ' + (x.auto ? 'ghost' : 'green') + '"' + (x.lock ? ' disabled' : '') + ' onclick="crConfSet(' + i + ',false)">🔒 الكاشير</button><button class="btn sm ' + (x.auto ? '' : 'ghost') + '"' + (x.lock ? ' disabled' : '') + ' onclick="crConfSet(' + i + ',true)">⚡ تلقائي</button></div></div></div>').join('') +
+    '<div class="crb2"><button class="btn ghost" onclick="closeModal()">قفل</button></div>');
+}
+async function crConfSet(i, on) {
+  const x = crUsers[i]; if (!x || x.auto === on || crBusy) return;
+  if (on && !confirm('«' + x.name + '» هيقدر يسجّل تحصيل من غير ما الكاشير يكتب كلمة المرور.\nتأكيد؟')) return;
+  crBusy = true;
+  try { crUsers = (await api('crConfSet', { email: x.email, on })).users || []; toast('اتحفظ ✓'); crConfDraw(); crLoad(); } catch (e) { toast(msg(e)); }
+  crBusy = false;
 }
 if (typeof colReady !== 'undefined' && colReady) crLoad();
