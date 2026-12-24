@@ -448,6 +448,7 @@
   .ord-note { background: #fff; border-radius: 16px; padding: 10px 14px; border-inline-start: 5px solid var(--acc); box-shadow: 0 4px 14px rgba(11,61,110,.05); color: var(--muted); font-size: 13px; margin: 10px 2px; line-height: 1.9; }
   .od-selbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 2px 0; }
   .od-selbar #odSelN { font-weight: 800; color: var(--navy); font-size: 14px; }
+  .od-all { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; cursor: pointer; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(128,140,160,.35); white-space: nowrap; }
   .od-ck { width: 20px; height: 20px; accent-color: #2F9E44; cursor: pointer; vertical-align: middle; }
   #odList tr.off td { opacity: .5; } #odList tr.off td:first-child { opacity: 1; }
   .od-hist { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 2px 0; }
@@ -637,6 +638,7 @@
         </div>
         <span id="odRoundTxt" style="color:var(--muted);font-size:13px"></span>
         <span style="flex:1"></span>
+        <label class="od-all" title="متعلّم = كل أصناف المحل ببياناتها، حتى اللي مش مطلوب (قدامه 0)"><input type="checkbox" class="od-ck" id="odAllItems" autocomplete="off" onchange="odSetAll(this.checked)"> كل الأصناف</label>
         <button class="btn" id="odAllPull" onclick="odPullAll()">🔄 سحب فاتورة</button>
         <button class="btn green" id="odAllOne" onclick="odXlsxAll()">📄 حمّل الكل — ملف واحد</button>
       </div>
@@ -644,7 +646,8 @@
       <div class="od-selbar"><button class="btn soft" onclick="odSelAll(true)">☑ تحديد الكل</button><button class="btn soft" onclick="odSelAll(false)">☐ إلغاء تحديد الكل</button><span id="odSelN"></span></div>
       <div class="ord-note">بيسحب من سيستم كل محل نفس شاشة «إنشاء فاتورة»: نوع الفاتورة «الكل» + «بيان إحصائي الحد الأدنى للكمية» عن شهر أو شهرين أو 3 حسب عمود «مدة الطلب» في تاب «ربط برامج البيع» — <b>من غير ما يحفظ أي حاجة في السيستم</b>. المحل اللي قصاده «لا» في عمود «طلب الفروع» مش بيظهر هنا.
         المطلوب = الحد الأدنى − الكمية الحالية + بيان الشهر (زي السيستم). التقريب بيتطبّق على عدد الكراتين (وحدة الطلب): «لأقرب واحد صحيح» = من نص الكرتونة وطالع كرتونة وأقل من النص ما يتطلبش · «لأعلى» = أي كسر كرتونة · «لأدنى» = الكسر يتشال · ولو ما علّمتش على حاجة = من غير تقريب (وده اللي الصفحة بتفتح عليه كل مرة).
-        «ملف واحد» = تاب لكل محل + تاب «الإجمالي» لكل الأصناف.
+        «ملف واحد» = تاب لكل محل + تاب «الإجمالي» لكل الأصناف المطلوبة.
+        «كل الأصناف» ☑ = العرض والإكسل والسحبة الجديدة بكل أصناف المحل، حتى اللي مش مطلوب (قدامه 0) — و«الإجمالي» بيفضل بالمطلوب بس.
         «🔄 سحب فاتورة» = سحبة جديدة للمحلات المتعلّمة ☑ بس (5 محلات في نفس الوقت)، و«حمّل الكل» بينزّل المتعلّمة بس — العلامة بتفضل زي ما هي بعد التحديث، وكل سحبة بيتعمل لها زرار بالساعة تحت الزرار ينزّل إكسل السحبة دي — بيتحفظ آخر 4 سحبات على الجهاز ده.</div>
       <div id="odLock" class="ord-lock hidden"></div>
       <div id="odProgress" class="hidden" style="margin:12px 0"></div>
@@ -1991,6 +1994,13 @@ function odCalc(r, store) {
   return { id: r[0], name: r[1], req, unit, cur, min, month,
            pay: Number(r[7]) || 0, ctn: odRoundMode ? ctn : Math.round(c * 100) / 100, qty: Math.round(qty * 1000) / 1000 };
 }
+// ☑ «كل الأصناف»: بيفتح كل مرة مش متعلّم (زي التقريب) - متعلّم = العرض والإكسل والسحبة الجديدة بكل أصناف المحل
+let odAll = false;
+function odSetAll(on) {
+  odAll = !!on;
+  if (odView && !$('modal').classList.contains('hidden')) odRenderModal();
+}
+function odShow(rows, store, all) { return all ? (rows || []).map(r => odCalc(r, store)) : odLines(rows, store); }
 function odLines(rows, store) { return (rows || []).map(r => odCalc(r, store)).filter(x => x.qty > 0); }
 function odSum(lines) { return lines.reduce((a, x) => a + x.qty * x.pay, 0); }
 
@@ -2142,7 +2152,7 @@ async function odHistDraw() {
     const live = OD && OD.id === m.id && !OD.end;
     const dd = day(new Date(m.at)), miss = Math.max(0, (m.total || 0) - (m.ok || 0));
     return '<button class="hb' + (live ? ' run' : '') + '" ' + (live ? 'disabled title="السحبة دي لسه شغالة"' : 'onclick="odHistXlsx(' + m.id + ')" title="نزّل إكسل السحبة دي"') + '>' +
-      (live ? '⏳' : '📥') + ' سحبة ' + odHm(m.at) + (dd !== today ? ' <small>' + Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)) + '</small>' : '') +
+      (live ? '⏳' : '📥') + ' سحبة ' + odHm(m.at) + (m.all ? ' <small>· كل الأصناف</small>' : '') + (dd !== today ? ' <small>' + Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)) + '</small>' : '') +
       (live ? ' <small>بتتسحب…</small>' : miss ? ' <span class="miss">ناقص ' + miss + ' محل</span>' : ' <small>' + (m.ok || 0) + ' محل</small>') + '</button>';
   }).join('');
 }
@@ -2161,10 +2171,10 @@ async function odHistXlsx(pid) {
     const wb = new ExcelJS.Workbook();
     const wsTot = wb.addWorksheet('الإجمالي');
     const per = [];
-    for (const r of recs) { const lines = await odFillStore(wb, r.store, { rows: r.rows || [], at: r.at || meta.at, months: r.months || 1 }); per.push({ store: r.store, lines }); }
+    for (const r of recs) { const lines = await odFillStore(wb, r.store, { rows: r.rows || [], at: r.at || meta.at, months: r.months || 1 }, !!meta.all); per.push({ store: r.store, lines }); }
     await odFillTotal(wb, wsTot, per);
     const d = new Date(meta.at), tag = day(d) + ' ' + String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
-    dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - سحبة ' + tag + '.xlsx');
+    dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - سحبة ' + tag + (meta.all ? ' - كل الأصناف' : '') + '.xlsx');
     const miss = (meta.total || 0) - recs.length;
     if (miss > 0) toast('اتنزّل — ' + recs.length + ' محل · ناقص ' + miss + ' محل ما اتسحبوش في السحبة دي');
   } catch (e) { toast(msg(e)); }
@@ -2180,9 +2190,9 @@ async function odPullAll() {
   try { await api('ordBegin', { total: sel.length }); }
   catch (e) { toast(msg(e)); try { await odRefreshStatus(); } catch (x) {} return; }
   const at = new Date().toISOString();
-  OD = { id: Date.now(), at, stores: sel, next: 0, cur: [], ok: 0, fails: [], paused: false, cancel: false, end: '', t0: Date.now(), hist: true, wake: null };
+  OD = { id: Date.now(), at, stores: sel, next: 0, cur: [], ok: 0, fails: [], paused: false, cancel: false, end: '', t0: Date.now(), hist: true, wake: null, all: odAll };
   odBusy = true; odBtns(true); $('odLock').classList.add('hidden');
-  try { await odHistPut({ id: OD.id, at, total: OD.stores.length, ok: 0, stores: OD.stores }); await odHistTrim(); }
+  try { await odHistPut({ id: OD.id, all: OD.all, at, total: OD.stores.length, ok: 0, stores: OD.stores }); await odHistTrim(); }
   catch (e) { OD.hist = false; toast('⚠️ المتصفح ده مش بيحفظ هيستوري — السحبة هتشتغل عادي بس من غير زرار تحت'); }
   odHistDraw();
   odBoxOpen();
@@ -2209,7 +2219,7 @@ async function odPullAll() {
   P.end = P.cancel ? 'cancel' : 'done';
   P.sec = Math.round((Date.now() - P.t0) / 1000);
   odBusy = false; odBtns(false);
-  if (P.hist) { try { await odHistPut({ id: P.id, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores, fails: P.fails, cancel: P.cancel }); } catch (e) {} }
+  if (P.hist) { try { await odHistPut({ id: P.id, all: P.all, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores, fails: P.fails, cancel: P.cancel }); } catch (e) {} }
   odBoxDraw(); odHistDraw();
   const left = P.stores.length - P.ok - P.fails.length;
   toast(P.cancel ? '⏹ اتلغى — اتسحب ' + P.ok + ' محل' + (left ? '، وباقي ' + left + ' ما اتسحبوش' : '')
@@ -2224,9 +2234,9 @@ async function odPullStore(P, s) {
     P.ok++; P.fails = P.fails.filter(x => x !== s);
     if (P.hist) {
       // بنحفظ الأصناف اللي ليها مطلوب بس (الباقي عمره ما بيطلع في الإكسل) عشان الهيستوري يبقى خفيف
-      const rows = (d.rows || []).filter(r => (Number(r[2]) || 0) > 0 || odCalc(r, s).req > 0);
+      const rows = (d.rows || []).filter(r => P.all || (Number(r[2]) || 0) > 0 || odCalc(r, s).req > 0);
       try { await odHistRows(P.id, s, { rows, at: d.at || new Date().toISOString(), months: d.months || 1 });
-            await odHistPut({ id: P.id, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores }); } catch (e) {}
+            await odHistPut({ id: P.id, all: P.all, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores }); } catch (e) {}
     }
   } catch (e) {
     if (P.fails.indexOf(s) < 0) P.fails.push(s);
@@ -2271,7 +2281,7 @@ function odBoxDraw() {
   const notYet = Math.max(0, N - fin - busy);
   const barCls = P.end === 'done' && !P.fails.length ? ' ok' : P.paused ? ' pz' : '';
   $('odBoxIn').innerHTML =
-    '<div class="oh"><img src="../logo_wide.png" alt="مدقق"><h3>🔄 سحب فاتورة — كل المحلات<div style="font-size:12px;color:var(--muted);font-weight:600">سحبة ' + odHm(P.at) + ' · ' + esc(OD_RT[odRoundMode]) + '</div></h3>' +
+    '<div class="oh"><img src="../logo_wide.png" alt="مدقق"><h3>🔄 سحب فاتورة — كل المحلات<div style="font-size:12px;color:var(--muted);font-weight:600">سحبة ' + odHm(P.at) + ' · ' + esc(OD_RT[odRoundMode]) + (P.all ? ' · كل الأصناف' : '') + '</div></h3>' +
     '<button class="ib" title="تصغير — السحب هيكمّل" onclick="odBoxMin()">➖</button>' +
     (live ? '' : '<button class="ib" title="قفل" onclick="odBoxClose()">✕</button>') + '</div>' +
     '<div class="obody"><div class="onow ' + cls + '">' + esc(now) + '</div>' +
@@ -2319,10 +2329,10 @@ async function odViewStore(i) {
 }
 function odRenderModal() {
   const d = odData[odView]; if (!d) return;
-  const L = odLines(d.rows, odView);
+  const L = odLines(d.rows, odView), V = odAll ? odShow(d.rows, odView, true) : L;
   $('modal').classList.remove('hidden');
   let h = '<div class="mhead"><h3>🧾 طلب الفروع · ' + esc(sn(odView)) + '</h3>' +
-    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' + odXChip(odView) +
+    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' + odXChip(odView) + (odAll ? '<span class="chip c-wait">كل الأصناف</span>' : '') +
     '<span class="chip c-wait">التقريب: ' + esc(OD_RT[odRoundMode]) + '</span>' +
     (d.at ? '<span class="chip c-ok">اتسحب: ' + esc(stagFmtAt(d.at)) + '</span>' : '') +
     '<span style="flex:1"></span>' +
@@ -2330,9 +2340,9 @@ function odRenderModal() {
     '<button class="btn ghost" onclick="closeModal()">قفل</button></div>' +
     '<div class="stats">' + [['أصناف المحل', d.rows.length], ['أصناف هتتطلب', L.length], ['إجمالي الشراء', money(odSum(L)) + ' ج']]
       .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
-  if (!L.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف محتاجة تتطلب</div>'; return; }
+  if (!V.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف محتاجة تتطلب</div>'; return; }
   h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>البيان</th><th>المطلوب</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
-    L.map((x, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
+    V.map((x, i) => '<tr' + (x.qty > 0 ? '' : ' style="opacity:.6"') + '><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
       '<td class="num">' + num(x.req) + '</td><td class="num">' + num(x.unit) + '</td><td class="num"><b>' + num(x.ctn) + '</b></td><td class="num"><b>' + num(x.qty) + '</b></td><td class="num">' + money(x.qty * x.pay) + '</td></tr>').join('') +
     '</tbody></table>';
   $('mbox').innerHTML = h;
@@ -2362,16 +2372,17 @@ function odRowStyle(row, bold) {
   row.eachCell(c => { c.font = { name: 'Arial', size: 10, bold: !!bold }; c.alignment = { horizontal: 'center' }; });
   row.getCell(2).alignment = { horizontal: 'right' };
 }
-async function odFillStore(wb, store, d) {
+// all = كل الأصناف في التاب. وبيرجّع المطلوب بس دايمًا (علشان تاب «الإجمالي»)
+async function odFillStore(wb, store, d, all) {
   const ws = wb.addWorksheet(sheetName(store));
-  const L = odLines(d.rows, store);
+  const L = odShow(d.rows, store, all);
   await odHead(wb, ws, OD_COLS, 'طلب الفروع — ' + sn(store), 'بيان إحصائي عن ' + OD_MO(d.months) + ' · نوع الفاتورة: الكل · التقريب: ' + OD_RT[odRoundMode] + (d.at ? ' · اتسحب: ' + stagFmtAt(d.at) : '') + ' · ' + L.length + ' صنف',
     i => i === 1 ? 46 : i === 0 ? 6 : 13);
   L.forEach((x, i) => odRowStyle(ws.addRow([i + 1, x.name, x.cur, x.min, x.month, x.req, x.unit, x.ctn, x.qty, x.pay, Number((x.qty * x.pay).toFixed(2))])));
   odFilter(ws, OD_COLS.length, L.length);
   const tot = ws.addRow(['', 'الإجمالي', '', '', '', '', '', L.reduce((a, x) => a + x.ctn, 0), '', '', Number(odSum(L).toFixed(2))]);
   odRowStyle(tot, true);
-  return L;
+  return all ? L.filter(x => x.qty > 0) : L;
 }
 async function odFillTotal(wb, ws, per) {
   const stores = per.map(p => sn(p.store));
@@ -2403,8 +2414,8 @@ async function odXlsxStore(i) {
   odBusy = true;
   try {
     const d = await odGetStore(s, false);
-    if (!odLines(d.rows, s).length) toast('مفيش أصناف محتاجة تتطلب في ' + sn(s));
-    else { const wb = new ExcelJS.Workbook(); await odFillStore(wb, s, d); dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + sn(s) + ' - ' + odStamp() + '.xlsx'); }
+    if (!odShow(d.rows, s, odAll).length) toast('مفيش أصناف محتاجة تتطلب في ' + sn(s));
+    else { const wb = new ExcelJS.Workbook(); await odFillStore(wb, s, d, odAll); dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + sn(s) + (odAll ? ' - كل الأصناف' : '') + ' - ' + odStamp() + '.xlsx'); }
   } catch (e) { toast(msg(e)); }
   odBusy = false;
 }
@@ -2416,19 +2427,19 @@ async function odXlsxAll() {
   const ready = sel.filter(s => odData[s] || (odStatus[s] && odStatus[s].at));
   if (!ready.length) return toast('المحلات المتعلّمة لسه ما اتسحبتش — دوس «🔄 سحب فاتورة»');
   odBusy = true; odBtns(true); $('odProgress').classList.remove('hidden');
-  const per = [], fails = [];
+  const per = [], fails = [], all = odAll; // لو العلامة اتغيّرت والملف بيتجهّز، الملف كله يفضل بنفس الاختيار
   const wb = new ExcelJS.Workbook();
   const wsTot = wb.addWorksheet('الإجمالي'); // أول تاب
   for (let k = 0; k < ready.length; k++) {
     const s = ready[k];
     odProg('بيجهّز: ' + sn(s) + ' (' + (k + 1) + ' من ' + ready.length + ')', Math.round(k / ready.length * 100));
-    try { const d = await odGetStore(s, false); const lines = await odFillStore(wb, s, d); per.push({ store: s, lines }); }
+    try { const d = await odGetStore(s, false); const lines = await odFillStore(wb, s, d, all); per.push({ store: s, lines }); }
     catch (e) { fails.push(s); }
   }
   odProg('بيحفظ الملف…', 100);
   try {
     if (per.length) await odFillTotal(wb, wsTot, per); else wb.removeWorksheet(wsTot.id);
-    dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + (sel.length === odStores.length ? 'كل المحلات' : sel.length + ' محل') + ' - ' + odStamp() + '.xlsx');
+    dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + (sel.length === odStores.length ? 'كل المحلات' : sel.length + ' محل') + (all ? ' - كل الأصناف' : '') + ' - ' + odStamp() + '.xlsx');
   } catch (e) { toast(msg(e)); }
   $('odProgress').classList.add('hidden'); odBtns(false); odBusy = false;
   const miss = sel.length - ready.length;
