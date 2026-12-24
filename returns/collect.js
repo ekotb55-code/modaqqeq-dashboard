@@ -309,7 +309,7 @@ async function crConf() {
 function crConfDraw() {
   crBox('<h3>⚙️ تأكيد التحصيل</h3><div class="crm" style="line-height:1.8">🔒 الكاشير: لازم يكتب اسمه وكلمة المرور مع كل تحصيل.<br>⚡ تلقائي: بيتأكد بأكونت الفرع اللي في «ربط برامج البيع»، من غير ما الفرع يوافق بنفسه.</div>' +
     crUsers.map((x, i) => '<div class="crr"><div class="crcu"><div><b>' + esc(x.name) + '</b> <span class="crm">' + esc(x.role) + (x.me ? ' · إنت' : '') + '</span>' +
-      (x.auto && x.by ? '<div class="crm">فتحه ' + esc(x.by) + '</div>' : '') + (x.lock ? '<div class="crm">المدير بس اللي يغيّره</div>' : '') + '</div>' +
+      (x.auto && x.by ? '<div class="crm">فتحه ' + esc(x.by) + '</div>' : '') + (x.lock ? '<div class="crm">المدير بس اللي يغيّره</div>' : '') + (typeof cmBioRow === 'function' ? cmBioRow(x) : '') + '</div>' +
       '<div class="crsw"><button class="btn sm ' + (x.auto ? 'ghost' : 'green') + '"' + (x.lock ? ' disabled' : '') + ' onclick="crConfSet(' + i + ',false)">🔒 الكاشير</button><button class="btn sm ' + (x.auto ? '' : 'ghost') + '"' + (x.lock ? ' disabled' : '') + ' onclick="crConfSet(' + i + ',true)">⚡ تلقائي</button></div></div></div>').join('') +
     '<div class="crb2"><button class="btn ghost" onclick="closeModal()">قفل</button></div>');
 }

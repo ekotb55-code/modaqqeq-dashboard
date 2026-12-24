@@ -767,6 +767,7 @@ function start() {
     document.querySelector('main > .filters').classList.add('hidden');
     setTimeout(() => showTab('col'), 0);
     sdLoad();
+    if (window.cmStartUI) window.cmStartUI(); // ⚙️ إعدادات المحصّل (colme.js) - لو لسه بيتحمّل بيبدأ لوحده
     return;
   }
   const now = new Date(), from = new Date(now.getTime() - 6 * 864e5);
@@ -3151,6 +3152,7 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=6"></script>
+<script src="collect.js?v=7"></script>
+<script src="colme.js?v=1"></script>
 </body>
 </html>
