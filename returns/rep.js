@@ -2,7 +2,7 @@
 // بيشوف الفروع المنتظرة، يختار، يعمل سكان لكل صنف (كامل / مش كامل)، ويأكد ← المرتجع بيترفع لوحده.
 // بيستخدم من index.html: api / esc / sn / dt / toast / msg / $. السيرفر: RepReturns.gs
 (function () {
-  const S = { wait: [], done: [], cur: null, lines: [], extra: [], pend: {}, tab: 'left', q: '', saving: false, timer: null, poll: null, busy: false };
+  const S = { wait: [], done: [], cur: null, lines: [], extra: [], pend: {}, tab: 'left', q: '', saving: false, timer: null, poll: null, busy: false, at: 0, old: '', bio: false };
   const key = s => String(s || '').toLowerCase().replace(/[\u064B-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
   const digits = v => String(v == null ? '' : v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
   // القاعدة (22/12): المندوب ما بيكتبش أرقام. يا يستلم الكمية المكتوبة كاملة، يا الصنف يتلغي من المرتجع والفرع بيتبلّغ (got = 0)
@@ -13,7 +13,7 @@
   const css = document.createElement('style');
   css.textContent = `
   body.repmode .tabs, body.repmode #savBar, body.repmode .shareb, body.repmode main > *:not(#repSec) { display: none !important; }
-  body.repmode main { padding: 12px; max-width: 640px; }
+  body.repmode main { padding: calc(12px + env(safe-area-inset-top)) 12px 12px; max-width: 640px; }
   .rp-h { display: flex; align-items: center; gap: 10px; margin: 4px 2px 12px; } .rp-h h2 { margin: 0; flex: 1; font-size: 20px; color: var(--navy); }
   .rp-card { display: block; width: 100%; text-align: right; background: var(--sf); border-radius: 18px; box-shadow: var(--shadow); padding: 16px; margin-bottom: 12px; border: 2px solid transparent; color: var(--text); }
   .rp-card.mine { border-color: #F0883E; background: var(--soft); } .rp-card.lock { opacity: .65; }
@@ -45,13 +45,12 @@
   .rp-ask { background: #FFF4E5; color: #8A4B00; border-radius: 12px; padding: 10px 12px; margin: 6px 12px 0; font-weight: 700; }
   body.repmode #toast { z-index: 60; top: calc(14px + env(safe-area-inset-top)); bottom: auto; }
   body.repmode { background: var(--bg) !important; color: var(--text); zoom: var(--z, 1); }
-  body.repmode header { background: linear-gradient(135deg, var(--main), var(--main-2)) !important; }
-  body.repmode header #shareH, body.repmode header #instH, body.repmode header #me, body.repmode header .btn.ghost { display: none !important; }
-  body.repmode header .hbar { flex-wrap: nowrap; }
+  body.repmode header { display: none !important; } /* (24/12) من غير هيدر: الترحيب أول حاجة فوق، زي المحصّل */
   body.repmode input { background: var(--sf); color: var(--text); border-color: var(--line); } body.repmode input::placeholder { color: var(--muted); }
   body.repmode .btn.ghost { background: var(--sf); color: var(--navy); border-color: var(--line); } body.repmode .empty, body.repmode .mbox { background: var(--sf); color: var(--muted); } body.repmode .mbox .btn.ghost { color: var(--navy); }
   body.repmode .btn.soft { background: var(--soft); color: var(--navy); }
-  .rp-gear { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.18); color: #fff; display: grid; place-items: center; overflow: hidden; flex: none; border: 1.5px solid rgba(255,255,255,.45); } .rp-gear svg { width: 26px; height: 26px; }
+  .rp-find { width: 100%; margin: 0 0 12px; font-size: 16px; padding: 13px 16px; border-radius: 18px; box-shadow: var(--shadow); }
+  .rp-old { text-align: center; color: var(--muted); font-weight: 700; font-size: 13px; margin: 0 0 10px; }
   .st-av { position: relative; width: 96px; height: 96px; border-radius: 50%; margin: 2px auto 6px; padding: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; font-size: 40px; font-weight: 800; } .st-av img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } .st-av i { position: absolute; bottom: -2px; left: -2px; width: 34px; height: 34px; border-radius: 50%; background: var(--sf); display: grid; place-items: center; font-style: normal; font-size: 17px; box-shadow: var(--shadow); }
   .st-n { text-align: center; font-weight: 800; font-size: 20px; } .st-h { text-align: center; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 10px; }
   .st-r { display: flex; width: 100%; align-items: center; gap: 12px; padding: 13px 6px; background: none; color: var(--text); border-radius: 0; border-top: 1px solid var(--line); text-align: right; font-size: 17px; } .st-r > span:first-child { font-size: 21px; width: 28px; text-align: center; } .st-r .l { flex: 1; font-weight: 700; } .st-r .l small { display: block; color: var(--muted); font-weight: 600; font-size: 12.5px; }
@@ -63,12 +62,14 @@
   // ---------- ⚙️ الإعدادات (بتتحفظ على الموبايل) ----------
   const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
   // نفس ثيمات التطبيق المجمع (lib/skins.dart): [id, الاسم, الأساسي, الغامق, الخلفية, خلفية2, السطح, الكلام, الكلام الخفيف, ليلي]
-  const SKINS = [['classic', '💙 مدقق الأزرق', '#1479D3', '#0B4F95', '#F2F6FB', '#E4EEF9', '#FFFFFF', '#1B2633', '#6B7785', 0], ['mint', '🌿 نعناع', '#0E9F8C', '#07695E', '#EFFAF7', '#DDF4EE', '#FFFFFF', '#15302C', '#5E7A75', 0],
+  const SKINS = [['orange', '🧡 أبو سمرة', '#D9480F', '#B23A0A', '#F6F7FB', '#FFF1EA', '#FFFFFF', '#17212E', '#6B7785', 0], ['classic', '💙 مدقق الأزرق', '#1479D3', '#0B4F95', '#F2F6FB', '#E4EEF9', '#FFFFFF', '#1B2633', '#6B7785', 0], ['mint', '🌿 نعناع', '#0E9F8C', '#07695E', '#EFFAF7', '#DDF4EE', '#FFFFFF', '#15302C', '#5E7A75', 0],
     ['sunset', '🌅 غروب', '#F2643B', '#D6336C', '#FFF5EF', '#FFE6DA', '#FFFFFF', '#3A1F1A', '#8A6A62', 0], ['lavender', '💜 لافندر', '#7C5CD6', '#4E3AA6', '#F6F2FF', '#EAE2FF', '#FFFFFF', '#261D3D', '#746A8C', 0],
     ['night', '🌙 ليل أزرق', '#1E88E5', '#0A2A4F', '#0D1726', '#20385A', '#172A44', '#EAF2FF', '#8FA6C4', 1], ['gold', '✨ فحمي ذهبي', '#C9A24A', '#8A6A1F', '#141414', '#38332A', '#242424', '#F5EFE3', '#A89F8C', 1]];
-  const SIZES = [[.82, 'صغير جدًا'], [.91, 'صغير'], [1, 'وسط'], [1.1, 'كبير شوية'], [1.2, 'كبير'], [1.32, 'كبير جدًا']];
-  const skinId = () => SKINS.some(k => k[0] === ls('rep_skin')) ? ls('rep_skin') : 'classic';
-  const sizeI = () => { const x = parseInt(ls('rep_size'), 10); return x >= 0 && x < SIZES.length ? x : 2; };
+  // 📏 7 درجات زي المحصّل (24/12). اللي كان مختار من الـ6 القديمة (rep_size) بيتحوّل لأقرب درجة
+  const SIZES = [[.8, 'صغير جدًا'], [.88, 'صغير'], [.94, 'صغير شوية'], [1, 'وسط'], [1.08, 'كبير شوية'], [1.18, 'كبير'], [1.3, 'كبير جدًا']];
+  if (ls('rep_size7') === null && ls('rep_size') !== null) { const o = [0, 1, 3, 4, 5, 6][parseInt(ls('rep_size'), 10)]; if (o !== undefined) ls('rep_size7', String(o)); }
+  const skinId = () => SKINS.some(k => k[0] === ls('rep_skin')) ? ls('rep_skin') : 'orange';
+  const sizeI = () => { const x = parseInt(ls('rep_size7'), 10); return x >= 0 && x < SIZES.length ? x : 3; };
   function applyLook() {
     const k = SKINS.find(x => x[0] === skinId()), b = document.body.style;
     const v = { '--main': k[2], '--main-2': k[3], '--bg': k[4], '--soft': k[5], '--sf': k[6], '--text': k[7], '--muted': k[8], '--navy': k[9] ? k[7] : k[3], '--line': k[9] ? 'rgba(255,255,255,.16)' : '#E3E8F0', '--z': SIZES[sizeI()][0] };
@@ -94,33 +95,62 @@
       acc = true;
       if (!j.photo) { ph = null; ls(phK(), null); } else if (j.image) { ph = { id: j.photo, img: 'data:image/jpeg;base64,' + j.image }; ls(phK(), JSON.stringify(ph)); }
     } catch (e) { acc = false; }
-    paintGear();
+    paintAv();
   }
-  const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>';
-  const gear = document.createElement('button'); gear.className = 'rp-gear'; gear.type = 'button'; gear.title = 'الإعدادات'; gear.setAttribute('aria-label', 'الإعدادات'); gear.innerHTML = GEAR;
-  gear.onclick = () => settings();
-  function paintGear() { const a = document.querySelector('.st-av'); if (a) a.innerHTML = avIn(); }
+  function paintAv() { const a = document.querySelector('.st-av'); if (a) a.innerHTML = avIn(); hello(); }
   const avIn = () => (ph && ph.img ? '<img src="' + esc(ph.img) + '" alt="صورتك">' : esc(String(me || '؟').trim().charAt(0))) + (acc ? '<i>📷</i>' : '');
   const row = (id, ic, l, sub, end) => '<button class="st-r" type="button" id="' + id + '"><span>' + ic + '</span><span class="l">' + l + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (end || '') + '</button>';
+  // 👋 الترحيب (نفس شكل المحصّل - الستايل والأدوات من colme.js)
+  const hi = document.createElement('div'); hi.className = 'cmhi';
+  const isToday = d => !!d && new Date(d).toDateString() === new Date().toDateString();
+  function hello() {
+    const K = window.cmKit; if (!K || !armed) return;
+    const n = new Set(S.wait.map(r => r.store)).size, got = S.done.filter(r => r.wh !== 'اتلغى' && isToday(r.repDone)).length, chips = [];
+    if (S.at) chips.push(n ? '🏪 ' + n + ' فرع منتظر' : '✅ مفيش فروع منتظرة', '✅ استلمت النهارده ' + got + ' مرتجع');
+    hi.innerHTML = '<button class="av" type="button" aria-label="الإعدادات">' + K.avHtml(ph, me) + '</button><div class="tx"><div class="g">' + K.greet() + ' يا ' + esc(K.first(me)) + ' 👋</div><div class="d">' + esc(new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })) + '</div>' +
+      (chips.length ? '<div class="ch">' + chips.map(c => '<span>' + c + '</span>').join('') + '</div>' : '') + '</div><button class="st" type="button" aria-label="الإعدادات">' + K.GEAR + '</button>';
+    hi.querySelector('.av').onclick = hi.querySelector('.st').onclick = () => settings();
+  }
+  // 📦 الانترو: كراتين ومنتجات نازلة (شكل المحصّل بالظبط بس بدل الفلوس)
+  function drawBox(x, z, p) {
+    x.lineWidth = 2;
+    if (p.k) { // علبة منتج
+      const w = z * .4, h = z * .62, c = ['#2FA36B', '#3B82F6', '#EC5F8B', '#FFC93C'][Math.floor(p.c * 4)];
+      x.fillStyle = c; x.strokeStyle = 'rgba(0,0,0,.28)'; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h);
+      x.fillStyle = '#fff'; x.fillRect(-w / 2 + 2, -h * .08, w - 4, h * .3); x.fillStyle = '#334155'; x.fillRect(-w * .3, -h / 2 - h * .16, w * .6, h * .16);
+    } else { // كرتونة
+      const w = z * .92, h = z * .7;
+      x.fillStyle = '#D9A066'; x.strokeStyle = '#8A5A2B'; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h);
+      x.fillStyle = '#F3D9B1'; x.fillRect(-w * .09, -h / 2 + 1, w * .18, h - 2);
+      x.beginPath(); x.moveTo(-w / 2, -h * .2); x.lineTo(w / 2, -h * .2); x.stroke();
+    }
+  }
+  window.repIntro = function (fromLoad) {
+    hello();
+    const n = new Set(S.wait.map(r => r.store)).size;
+    window.cmKit.intro(fromLoad, { ph, line: n ? '🏪 ' + n + ' فرع منتظر' : 'يلا بينا نستلم 💪', draw: drawBox, offer: () => S.bio && !S.cur && !sh });
+  };
   let viaPop = false, swallow = false;
   async function settings() {
-    const inst = !$('instH').classList.contains('hidden');
+    const K = window.cmKit, inst = !$('instH').classList.contains('hidden'), bio = K && K.bioMine(), bioOk = K && (bio || S.bio) && await K.bioAvail();
+    if (sh || S.cur) return; // فتح حاجة تانية في الثانية دي
     history.pushState({ rep: 2 }, ''); viaPop = false;
     const v = await sheet('<button class="st-av" id="stAv" type="button" aria-label="صورتك">' + avIn() + '</button><div class="st-n">' + esc(me) + '</div><div class="st-h">🚚 مندوب' + (acc ? ' · دوس على الصورة تغيّرها' : '') + '</div>' +
       '<div class="st-r"><span>🎨</span><span class="l">الثيم</span></div><div class="st-sk">' + SKINS.map(k => '<button type="button" data-sk="' + k[0] + '" style="background:' + k[4] + ';color:' + k[7] + '"><b style="background:linear-gradient(135deg,' + k[2] + ',' + k[3] + ')"></b>' + k[1] + '</button>').join('') + '</div>' +
-      '<div class="st-r"><span>🔠</span><span class="l">حجم التطبيق<small>الكتابة والزراير كلها</small></span></div><div class="st-z"><button type="button" data-z="1" style="font-size:25px" aria-label="كبّر" dir="ltr">أ+</button><span id="stZ"></span><button type="button" data-z="-1" style="font-size:16px" aria-label="صغّر" dir="ltr">أ-</button></div>' +
+      '<div class="st-r"><span>🔠</span><span class="l">حجم الشاشة<small>7 درجات · الكتابة والزراير كلها</small></span></div><div class="st-z"><button type="button" data-z="1" style="font-size:25px" aria-label="كبّر" dir="ltr">أ+</button><span id="stZ"></span><button type="button" data-z="-1" style="font-size:16px" aria-label="صغّر" dir="ltr">أ-</button></div>' +
+      (bioOk ? row('stBio', '👆', 'الدخول بالبصمة', bio ? 'متفعّلة على الموبايل ده' : 'تفتح التطبيق بصباعك بدل كلمة السر', '<span class="cm-tg' + (bio ? ' on' : '') + '"></span>') : '') +
       row('stShare', '🔗', 'مشاركة التطبيق', 'اللينك وصورة QR') + (inst ? row('stInst', '📲', 'حمّل التطبيق على الموبايل') : '') +
       (acc ? row('stPass', '🔑', 'تغيير كلمة السر') : '') + row('stOut', '🚪', '<span style="color:var(--red)">خروج</span>') +
       '<button class="btn ghost" data-v="" style="margin-top:10px">قفل</button>', el => {
-      const paint = () => { el.querySelectorAll('[data-sk]').forEach(b => b.classList.toggle('on', b.dataset.sk === skinId())); el.querySelector('#stZ').textContent = SIZES[sizeI()][1]; };
+      const paint = () => { el.querySelectorAll('[data-sk]').forEach(b => b.classList.toggle('on', b.dataset.sk === skinId())); el.querySelector('#stZ').textContent = SIZES[sizeI()][1] + ' (' + (sizeI() + 1) + ' من 7)'; };
       paint();
       el.addEventListener('click', e => {
         const k = e.target.closest('[data-sk]'), z = e.target.closest('[data-z]');
         if (k) { ls('rep_skin', k.dataset.sk); applyLook(); paint(); }
-        if (z) { ls('rep_size', String(Math.max(0, Math.min(SIZES.length - 1, sizeI() + Number(z.dataset.z))))); applyLook(); paint(); }
+        if (z) { ls('rep_size7', String(Math.max(0, Math.min(SIZES.length - 1, sizeI() + Number(z.dataset.z))))); applyLook(); paint(); }
       });
       const go = (id, val) => { const b = el.querySelector('#' + id); if (b) b.onclick = () => shClose(val); };
-      go('stShare', 'share'); go('stInst', 'inst'); go('stPass', 'pass'); go('stOut', 'out'); if (acc) go('stAv', 'photo');
+      go('stShare', 'share'); go('stInst', 'inst'); go('stPass', 'pass'); go('stOut', 'out'); go('stBio', 'bio'); if (acc) go('stAv', 'photo');
     });
     if (!viaPop) { swallow = true; history.back(); } // الرجوع ده بتاعنا: ما يقفلش النافذة اللي هتتفتح بعده
     viaPop = false;
@@ -128,12 +158,13 @@
     if (v === 'inst') return install();
     if (v === 'photo') return photo();
     if (v === 'pass') return passwd();
-    if (v === 'out' && await ask('تخرج من حسابك؟', 'هتحتاج تدخل بكلمة السر تاني.', 'خروج', true)) logout();
+    if (v === 'bio') return bio ? K.bioOff(ask) : K.bioOn();
+    if (v === 'out' && await ask('تخرج من حسابك؟', bio ? 'تقدر تدخل تاني بالبصمة.' : 'هتحتاج تدخل بكلمة السر تاني.', 'خروج', true)) logout();
   }
   async function photo() {
     const v = await sheet('<h3 style="text-align:center">صورتك</h3><button class="btn" data-v="cam">📷 صوّر نفسك</button><button class="btn soft" data-v="gal">🖼️ صورة من المعرض</button>' + (ph ? '<button class="btn ghost" data-v="del" style="color:var(--red)">شيل الصورة</button>' : '') + '<button class="btn ghost" data-v="">رجوع</button>');
     if (!v) return;
-    if (v === 'del') { try { await mapi('repPhoto', { image: '' }); ph = null; ls(phK(), null); toast('الصورة اتشالت'); } catch (e) { toast(msg(e)); } return; }
+    if (v === 'del') { try { await mapi('repPhoto', { image: '' }); ph = null; ls(phK(), null); paintAv(); toast('الصورة اتشالت'); } catch (e) { toast(msg(e)); } return; }
     const f = document.createElement('input'); f.type = 'file'; f.accept = 'image/*'; if (v === 'cam') f.setAttribute('capture', 'user');
     f.onchange = async () => {
       if (!f.files[0]) return;
@@ -144,7 +175,7 @@
         const m = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 360;
         c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 360, 360); URL.revokeObjectURL(u);
         const d = c.toDataURL('image/jpeg', .82), j = await mapi('repPhoto', { image: d.split(',')[1] });
-        ph = { id: j.photo, img: d }; ls(phK(), JSON.stringify(ph)); toast('الصورة اتحفظت ✓');
+        ph = { id: j.photo, img: d }; ls(phK(), JSON.stringify(ph)); paintAv(); toast('الصورة اتحفظت ✓');
       } catch (e) { toast(msg(e)); }
     };
     f.click();
@@ -157,7 +188,7 @@
       if (n.length < 4) return void (e.textContent = 'كلمة السر لازم 4 حروف أو أرقام على الأقل');
       if (n !== q('pR').value.trim()) return void (e.textContent = 'الكلمتين الجداد مش زي بعض');
       b.disabled = true; b.textContent = 'بيحفظ…';
-      try { await mapi('repPass', { old: o, next: n }); shClose(); toast('كلمة السر اتغيرت ✓'); }
+      try { await mapi('repPass', { old: o, next: n }); const t = window.cmKit ? await window.cmKit.bioRenew() : ''; shClose(); toast('كلمة السر اتغيرت ✓' + t); }
       catch (x) { e.textContent = msg(x); b.disabled = false; b.textContent = 'حفظ'; }
     };
   });
@@ -174,19 +205,28 @@
 
   // ---------- الفروع المنتظرة ----------
   const sec = document.createElement('div'); sec.id = 'repSec';
+  const find = document.createElement('input'); find.className = 'rp-find'; find.type = 'search'; find.placeholder = '🔍 دوّر على فرع'; find.autocomplete = 'off'; find.setAttribute('aria-label', 'دوّر على فرع');
+  const box = document.createElement('div'); sec.append(hi, find, box);
+  find.oninput = () => home();
+  // 💾 آخر قايمة محفوظة على الموبايل: بتظهر فورًا وبعدين بتتحدّث (الاستلام نفسه السيرفر هو اللي بيأكده)
+  const cacheK = () => 'rep_cache_' + me;
+  function cacheShow() {
+    try { const c = JSON.parse(ls(cacheK()) || 'null'); if (!c || !isToday(c.at)) return false; S.wait = c.wait || []; S.done = c.done || []; S.at = c.at; S.old = 'بيحدّث القايمة…'; home(); return true; } catch (e) { return false; }
+  }
   function home() {
-    const by = {};
-    S.wait.forEach(r => { (by[r.store] = by[r.store] || []).push(r); });
+    const by = {}, fq = key(find.value), hit = r => !fq || key(sn(r.store)).includes(fq) || key(r.store).includes(fq), wait = S.wait.filter(hit), done = S.done.filter(hit);
+    hello();
+    wait.forEach(r => { (by[r.store] = by[r.store] || []).push(r); });
     const stores = sSort(Object.keys(by));
     const chip = t => '<span class="chip ' + (t === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(t) + '</span>';
-    sec.innerHTML = '<div class="rp-h"><h2>↩️ الفروع المنتظرة (' + stores.length + ')</h2><button class="btn soft" data-a="reload">🔄 تحديث</button></div>' +
+    box.innerHTML = (S.old ? '<div class="rp-old">' + esc(S.old) + '</div>' : '') + '<div class="rp-h"><h2>↩️ الفروع المنتظرة (' + stores.length + ')</h2><button class="btn soft" data-a="reload">🔄 تحديث</button></div>' +
       (stores.length ? stores.map(s => by[s].map(r => {
         const lock = r.rep && !r.mine;
         return '<button class="rp-card' + (r.mine ? ' mine' : lock ? ' lock' : '') + '" data-a="open" data-id="' + esc(r.id) + '"><div class="rp-row"><span class="nm">🏪 ' + esc(sn(s)) + '</span><span class="sp"></span>' + chip(r.type) + '</div>' +
           '<div class="mt">مرتجع رقم ' + r.no + ' · ' + r.items + ' صنف · ' + num(r.qty) + ' قطعة · اتعمل ' + dt(r.at) + '</div>' +
           (r.mine ? '<div class="mt" style="color:#B45309">▶ كمّل الاستلام</div>' : lock ? '<div class="mt" style="color:#B45309">🔒 بيستلمه ' + esc(r.rep) + '</div>' : '') + '</button>';
-      }).join('')).join('') : '<div class="empty">✅ مفيش مرتجعات منتظرة دلوقتي</div>') +
-      (S.done.length ? '<div class="rp-h" style="margin-top:22px"><h2 style="font-size:17px">اللي استلمته (آخر يومين)</h2></div>' + S.done.map(r =>
+      }).join('')).join('') : '<div class="empty">' + (fq ? 'مفيش فرع منتظر بالاسم ده' : '✅ مفيش مرتجعات منتظرة دلوقتي') + '</div>') +
+      (done.length ? '<div class="rp-h" style="margin-top:22px"><h2 style="font-size:17px">اللي استلمته (آخر يومين)</h2></div>' + done.map(r =>
         '<div class="rp-card"><div class="rp-row"><b>' + esc(sn(r.store)) + '</b> <span class="mt" style="margin:0">رقم ' + r.no + ' · ' + r.items + ' صنف · ' + dt(r.repDone) + '</span><span class="sp"></span>' + stateChip(r) + '</div>' + showBtn(r) + '</div>').join('') : '');
   }
   // المندوب يظهر المرتجع للكاشير اللي فاتح (حتى لو اتخفى أو اتطبع)
@@ -210,10 +250,11 @@
     return r.posId ? '<span class="chip c-ok">✓ اترفع #' + esc(r.posId) + '</span>' : '<span class="chip c-warn">✓ اتأكد - المخزن هيرفعه</span>';
   }
   async function reload(first) {
-    if (first) sec.innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
+    if (first && !S.at) box.innerHTML = '<div class="empty">بيحمّل الفروع…</div>';
     try {
       const j = await api('repList', { disp: first ? 1 : 0 });
-      S.wait = j.wait || []; S.done = j.done || [];
+      S.wait = j.wait || []; S.done = j.done || []; S.bio = !!j.bio; S.at = Date.now(); S.old = '';
+      ls(cacheK(), JSON.stringify({ wait: S.wait, done: S.done, at: S.at }));
       if (j.disp) {
         const n = {}, o = {};
         Object.keys(j.disp.names || {}).forEach(k => { n[sdK(k)] = j.disp.names[k]; });
@@ -222,12 +263,13 @@
       }
       home();
     } catch (e) {
-      if (first) sec.innerHTML = '<div class="empty">' + esc(msg(e)) + '<br><br><button class="btn" data-a="reload">جرّب تاني</button></div>'; else toast(msg(e));
+      if (S.old) { S.old = '⚠️ دي آخر قايمة محفوظة (الساعة ' + new Date(S.at).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' }) + ') - دوس «تحديث»'; home(); }
+      if (first && !S.at) box.innerHTML = '<div class="empty">' + esc(msg(e)) + '<br><br><button class="btn" data-a="reload">جرّب تاني</button></div>'; else toast(msg(e));
     }
   }
   sec.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b) return;
-    if (b.dataset.a === 'reload') return reload(!S.wait.length && !S.done.length);
+    if (b.dataset.a === 'reload') return reload(!S.at);
     if (b.dataset.a === 'show') return showIt(b.dataset.id, b);
     const r = S.wait.find(x => x.id === b.dataset.id); if (r) open(r, b);
   });
@@ -536,11 +578,12 @@
 
   window.repStartUI = function () {
     if (armed) return; armed = true;
-    applyLook(); document.querySelector('header .hbar').appendChild(gear); loadMe();
+    applyLook(); try { ph = JSON.parse(ls(phK()) || 'null'); } catch (e) {}
     document.querySelector('main').appendChild(sec); document.body.appendChild(scr);
     $('rpQ').addEventListener('input', e => { S.q = digits(e.target.value); draw(); });
     $('rpQ').addEventListener('keydown', e => { if (e.key === 'Enter') { const v = digits(e.target.value).trim(); if (/^\d{3,}$/.test(v)) { e.target.value = ''; S.q = ''; e.target.blur(); draw(); onCode(v); } } });
-    reload(true);
+    cacheShow(); hello(); loadMe(); reload(true);
+    if (window.cmKit) window.repIntro(false); // لسه داخل. في الجلسة المحفوظة colme.js بيناديه أول ما يتحمّل
     setInterval(() => { if (!S.cur && !document.hidden) reload(); }, 60000);
   };
   if (typeof isRep === 'function' && isRep() && document.body.classList.contains('repmode')) window.repStartUI();

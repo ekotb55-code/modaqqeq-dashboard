@@ -204,9 +204,8 @@
       b.disabled = true; b.textContent = 'بيحفظ…';
       try {
         await mapi('colPass', { old: o, next: n });
-        const bio = bioGet();
-        if (bio) { try { const j = await api('colBioOn', { dev: 'بعد تغيير كلمة السر', old: bio.id }); ls('col_bio', JSON.stringify(Object.assign(bio, { id: j.id, key: j.key }))); } catch (x) { ls('col_bio', null); } }
-        shClose(); toast('كلمة السر اتغيرت ✓' + (bio && bioGet() ? ' — والبصمة شغالة زي ما هي' : bio ? ' — فعّل البصمة تاني من الإعدادات' : ''));
+        const t = await bioRenew();
+        shClose(); toast('كلمة السر اتغيرت ✓' + t);
       } catch (x) { e.textContent = msg(x); b.disabled = false; b.textContent = 'حفظ'; }
     };
   });
@@ -235,6 +234,9 @@
   const unb64 = s => Uint8Array.from(atob(String(s).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
   const rnd = n => crypto.getRandomValues(new Uint8Array(n));
   function bioGet() { try { const b = JSON.parse(ls('col_bio') || 'null'); return b && b.cred && b.id && b.key && b.email ? b : null; } catch (e) { return null; } }
+  // المندوب (rep.js) بيستخدم نفس البصمة: على موبايل مشترك، بصمة حد تاني ما تقفلش عليه
+  const repOn = () => document.body.classList.contains('repmode');
+  const bioMine = () => { const b = bioGet(); return b && (!repOn() || b.name === me) ? b : null; };
   let bioOkC = null;
   async function bioAvail() {
     if (bioOkC !== null) return bioOkC;
@@ -259,15 +261,21 @@
       toast('👆 الدخول بالبصمة اتفعّل ✓');
     } catch (e) { toast(fpErr(e)); }
   }
-  async function bioOff() {
+  async function bioOff(askFn) {
     const b = bioGet(); if (!b) return;
-    if (!(await ask('تلغي الدخول بالبصمة؟', 'هتدخل بكلمة السر بعد كده على الموبايل ده.', 'إلغاء البصمة', true))) return;
+    if (!(await (askFn || ask)('تلغي الدخول بالبصمة؟', 'هتدخل بكلمة السر بعد كده على الموبايل ده.', 'إلغاء البصمة', true))) return;
     try { await api('colBioOff', { id: b.id }); } catch (e) {}
     ls('col_bio', null); toast('البصمة اتلغت');
   }
+  // بعد تغيير كلمة السر: مفتاح جديد على نفس البصمة ← بيرجّع آخر الرسالة
+  async function bioRenew() {
+    const bio = bioMine(); if (!bio) return '';
+    try { const j = await api('colBioOn', { dev: 'بعد تغيير كلمة السر', old: bio.id }); ls('col_bio', JSON.stringify(Object.assign(bio, { id: j.id, key: j.key }))); return ' — والبصمة شغالة زي ما هي'; }
+    catch (x) { ls('col_bio', null); return ' — فعّل البصمة تاني من الإعدادات'; }
+  }
   // أول دخول بكلمة السر على موبايل فيه بصمة: نسأل مرة واحدة
   async function bioOffer() {
-    if (bioGet() || ls('col_bio_ask') === me || !(await bioAvail())) return;
+    if (bioMine() || ls('col_bio_ask') === me || !(await bioAvail())) return;
     ls('col_bio_ask', me);
     if (await ask('👆 تدخل بالبصمة المرة الجاية؟', 'تفتح التطبيق بصباعك من غير ما تكتب كلمة السر. تقدر تلغيها في أي وقت من ⚙️ الإعدادات.', 'فعّل البصمة')) bioOn();
   }
@@ -292,7 +300,8 @@
   }
   async function loginBtn() {
     const b = bioGet(); if (!b || token || !(await bioAvail()) || document.getElementById('cmBioL')) return;
-    const p = phOf(b.name), x = document.createElement('button'); x.id = 'cmBioL'; x.type = 'button'; x.className = 'cmbio';
+    let p = phOf(b.name); if (!p) try { p = JSON.parse(ls('rep_ph_' + b.name) || 'null'); } catch (e) {}
+    const x = document.createElement('button'); x.id = 'cmBioL'; x.type = 'button'; x.className = 'cmbio';
     x.innerHTML = '<span class="av">' + avHtml(p, b.name) + '</span><span>👆 ادخل بالبصمة — ' + esc(first(b.name)) + '</span>';
     x.onclick = () => bioLogin(x);
     const card = document.querySelector('#login .login-card'), h = card && card.querySelector('h2'); if (h) h.after(x);
@@ -305,12 +314,13 @@
     try { const c = cacheGet(), mine = c && c.cr && (c.cr.hands || []).find(x => x.me); if (mine && mine.amount) return '👛 معاك دلوقتي ' + money(mine.amount) + ' ج'; } catch (e) {}
     return 'يلا بينا نحصّل 💪';
   }
-  function rain(cv, done) {
+  function rain(cv, done, draw) {
     const dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight, x = cv.getContext('2d');
     cv.width = W * dpr; cv.height = H * dpr; x.scale(dpr, dpr);
     const sz = Math.max(26, Math.min(48, W / 9)), cols = Math.ceil(W / (sz * .5)), pile = new Array(cols).fill(0), ps = [];
-    for (let i = 0; i < Math.round(W / 6); i++) ps.push({ x: Math.random() * W, y: -Math.random() * H * 1.3 - sz, v: H / 70 + Math.random() * H / 110, r: Math.random() * 6.3, vr: (Math.random() - .5) * .16, k: Math.random() < .3, done: false });
+    for (let i = 0; i < Math.round(W / 6); i++) ps.push({ x: Math.random() * W, y: -Math.random() * H * 1.3 - sz, v: H / 70 + Math.random() * H / 110, r: Math.random() * 6.3, vr: (Math.random() - .5) * .16, k: Math.random() < .3, c: Math.random(), done: false });
     const bill = p => {
+      if (draw) { x.save(); x.translate(p.x, p.y); x.rotate(p.r); draw(x, sz, p); x.restore(); return; }
       x.save(); x.translate(p.x, p.y); x.rotate(p.r);
       if (p.k) { x.fillStyle = '#FFC93C'; x.strokeStyle = '#B07A00'; x.lineWidth = 2; x.beginPath(); x.arc(0, 0, sz * .27, 0, 6.3); x.fill(); x.stroke(); x.beginPath(); x.arc(0, 0, sz * .14, 0, 6.3); x.stroke(); }
       else { const w = sz, h = sz * .52; x.fillStyle = '#5DBB63'; x.strokeStyle = '#2E7D32'; x.lineWidth = 2; x.fillRect(-w / 2, -h / 2, w, h); x.strokeRect(-w / 2, -h / 2, w, h); x.fillStyle = '#E8F8EC'; x.beginPath(); x.arc(0, 0, h * .28, 0, 6.3); x.fill(); }
@@ -329,17 +339,18 @@
     raf = requestAnimationFrame(fr);
     return () => { stop = true; cancelAnimationFrame(raf); };
   }
-  function intro(fromLoad) {
+  // opt (المندوب): { ph, line, draw, offer } - من غيره = المحصّل زي ما هو
+  function intro(fromLoad, opt) {
     if (document.querySelector('.cmintro')) return;
-    const b = bioGet(), needFp = !!b && fromLoad && !unlockedNow, cs = getComputedStyle(document.body);
+    const b = bioMine(), needFp = !!b && fromLoad && !unlockedNow, cs = getComputedStyle(document.body);
     const o = document.createElement('div'); o.className = 'cmintro';
     o.style.background = 'linear-gradient(165deg,' + (cs.getPropertyValue('--main').trim() || '#D9480F') + ',' + (cs.getPropertyValue('--main-2').trim() || '#B23A0A') + ')';
-    o.innerHTML = '<canvas aria-hidden="true"></canvas><div class="in"><div class="av">' + avHtml(ph || phOf(), me) + '</div><h2>' + greet() + ' يا ' + esc(first(me)) + ' 👋</h2><p>' + esc(introLine()) + '</p>' +
+    o.innerHTML = '<canvas aria-hidden="true"></canvas><div class="in"><div class="av">' + avHtml(opt ? opt.ph : ph || phOf(), me) + '</div><h2>' + greet() + ' يا ' + esc(first(me)) + ' 👋</h2><p>' + esc(opt ? opt.line : introLine()) + '</p>' +
       (needFp ? '<button class="cmfp" type="button" aria-label="افتح بالبصمة">' + FP + '</button><div class="err"></div><button class="lnk" type="button">ادخل بكلمة السر</button>' : '') + '</div>';
     document.documentElement.appendChild(o);
     let stopRain = () => {};
-    const end = () => { if (o.classList.contains('out')) return; o.classList.add('out'); setTimeout(() => { stopRain(); o.remove(); }, 480); if (!bioGet()) setTimeout(bioOffer, 900); };
-    stopRain = rain(o.querySelector('canvas'));
+    const end = () => { if (o.classList.contains('out')) return; o.classList.add('out'); setTimeout(() => { stopRain(); o.remove(); }, 480); if (!bioMine()) setTimeout(() => { if (!opt || opt.offer()) bioOffer(); }, 900); };
+    stopRain = rain(o.querySelector('canvas'), null, opt && opt.draw);
     if (!needFp) { const t = setTimeout(end, 3300); o.onclick = () => { clearTimeout(t); end(); }; return; }
     const go = async () => {
       const e = o.querySelector('.err'); e.textContent = '';
@@ -508,6 +519,9 @@
     layout();
     paintAv(); cacheShow(); hello(); loadMe();
   };
+  // نفس الأدوات لشاشة المندوب (rep.js)
+  window.cmKit = { greet, first, avHtml, GEAR, bioAvail, bioMine, bioOn, bioOff, bioRenew, intro };
+  if (repOn() && window.repIntro) window.repIntro(true); // جلسة محفوظة: rep.js اتحمّل قبل الملف ده
   hookCr();
   if (colOn()) window.cmStartUI(true);
   else if (!token) { loginBtn(); }
