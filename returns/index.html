@@ -448,6 +448,8 @@
   .ord-note { background: #fff; border-radius: 16px; padding: 10px 14px; border-inline-start: 5px solid var(--acc); box-shadow: 0 4px 14px rgba(11,61,110,.05); color: var(--muted); font-size: 13px; margin: 10px 2px; line-height: 1.9; }
   .od-selbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 2px 0; }
   .od-selbar #odSelN { font-weight: 800; color: var(--navy); font-size: 14px; }
+  .tbl tr.od-zero > td { background: #FFF1B8 !important; color: #5B4700 !important; }
+  .od-zchip { background: #FFF1B8 !important; color: #5B4700 !important; }
   .od-all { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; cursor: pointer; padding: 8px 12px; border-radius: 12px; border: 1px solid rgba(128,140,160,.35); white-space: nowrap; }
   .od-ck { width: 20px; height: 20px; accent-color: #2F9E44; cursor: pointer; vertical-align: middle; }
   #odList tr.off td { opacity: .5; } #odList tr.off td:first-child { opacity: 1; }
@@ -647,7 +649,8 @@
       <div class="ord-note">بيسحب من سيستم كل محل نفس شاشة «إنشاء فاتورة»: نوع الفاتورة «الكل» + «بيان إحصائي الحد الأدنى للكمية» عن شهر أو شهرين أو 3 حسب عمود «مدة الطلب» في تاب «ربط برامج البيع» — <b>من غير ما يحفظ أي حاجة في السيستم</b>. المحل اللي قصاده «لا» في عمود «طلب الفروع» مش بيظهر هنا.
         المطلوب = الحد الأدنى − الكمية الحالية + بيان الشهر (زي السيستم). التقريب بيتطبّق على عدد الكراتين (وحدة الطلب): «لأقرب واحد صحيح» = من نص الكرتونة وطالع كرتونة وأقل من النص ما يتطلبش · «لأعلى» = أي كسر كرتونة · «لأدنى» = الكسر يتشال · ولو ما علّمتش على حاجة = من غير تقريب (وده اللي الصفحة بتفتح عليه كل مرة).
         «ملف واحد» = تاب لكل محل + تاب «الإجمالي» لكل الأصناف المطلوبة.
-        «كل الأصناف» ☑ = العرض والإكسل والسحبة الجديدة بكل أصناف المحل، حتى اللي مش مطلوب (قدامه 0) — و«الإجمالي» بيفضل بالمطلوب بس.
+        «كل الأصناف» ☑ = العرض والإكسل والسحبة الجديدة بكل أصناف المحل، حتى اللي مش مطلوب (قدامه 0 ولونه أصفر) — و«الإجمالي» بيفضل بالمطلوب بس.
+        أصناف الخدمة (اللي في اسمها «عررض» أو «باللقطعة») مش بتظهر خالص.
         «🔄 سحب فاتورة» = سحبة جديدة للمحلات المتعلّمة ☑ بس (5 محلات في نفس الوقت)، و«حمّل الكل» بينزّل المتعلّمة بس — العلامة بتفضل زي ما هي بعد التحديث، وكل سحبة بيتعمل لها زرار بالساعة تحت الزرار ينزّل إكسل السحبة دي — بيتحفظ آخر 4 سحبات على الجهاز ده.</div>
       <div id="odLock" class="ord-lock hidden"></div>
       <div id="odProgress" class="hidden" style="margin:12px 0"></div>
@@ -2000,8 +2003,12 @@ function odSetAll(on) {
   odAll = !!on;
   if (odView && !$('modal').classList.contains('hidden')) odRenderModal();
 }
-function odShow(rows, store, all) { return all ? (rows || []).map(r => odCalc(r, store)) : odLines(rows, store); }
-function odLines(rows, store) { return (rows || []).map(r => odCalc(r, store)).filter(x => x.qty > 0); }
+// أصناف الخدمة (قرار الإدارة) ما بتظهرش في الطلب خالص: مكتوبة قصدًا «عررض» (برائين) أو «باللقطعة» (بلامين).
+// «عرض» و«بالقطعة» العاديين بضاعة حقيقية وبيفضلوا.
+const OD_SERVICE = /عرر+ض|بالل+قطع/;
+function odReal(rows) { return (rows || []).filter(r => !OD_SERVICE.test(String(r[1] || ''))); }
+function odShow(rows, store, all) { return all ? odReal(rows).map(r => odCalc(r, store)) : odLines(rows, store); }
+function odLines(rows, store) { return odReal(rows).map(r => odCalc(r, store)).filter(x => x.qty > 0); }
 function odSum(lines) { return lines.reduce((a, x) => a + x.qty * x.pay, 0); }
 
 async function odInit() {
@@ -2339,17 +2346,17 @@ function odRenderModal() {
   const L = odLines(d.rows, odView), V = odAll ? odShow(d.rows, odView, true) : L;
   $('modal').classList.remove('hidden');
   let h = '<div class="mhead"><h3>🧾 طلب الفروع · ' + esc(sn(odView)) + '</h3>' +
-    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' + odXChip(odView) + (odAll ? '<span class="chip c-wait">كل الأصناف</span>' : '') +
+    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' + odXChip(odView) + (odAll ? '<span class="chip c-wait">كل الأصناف</span><span class="chip od-zchip">الأصفر = مش مطلوب (0)</span>' : '') +
     '<span class="chip c-wait">التقريب: ' + esc(OD_RT[odRoundMode]) + '</span>' +
     (d.at ? '<span class="chip c-ok">اتسحب: ' + esc(stagFmtAt(d.at)) + '</span>' : '') +
     '<span style="flex:1"></span>' +
     '<button class="btn green" onclick="odXlsxStore(odStores.indexOf(odView))">⬇️ إكسل</button> ' +
     '<button class="btn ghost" onclick="closeModal()">قفل</button></div>' +
-    '<div class="stats">' + [['أصناف المحل', d.rows.length], ['أصناف هتتطلب', L.length], ['إجمالي الشراء', money(odSum(L)) + ' ج']]
+    '<div class="stats">' + [['أصناف المحل', odReal(d.rows).length], ['أصناف هتتطلب', L.length], ['إجمالي الشراء', money(odSum(L)) + ' ج']]
       .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
   if (!V.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف محتاجة تتطلب</div>'; return; }
   h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>البيان</th><th>المطلوب</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
-    V.map((x, i) => '<tr' + (x.qty > 0 ? '' : ' style="opacity:.6"') + '><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
+    V.map((x, i) => '<tr' + (x.qty > 0 ? '' : ' class="od-zero"') + '><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
       '<td class="num">' + num(x.req) + '</td><td class="num">' + num(x.unit) + '</td><td class="num"><b>' + num(x.ctn) + '</b></td><td class="num"><b>' + num(x.qty) + '</b></td><td class="num">' + money(x.qty * x.pay) + '</td></tr>').join('') +
     '</tbody></table>';
   $('mbox').innerHTML = h;
@@ -2375,6 +2382,8 @@ function odFilter(ws, nCols, nRows) {
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1 + Math.max(nRows, 1), column: nCols } };
   ws.addRow([]);
 }
+// لون الصنف اللي مطلوبه صفر (في إكسل «كل الأصناف»)
+const OD_ZERO_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFF1B8' } };
 function odRowStyle(row, bold) {
   row.eachCell(c => { c.font = { name: 'Arial', size: 10, bold: !!bold }; c.alignment = { horizontal: 'center' }; });
   row.getCell(2).alignment = { horizontal: 'right' };
@@ -2385,7 +2394,11 @@ async function odFillStore(wb, store, d, all) {
   const L = odShow(d.rows, store, all);
   await odHead(wb, ws, OD_COLS, 'طلب الفروع — ' + sn(store), 'بيان إحصائي عن ' + OD_MO(d.months) + ' · نوع الفاتورة: الكل · التقريب: ' + OD_RT[odRoundMode] + (d.at ? ' · اتسحب: ' + stagFmtAt(d.at) : '') + ' · ' + L.length + ' صنف',
     i => i === 1 ? 46 : i === 0 ? 6 : 13);
-  L.forEach((x, i) => odRowStyle(ws.addRow([i + 1, x.name, x.cur, x.min, x.month, x.req, x.unit, x.ctn, x.qty, x.pay, Number((x.qty * x.pay).toFixed(2))])));
+  L.forEach((x, i) => {
+    const row = ws.addRow([i + 1, x.name, x.cur, x.min, x.month, x.req, x.unit, x.ctn, x.qty, x.pay, Number((x.qty * x.pay).toFixed(2))]);
+    odRowStyle(row);
+    if (!(x.qty > 0)) row.eachCell(c => { c.fill = OD_ZERO_FILL; });
+  });
   odFilter(ws, OD_COLS.length, L.length);
   const tot = ws.addRow(['', 'الإجمالي', '', '', '', '', '', L.reduce((a, x) => a + x.ctn, 0), '', '', Number(odSum(L).toFixed(2))]);
   odRowStyle(tot, true);
