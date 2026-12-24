@@ -170,6 +170,7 @@
       '<div class="st-r"><span>🔠</span><span class="l">حجم الشاشة<small>7 درجات · الكتابة والزراير كلها</small></span></div><div class="st-z"><button type="button" data-z="1" style="font-size:25px" aria-label="كبّر" dir="ltr">أ+</button><span id="stZ"></span><button type="button" data-z="-1" style="font-size:16px" aria-label="صغّر" dir="ltr">أ-</button></div>' +
       row('stPad', '🔢', 'كيبورد الأرقام بتاع التطبيق', 'لكتابة مبلغ التحصيل بدل كيبورد الموبايل', '<span class="cm-tg' + (padOn() ? ' on' : '') + '" id="tgPad"></span>') +
       (bioOk ? row('stBio', '👆', 'الدخول بالبصمة', bio ? 'متفعّلة على الموبايل ده' : 'تفتح التطبيق بصباعك بدل كلمة السر', '<span class="cm-tg' + (bio ? ' on' : '') + '"></span>') : '') +
+      (acc ? row('stPass', '🔑', 'تغيير كلمة السر') : '') +
       row('stShare', '🔗', 'مشاركة التطبيق', 'اللينك وصورة QR') + (inst ? row('stInst', '📲', 'حمّل التطبيق على الموبايل') : '') +
       row('stOut', '🚪', '<span style="color:var(--red)">خروج</span>') +
       '<button class="btn ghost" data-v="" style="margin-top:10px">قفل</button>', el => {
@@ -182,14 +183,33 @@
       });
       el.querySelector('#stPad').onclick = () => { ls('col_pad', padOn() ? '0' : '1'); el.querySelector('#tgPad').classList.toggle('on', padOn()); };
       const go = (id, val) => { const b = el.querySelector('#' + id); if (b) b.onclick = () => shClose(val); };
-      go('stShare', 'share'); go('stInst', 'inst'); go('stOut', 'out'); go('stBio', 'bio'); if (acc) go('stAv', 'photo');
+      go('stShare', 'share'); go('stInst', 'inst'); go('stOut', 'out'); go('stBio', 'bio'); go('stPass', 'pass'); if (acc) go('stAv', 'photo');
     });
     if (v === 'share') return shareApp();
     if (v === 'inst') return install();
     if (v === 'photo') return photo();
+    if (v === 'pass') return passwd();
     if (v === 'bio') return bio ? bioOff() : bioOn();
     if (v === 'out' && await ask('تخرج من حسابك؟', bioGet() ? 'تقدر تدخل تاني بالبصمة.' : 'هتحتاج تدخل بكلمة السر تاني.', 'خروج', true)) logout();
   }
+  // 🔑 تغيير كلمة السر: بعدها البصمة (لو متفعّلة) بتاخد مفتاح جديد على نفس البصمة، علشان المفتاح القديم مربوط بالكلمة القديمة
+  const passwd = () => sheet('<h3>🔑 تغيير كلمة السر</h3>' + [['pO', 'كلمة السر الحالية'], ['pN', 'كلمة السر الجديدة'], ['pR', 'اكتب الجديدة تاني']].map(x => '<label>' + x[1] + '<input id="' + x[0] + '" type="password" autocomplete="off"></label>').join('') +
+    '<div class="err" id="pE"></div><button class="btn green" id="pS">حفظ</button><button class="btn ghost" data-v="">رجوع</button>', el => {
+    const q = i => el.querySelector('#' + i), b = q('pS');
+    b.onclick = async () => {
+      const o = q('pO').value.trim(), n = q('pN').value.trim(), e = q('pE'); e.textContent = '';
+      if (!o || !n) return void (e.textContent = 'اكتب كلمة السر الحالية والجديدة');
+      if (n.length < 4) return void (e.textContent = 'كلمة السر لازم 4 حروف أو أرقام على الأقل');
+      if (n !== q('pR').value.trim()) return void (e.textContent = 'الكلمتين الجداد مش زي بعض');
+      b.disabled = true; b.textContent = 'بيحفظ…';
+      try {
+        await mapi('colPass', { old: o, next: n });
+        const bio = bioGet();
+        if (bio) { try { const j = await api('colBioOn', { dev: 'بعد تغيير كلمة السر', old: bio.id }); ls('col_bio', JSON.stringify(Object.assign(bio, { id: j.id, key: j.key }))); } catch (x) { ls('col_bio', null); } }
+        shClose(); toast('كلمة السر اتغيرت ✓' + (bio && bioGet() ? ' — والبصمة شغالة زي ما هي' : bio ? ' — فعّل البصمة تاني من الإعدادات' : ''));
+      } catch (x) { e.textContent = msg(x); b.disabled = false; b.textContent = 'حفظ'; }
+    };
+  });
   async function photo() {
     const v = await sheet('<h3 style="text-align:center">صورتك</h3><button class="btn" data-v="cam">📷 صوّر نفسك</button><button class="btn soft" data-v="gal">🖼️ صورة من المعرض</button>' + (ph ? '<button class="btn ghost" data-v="del" style="color:var(--red)">شيل الصورة</button>' : '') + '<button class="btn ghost" data-v="">رجوع</button>');
     if (!v) return;
