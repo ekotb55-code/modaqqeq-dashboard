@@ -130,12 +130,33 @@ function crCashierGo() {
   if (!n || !p) { document.getElementById('crE').textContent = 'اكتب اسم المستخدم وكلمة المرور'; return; }
   crForm.cUser = n; crSend(p);
 }
+// 💸 شاشة الانتظار: الفلوس بتطير من الفرع للمخزن (شكل بس - بتقف لوحدها أول ما الشاشة تتغيّر)
+const CR_STEPS = ['بيتأكد من بيانات الفرع…', 'الفلوس في السكة للمخزن…', 'بيسجّل الإيصال في المخزن الرئيسي…', 'ثواني ونخلص…'];
+let crStepT = null;
+function crWait(f) {
+  const note = d => '<g class="crfly" style="animation-delay:' + d + 's"><rect x="-17" y="-10" width="34" height="20" rx="3" fill="#39B54A" stroke="#1A8A3E" stroke-width="1.5"/><circle r="6" fill="#E8F8EC"/></g>';
+  crBox('<div class="crwt"><svg viewBox="0 0 400 172" width="100%" aria-hidden="true"><ellipse cx="200" cy="140" rx="190" ry="10" fill="#EEF2F7"/>' +
+    '<path class="crdot" d="M300 92 Q200 -30 98 92" fill="none" stroke="#B7E4C2" stroke-width="3" stroke-dasharray="4 8"/>' +
+    '<rect x="292" y="74" width="86" height="64" fill="#FFF1EA" stroke="#D9480F" stroke-width="2"/><rect x="302" y="96" width="30" height="24" fill="#BFE3FF" stroke="#D9480F"/><rect x="342" y="94" width="24" height="44" fill="#D9480F"/><circle cx="361" cy="117" r="2" fill="#fff"/>' +
+    '<path d="M286 74 L292 56 H378 L384 74 Z" fill="#FB7A1E"/><path d="M302 74 L306 56 H320 L318 74 Z M334 74 L335 56 H349 L350 74 Z M366 74 L363 56 H376 L382 74 Z" fill="#fff"/>' +
+    '<g class="crpop"><path d="M14 78 L64 46 L114 78 V138 H14 Z" fill="#DCE9FB" stroke="#0B3D6E" stroke-width="2"/><path d="M8 80 L64 43 L120 80" fill="none" stroke="#0B3D6E" stroke-width="6" stroke-linejoin="round"/><rect x="34" y="92" width="60" height="46" fill="#0B3D6E"/><path d="M34 101 H94 M34 110 H94" stroke="#5F8FC4" stroke-width="2"/><rect x="42" y="116" width="20" height="22" fill="#F0B35A" stroke="#A86A15"/><rect x="66" y="116" width="20" height="22" fill="#F0B35A" stroke="#A86A15"/></g>' +
+    note(0) + note(-0.8) + '<g class="crfly" style="animation-delay:-1.6s"><circle r="10" fill="#FFC93C" stroke="#C98A00" stroke-width="1.5"/><circle r="5" fill="none" stroke="#C98A00"/></g>' +
+    '<text x="330" y="165" text-anchor="middle">' + esc(sn(f.s)) + '</text><text x="64" y="165" text-anchor="middle">المخزن الرئيسي</text></svg>' +
+    '<div class="crbigv num">' + crPub(f.v) + '</div><div id="crStepTxt" class="crc">' + CR_STEPS[0] + '</div><div class="crc" style="font-size:12.5px;color:var(--muted)">ما تقفلش الصفحة</div></div>');
+  clearInterval(crStepT);
+  let i = 0;
+  crStepT = setInterval(() => {
+    const e = document.getElementById('crStepTxt');
+    if (!e || i >= CR_STEPS.length - 1) return clearInterval(crStepT);
+    e.textContent = CR_STEPS[++i];
+  }, 2600);
+}
 async function crSend(pass) {
   if (crBusy) return;
   crBusy = true;
   const f = crForm, body = { store: f.s, amount: f.v, method: f.method, ref: f.method === 'كاش' ? '' : f.ref, note: f.note, clientId: f.cid, sure: !!f.sure };
   if (!CR.auto) { body.cUser = f.cUser || ''; body.cPass = pass || ''; }
-  crBox('<div class="crc" style="padding:26px 0">⏳ بيأكد ويسجّل الإيصال في المخزن الرئيسي…<br><small>ما تقفلش الصفحة</small></div>');
+  crWait(f);
   let j = null, err = '';
   // نفس الكود بيتبعت تاني لو النت فصل: السيرفر بيرجّع نفس العملية وما بيسجّلش مرتين
   for (let k = 0; k < 2 && !j; k++) {

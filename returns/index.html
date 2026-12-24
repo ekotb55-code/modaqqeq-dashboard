@@ -202,6 +202,11 @@
   .crf h3 { margin: 0 0 10px; } .crf label { display: block; margin: 10px 0; font-weight: 700; } .crf input { width: 100%; margin-top: 4px; font-size: 16px; } .crf #crA { font-size: 24px; font-weight: 800; text-align: center; }
   .crf .rw { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; } .crf .rw span { color: var(--muted); }
   .crmt, .crb2 { display: flex; gap: 8px; margin-top: 12px; } .crmt .btn, .crb2 .btn { flex: 1; } .crerr { color: var(--red); font-weight: 700; min-height: 20px; }
+  .crwt { max-width: 440px; margin: 0 auto; } .crwt text { fill: #0B3D6E; font-size: 14px; font-weight: 700; }
+  .crfly { animation: crfly 2.4s linear infinite; opacity: 0; } .crpop { animation: crpop 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; } .crdot { animation: crdot 1.2s linear infinite; }
+  @keyframes crfly { 0% { transform: translate(300px,92px) rotate(0); opacity: 0; } 8% { opacity: 1; } 50% { transform: translate(200px,26px) rotate(-180deg); } 92% { opacity: 1; } 100% { transform: translate(98px,92px) rotate(-360deg); opacity: 0; } }
+  @keyframes crpop { 0%, 82%, 100% { transform: scale(1); } 92% { transform: scale(1.05); } } @keyframes crdot { to { stroke-dashoffset: 24; } }
+  @media (prefers-reduced-motion: reduce) { .crfly, .crpop, .crdot { animation: none; } }
   .crnm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .crcu { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .crsw { display: flex; gap: 4px; } .crsw .btn:disabled { opacity: .45; }
   .crbigv { font-size: 32px; font-weight: 800; text-align: center; color: #1F7A35; } .crc { text-align: center; margin: 6px 0; }
   .clc.ctot { background: #FFF1EA; border-inline-start-color: #F08C00; }
@@ -3117,6 +3122,6 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=3"></script>
+<script src="collect.js?v=4"></script>
 </body>
 </html>
