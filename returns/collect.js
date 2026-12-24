@@ -52,7 +52,7 @@ function crDraw() {
     const i = l.indexOf(o), bad = o.st === 'ما اتسجلش' || o.st === 'اتلغى';
     return '<div class="crr' + (bad ? ' off' : crWaiting(o) ? ' wait' : '') + '"><div><b>' + esc(sn(o.store)) + '</b> <span class="num">' + crPub(o.amount) + '</span></div>' +
       '<div class="crm">' + esc(o.method) + (o.ref ? ' #' + esc(o.ref) : '') + ' · ' + esc(o.by) + ' · ' + (o.day === crDay ? '' : esc(o.day) + ' ') + crTime(o) +
-      (o.no ? ' · إيصال ' + esc(o.no) : '') + (o.conf ? ' · ' + (o.auto ? '⚡ تأكيد تلقائي' : '🔒 أكدها ' + esc(o.conf)) : '') + (o.note ? ' · ' + esc(o.note) : '') + '</div>' +
+      ' · إيصال ' + crNo(o) + (o.conf ? ' · ' + (o.auto ? '⚡ تأكيد تلقائي' : '🔒 أكدها ' + esc(o.conf)) : '') + (o.note ? ' · ' + esc(o.note) : '') + '</div>' +
       (o.st !== 'تم' ? '<div class="crs">' + esc(o.st) + (o.err ? ': ' + esc(o.err) : '') + '</div>' : o.err ? '<div class="crs">⚠️ ' + esc(o.err) + '</div>' : '') +
       '<div class="crb">' + (o.st === 'تم' ? '<button class="btn soft sm" onclick="crView(' + i + ')">🧾 الإيصال</button>' : '') +
       (crWaiting(o) && (CR.methods || []).length ? '<button class="btn sm" onclick="crCheck(' + i + ')">🔎 اتأكد</button>' : '') +
@@ -164,9 +164,10 @@ function crGot(o) {
   crBox('<h3>' + (crWaiting(o) ? '⚠️ لسه مش مؤكد' : '✗ ما اتسجلش') + '</h3><div class="crw">' + (crWaiting(o) ? 'المخزن ما ردّش بتأكيد. ما تسجّلهوش تاني: استنى دقيقتين ودوس «اتأكد» من قايمة التحصيلات.' : esc(o.err || 'حاول تاني')) + '</div><div class="crb2"><button class="btn" onclick="closeModal()">تمام</button></div>');
 }
 function crView(i) { const o = CR.list[i]; if (o) crViewObj(o); }
+function crNo(o) { return String(o.sn || o.no || o.id); }
 function crLines(o) {
   return [['الفرع', sn(o.store)], ['المبلغ', crPub(o.amount)], ['الطريقة', o.method + (o.ref ? ' #' + o.ref : '')], ['التاريخ', o.day + ' ' + crTime(o)], ['سجّلها', o.by], ['أكدها', o.conf ? o.conf + (o.auto ? ' (تلقائي)' : '') : ''],
-    ['رقم الإيصال', o.no || o.id], ['المديونية بعد التحصيل', o.after === null ? '' : money(Math.abs(o.after)) + (o.after < 0 ? ' (ليه رصيد)' : '')], ['ملاحظة', o.note]].filter(x => x[1]);
+    ['رقم الإيصال', crNo(o)], [o.after < 0 ? 'رصيد الفرع عند المخزن' : 'المديونية بعد التحصيل', o.after === null ? '' : money(Math.abs(o.after)) + ' ج'], ['ملاحظة', o.note]].filter(x => x[1]);
 }
 function crViewObj(o, fresh) {
   crShow = o;
@@ -174,7 +175,8 @@ function crViewObj(o, fresh) {
     crLines(o).map(x => '<div class="rw"><span>' + x[0] + '</span><b>' + esc(x[1]) + '</b></div>').join('') +
     '<div class="crb2"><button class="btn green" onclick="crWa()">واتساب</button><button class="btn soft" onclick="crPrint()">🖨️ اطبع</button><button class="btn ghost" onclick="closeModal()">تمام</button></div>');
 }
-function crWa() { window.open('https://wa.me/?text=' + encodeURIComponent('إيصال استلام\n' + crLines(crShow).map(x => x[0] + ': ' + x[1]).join('\n')), '_blank'); }
+// من غير فاصلة الآلاف: الواتساب بيقلب ترتيب الرقم اللي فيه فاصلة جوه الكلام العربي
+function crWa() { window.open('https://wa.me/?text=' + encodeURIComponent('إيصال استلام\n' + crLines(crShow).map(x => x[0] + ': ' + String(x[1]).replace(/(\d),(?=\d{3})/g, '$1')).join('\n')), '_blank'); }
 function crPrint() { doPrint('<table><tbody>' + crLines(crShow).map(x => '<tr><td>' + x[0] + '</td><td><b>' + esc(x[1]) + '</b></td></tr>').join('') + '</tbody></table>', 'إيصال استلام من عميل'); }
 
 async function crCheck(i) {
@@ -186,7 +188,7 @@ async function crCheck(i) {
 }
 async function crCancel(i) {
   const o = CR.list[i]; if (!o || crBusy) return;
-  if (!confirm('امسح السند ' + (o.no ? 'رقم ' + o.no : '') + ' من المخزن الرئيسي الأول.\nمسحته خلاص؟')) return;
+  if (!confirm('امسح الإيصال من المخزن الرئيسي الأول (' + crPub(o.amount) + ' - بيانه فيه ' + o.id + ').\nمسحته خلاص؟')) return;
   crBusy = true;
   try { await api('crCancel', { id: o.id }); toast('اتلغى ✓'); colDebtLoad(true); } catch (e) { toast(msg(e)); }
   crBusy = false; crLoad();
