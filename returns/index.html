@@ -182,7 +182,7 @@
   body.colmode main { padding-top: 10px; }
   .clcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
   .clc { background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: 0 4px 14px rgba(11,61,110,.07); border-inline-start: 5px solid #C9D3E0; }
-  .clc.bad { border-inline-start-color: #E03131; } .clc.ok { border-inline-start-color: #2F9E44; } .clc.mid { border-inline-start-color: #2F9E44; }
+  .clc.bad { border-inline-start-color: #E03131; } .clc.ok { border-inline-start-color: #2F9E44; } .clc.mid { border-inline-start-color: #F08C00; } .crhn { background: #F3F8FF; border-radius: 12px; padding: 8px 10px; } .crhd { margin: 8px 0; font-size: 13.5px; } .crhd summary { cursor: pointer; color: var(--main-2); font-weight: 700; }
   .clc .hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
   .clc .nm { font-weight: 800; color: var(--navy); font-size: 16px; }
   .clc .rw { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 3px 0; }
@@ -2711,7 +2711,7 @@ document.addEventListener('DOMContentLoaded', () => {
 function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7)); }
 
 // زرار «تحصيل» واللي اتحصّل (collect.js) - لو الملف ما اتحمّلش الشاشة بتشتغل من غيره
-function crC(s, card) { return typeof crCell === 'function' ? crCell(s, card) : ''; }
+function crC(s, card, x) { return typeof crCell === 'function' ? crCell(s, card, x) : ''; }
 function colDraw() {
   if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
   if (isCol()) return colDrawCards();
@@ -2738,12 +2738,12 @@ function colDraw() {
     T.net += t.net; T.exp += t.exp; T.n++;
     h += '<tr><td><b>' + esc(sn(s)) + '</b></td>' +
       (multi ? d.rows.map((x, k) => { const e = x.net * t.pct / 100; TD[k] += e; return '<td class="dc">' + money(e) + '</td>'; }).join('') : '') +
-      '<td class="num"><b>' + money(t.net) + '</b></td><td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td>' + colDebtCell(t.debt) + '</td><td>' + crC(s) + '</td></tr>';
+      '<td class="num"><b>' + money(t.net) + '</b></td><td>' + pctIn + '</td><td class="num"><b>' + money(t.exp) + '</b></td><td>' + colDebtCell(t.debt) + '</td><td>' + crC(s, '', t) + '</td></tr>';
   });
   const debt = colDebtSum(shown);
   if (T.n) h += '<tr class="cltot"><td><b>الإجمالي (' + T.n + ' فرع)</b></td>' +
     (multi ? TD.map(x => '<td class="dc"><b>' + money(x) + '</b></td>').join('') : '') +
-    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + (debt === null ? '—' : money(debt)) + '</b></td><td></td></tr>';
+    '<td class="num"><b>' + money(T.net) + '</b></td><td></td><td class="num"><b>' + money(T.exp) + '</b></td><td class="num"><b>' + (debt === null ? '—' : money(debt)) + '</b></td><td>' + crC('', 'tot', shown) + '</td></tr>';
   if (!shown.length) h += '<tr><td colspan="' + nCols + '" style="text-align:center;color:var(--muted);padding:18px">🔍 مفيش فرع بالاسم ده</td></tr>';
   h += '</tbody></table></div>';
   $('clList').innerHTML = h;
@@ -2771,17 +2771,18 @@ function colDrawCards() {
         (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div>' + crC(s, true) + '</div>';
       return;
     }
-    cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + crC(s, 'btn') + '</div>' +
+    cards += '<div class="clc ' + crC(s, 'cls', t) + '"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + crC(s, 'btn') + '</div>' +
       rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
       rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
+      crC(s, true, t) +
       rw('مديونية الفرع', '<div>' + colDebtCell(t.debt) + '</div>', ' df') +
       (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>صافي المبيعات</b><b>المفروض</b>' +
         d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span>').join('') +
-        '</div></details>' : '') + crC(s, true) + '</div>';
+        '</div></details>' : '') + '</div>';
   });
   const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span></div>' +
     rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') +
-    rw('إجمالي المديونية', '<b class="num">' + (debt === null ? '—' : money(debt)) + '</b>', ' df') + '</div>' : '';
+    rw('إجمالي المديونية', '<b class="num">' + (debt === null ? '—' : money(debt)) + '</b>', ' df') + crC('', 'totc', colStores) + '</div>' : '';
   $('clList').innerHTML = (cards || tot) ? '<div class="clcards">' + (q ? '' : tot) + (cards || '<div class="empty">مفيش فرع بالاسم ده</div>') + '</div>'
     : '<div class="empty">مفيش بيانات</div>';
   const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : clDayHead(colRng.from) + ' ← ' + clDayHead(colRng.to);
@@ -3150,6 +3151,6 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=5"></script>
+<script src="collect.js?v=6"></script>
 </body>
 </html>
