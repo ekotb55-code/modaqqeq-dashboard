@@ -1898,11 +1898,23 @@ function odTrueReq(sys, cur, min, month) {
   if (Math.abs(cur) < 1000 && Math.abs(min) < 1000 && Math.abs(month) < 1000) return sys;
   return Math.max(0, Math.round((min - cur + month) * 10000) / 10000);
 }
+// محلات بيانها بيتضرب في رقم (قرار الإدارة): المطلوب = الحد الأدنى − الحالي + (البيان × الرقم). الاسم زي ما هو في «ربط برامج البيع»
+const OD_STAT_X = { 'الخارجة': 2 };
+function odX(store) { return OD_STAT_X[String(store || '').trim()] || 1; }
+function odXChip(store) { return odX(store) > 1 ? ' <span class="chip c-wait" title="البيان في المحل ده بيتضرب">البيان × ' + odX(store) + '</span>' : ''; }
 // صف السيستم => الصف بعد التقريب
-function odCalc(r) {
+function odCalc(r, store) {
   const unit = Number(r[3]) > 0 ? Number(r[3]) : 1, cur = Number(r[4]) || 0, min = Number(r[5]) || 0;
-  const month = odStat(Number(r[2]) || 0, cur, min, Number(r[6]) || 0);
-  const req = odTrueReq(Number(r[2]) || 0, cur, min, month);
+  const sys = Number(r[2]) || 0, x = odX(store);
+  let month = odStat(sys, cur, min, Number(r[6]) || 0), req;
+  if (x === 1) req = odTrueReq(sys, cur, min, month);
+  else {
+    // البيان بيوصل متقرّب لرقمين، فلو المطلوب موجود بناخد البيان بالكسور الكاملة منه قبل الضرب
+    const full = sys > 0 ? sys - odSysNum(min) + odSysNum(cur) : month;
+    const st = (Math.abs(full - month) < 0.02 ? full : month) * x;
+    req = Math.max(0, Math.round((min - cur + st) * 10000) / 10000);
+    month = Math.round(st * 100) / 100;
+  }
   const c = req / unit;
   let ctn;
   if (odRoundMode === 'near') ctn = Math.round(c + 1e-9);
@@ -1914,7 +1926,7 @@ function odCalc(r) {
   return { id: r[0], name: r[1], req, unit, cur, min, month,
            pay: Number(r[7]) || 0, ctn: odRoundMode ? ctn : Math.round(c * 100) / 100, qty: Math.round(qty * 1000) / 1000 };
 }
-function odLines(rows) { return (rows || []).map(odCalc).filter(x => x.qty > 0); }
+function odLines(rows, store) { return (rows || []).map(r => odCalc(r, store)).filter(x => x.qty > 0); }
 function odSum(lines) { return lines.reduce((a, x) => a + x.qty * x.pay, 0); }
 
 async function odInit() {
@@ -1959,7 +1971,7 @@ function odSelAll(on) {
 function odRenderList() {
   if (!odStores.length) { $('odList').innerHTML = '<div class="empty">مفيش محلات مربوطة</div>'; return; }
   $('odList').innerHTML = '<table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" class="od-ck" id="odCkAll" title="تحديد الكل / إلغاء تحديد الكل" onchange="odSelAll(this.checked)"></th><th>المحل</th><th>آخر سحب</th><th>أصناف هتتطلب</th><th>إجمالي الشراء</th><th></th><th></th><th></th></tr></thead><tbody>' +
-    odStores.map((s, i) => '<tr id="odr' + i + '"' + (odOn(s) ? '' : ' class="off"') + '><td><input type="checkbox" class="od-ck" id="odk' + i + '"' + (odOn(s) ? ' checked' : '') + ' onchange="odSel(' + i + ', this.checked)"></td><td><b>' + esc(sn(s)) + '</b>' + (Number(odMonths[s]) > 1 ? ' <span class="chip c-wait" title="مدة البيان الإحصائي">' + OD_MO(odMonths[s]) + '</span>' : '') + '</td>' +
+    odStores.map((s, i) => '<tr id="odr' + i + '"' + (odOn(s) ? '' : ' class="off"') + '><td><input type="checkbox" class="od-ck" id="odk' + i + '"' + (odOn(s) ? ' checked' : '') + ' onchange="odSel(' + i + ', this.checked)"></td><td><b>' + esc(sn(s)) + '</b>' + (Number(odMonths[s]) > 1 ? ' <span class="chip c-wait" title="مدة البيان الإحصائي">' + OD_MO(odMonths[s]) + '</span>' : '') + odXChip(s) + '</td>' +
       '<td id="odt' + i + '" style="font-size:13px"></td>' +
       '<td class="num" id="odc' + i + '"></td><td class="num" id="ods' + i + '"></td>' +
       '<td><button class="btn soft" onclick="odViewStore(' + i + ')">👁️ عرض</button></td>' +
@@ -1972,7 +1984,7 @@ function odPaint(i) {
   const s = odStores[i], t = $('odt' + i), c = $('odc' + i), m = $('ods' + i); if (!t) return;
   const st = odStatus[s], d = odData[s];
   t.innerHTML = st && st.at ? esc(stagFmtAt(st.at)) + (st.by ? ' <span style="color:var(--muted)">· ' + esc(st.by) + '</span>' : '') : '<span style="color:var(--muted)">لسه ما اتسحبش</span>';
-  if (d) { const L = odLines(d.rows); c.textContent = L.length.toLocaleString('en-US'); m.textContent = money(odSum(L)); }
+  if (d) { const L = odLines(d.rows, s); c.textContent = L.length.toLocaleString('en-US'); m.textContent = money(odSum(L)); }
   else { c.innerHTML = st && st.at ? '<span style="color:var(--muted)">—</span>' : ''; m.innerHTML = ''; }
 }
 function odPaintAll() { odStores.forEach((s, i) => odPaint(i)); }
@@ -2147,7 +2159,7 @@ async function odPullStore(P, s) {
     P.ok++; P.fails = P.fails.filter(x => x !== s);
     if (P.hist) {
       // بنحفظ الأصناف اللي ليها مطلوب بس (الباقي عمره ما بيطلع في الإكسل) عشان الهيستوري يبقى خفيف
-      const rows = (d.rows || []).filter(r => (Number(r[2]) || 0) > 0 || odCalc(r).req > 0);
+      const rows = (d.rows || []).filter(r => (Number(r[2]) || 0) > 0 || odCalc(r, s).req > 0);
       try { await odHistRows(P.id, s, { rows, at: d.at || new Date().toISOString(), months: d.months || 1 });
             await odHistPut({ id: P.id, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores }); } catch (e) {}
     }
@@ -2242,10 +2254,10 @@ async function odViewStore(i) {
 }
 function odRenderModal() {
   const d = odData[odView]; if (!d) return;
-  const L = odLines(d.rows);
+  const L = odLines(d.rows, odView);
   $('modal').classList.remove('hidden');
   let h = '<div class="mhead"><h3>🧾 طلب الفروع · ' + esc(sn(odView)) + '</h3>' +
-    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' +
+    '<span class="chip c-wait">البيان: ' + OD_MO(d.months) + '</span>' + odXChip(odView) +
     '<span class="chip c-wait">التقريب: ' + esc(OD_RT[odRoundMode]) + '</span>' +
     (d.at ? '<span class="chip c-ok">اتسحب: ' + esc(stagFmtAt(d.at)) + '</span>' : '') +
     '<span style="flex:1"></span>' +
@@ -2287,7 +2299,7 @@ function odRowStyle(row, bold) {
 }
 async function odFillStore(wb, store, d) {
   const ws = wb.addWorksheet(sheetName(store));
-  const L = odLines(d.rows);
+  const L = odLines(d.rows, store);
   await odHead(wb, ws, OD_COLS, 'طلب الفروع — ' + sn(store), 'بيان إحصائي عن ' + OD_MO(d.months) + ' · نوع الفاتورة: الكل · التقريب: ' + OD_RT[odRoundMode] + (d.at ? ' · اتسحب: ' + stagFmtAt(d.at) : '') + ' · ' + L.length + ' صنف',
     i => i === 1 ? 46 : i === 0 ? 6 : 13);
   L.forEach((x, i) => odRowStyle(ws.addRow([i + 1, x.name, x.cur, x.min, x.month, x.req, x.unit, x.ctn, x.qty, x.pay, Number((x.qty * x.pay).toFixed(2))])));
@@ -2326,7 +2338,7 @@ async function odXlsxStore(i) {
   odBusy = true;
   try {
     const d = await odGetStore(s, false);
-    if (!odLines(d.rows).length) toast('مفيش أصناف محتاجة تتطلب في ' + sn(s));
+    if (!odLines(d.rows, s).length) toast('مفيش أصناف محتاجة تتطلب في ' + sn(s));
     else { const wb = new ExcelJS.Workbook(); await odFillStore(wb, s, d); dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_T }), 'طلب الفروع - ' + sn(s) + ' - ' + odStamp() + '.xlsx'); }
   } catch (e) { toast(msg(e)); }
   odBusy = false;
