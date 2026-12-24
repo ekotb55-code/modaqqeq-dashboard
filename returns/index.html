@@ -1884,6 +1884,14 @@ function odSetRound(r) {
   if (odView && !$('modal').classList.contains('hidden')) odRenderModal();
 }
 
+// بيان الشهرين والـ3 شهور بيوصل من السحب 0 (السيستم بيملا خانة الشهر بس)، فبنطلّعه من حسبة السيستم نفسها:
+// المطلوب = الحد الأدنى − الحالي + البيان. السيستم بيقرا «1,104» على إنها 1، فلازم نقراها زيه علشان البيان يطلع صح.
+function odSysNum(v) { return Math.abs(v) >= 1000 ? Math.trunc(v / 1000) : v; }
+function odStat(req, cur, min, month) {
+  if (month > 0 || !(req > 0)) return month;
+  const v = Math.round((req - odSysNum(min) + odSysNum(cur)) * 100) / 100;
+  return v > 0.01 ? v : 0;
+}
 // صف السيستم => الصف بعد التقريب
 function odCalc(r) {
   const req = Number(r[2]) || 0, unit = Number(r[3]) > 0 ? Number(r[3]) : 1;
@@ -1895,7 +1903,8 @@ function odCalc(r) {
   else ctn = c;
   if (ctn < 0) ctn = 0;
   const qty = odRoundMode ? ctn * unit : req;
-  return { id: r[0], name: r[1], req, unit, cur: Number(r[4]) || 0, min: Number(r[5]) || 0, month: Number(r[6]) || 0,
+  const cur = Number(r[4]) || 0, min = Number(r[5]) || 0;
+  return { id: r[0], name: r[1], req, unit, cur, min, month: odStat(req, cur, min, Number(r[6]) || 0),
            pay: Number(r[7]) || 0, ctn: odRoundMode ? ctn : Math.round(c * 100) / 100, qty: Math.round(qty * 1000) / 1000 };
 }
 function odLines(rows) { return (rows || []).map(odCalc).filter(x => x.qty > 0); }
