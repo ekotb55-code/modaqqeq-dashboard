@@ -503,6 +503,13 @@
   .pmr small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; } .pms { display: flex; gap: 4px; } .pms button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
   .pms button.on { font-weight: 800; background: #EEF1F5; border-color: #B8C2CF; color: #46556A; } .pms button.on.l1 { background: #EAF1FF; border-color: #1D4ED8; color: #1D4ED8; } .pms button.on.l2 { background: #E8F8EC; border-color: #1F9E3E; color: #1A7A33; }
   .pmq { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; align-items: center; }
+  /* 🗄️ الأرشيف + إخفاء الرسومات */
+  .arbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 12px 0; } .arbar:empty { display: none; } .arbar .sp { flex: 1; } .arbar .btn, .arsel .btn { padding: 8px 14px; font-size: 14px; }
+  .arsel { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #EAF1FF; border: 1.5px solid #BFD3FF; border-radius: 14px; padding: 8px 14px; margin: 0 0 12px; font-weight: 700; color: var(--navy); }
+  .arck { width: 20px; height: 20px; accent-color: #1D4ED8; cursor: pointer; flex: none; } .arb { font: inherit; font-size: 13px; font-weight: 700; padding: 5px 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--navy); cursor: pointer; white-space: nowrap; } .arb:hover { background: #F1F5FB; } .arb:disabled { opacity: .45; }
+  .arhead { background: #fff; border-radius: 18px; padding: 12px 16px; margin: 0 0 12px; box-shadow: 0 4px 14px rgba(11,61,110,.07); display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; } .arhead h3 { margin: 0; color: var(--navy); } .arhead small { color: var(--muted); font-size: 13px; flex: 1; min-width: 200px; }
+  .arby { color: var(--muted); font-size: 13px; } #retSec.noviz #stats, #retSec.noviz #retCharts, #retSec.arc #retHero, #retSec.arc #stats, #retSec.arc #retBranches, #retSec.arc #retCharts { display: none; }
+  #list.arx { overflow-x: auto; }
   .ord-lock { background: #FFF4DB; color: #9A6700; border-radius: 14px; padding: 9px 14px; font-weight: 700; margin: 10px 0; }
 </style>
 </head>
@@ -557,18 +564,22 @@
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
     <div id="retSec">
+      <div class="arbar" id="retBar"></div>
       <div id="retHero"></div>
       <div class="stats" id="stats"></div>
       <div class="rbr" id="retBranches"></div>
       <div class="rcharts" id="retCharts"></div>
+      <div id="retSel"></div>
       <div id="list"></div>
     </div>
     <div id="diffSec" class="hidden">
-      <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+      <div class="arbar" id="diffBar"></div>
+      <div id="dStRow" style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
         <label style="font-weight:700">الحالة <select id="dSt" onchange="drawDiffs()" style="padding:8px;border-radius:10px;border:1.5px solid var(--line);font-family:inherit">
           <option value="open">محتاجة شغل</option><option value="">الكل</option></select></label>
-        <span style="color:var(--muted);font-size:13px">الطلبات المفتوحة بتظهر دايمًا، واللي خلصت حسب التاريخ اللي فوق.</span>
+        <span style="color:var(--muted);font-size:13px">الطلبات المفتوحة بتظهر دايمًا، واللي خلصت حسب التاريخ اللي فوق. اللي محدش لمسه 7 أيام بيتنقل للأرشيف لوحده.</span>
       </div>
+      <div id="diffSel"></div>
       <div id="dList"></div>
     </div>
     <div id="stagSec" class="hidden">
@@ -882,10 +893,12 @@ function render() {
     ['الإجمالي', money(sum('total')) + ' ج', 's-orange', '💰']
   ].map(x => '<div class="stat vivid ' + x[2] + '"><span class="ic">' + x[3] + '</span><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('');
   renderViz();
+  arPaint('ret');
+  if (arOn.ret) return;
   if (!shown.length) { $('list').innerHTML = '<div class="empty">مفيش مرتجعات في الفترة دي</div>'; return; }
-  $('list').innerHTML = '<table class="tbl"><thead><tr><th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th>مرتجع الفرع</th><th></th></tr></thead><tbody>' +
+  $('list').innerHTML = '<table class="tbl"><thead><tr>' + (arCan('ret') ? '<th>' + arAllCk('ret') + '</th>' : '') + '<th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th class="hide-sm">عمله</th><th>أصناف</th><th class="hide-sm">قطع</th><th class="hide-sm">المجموع</th><th class="hide-sm">النسبة</th><th>الإجمالي</th><th>الطباعة</th><th>المخزن</th><th>نسخة المخزن</th><th>مرتجع الفرع</th><th></th></tr></thead><tbody>' +
     shown.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' +
-      '<td class="num"><b>' + r.no + '</b></td><td>' + esc(sn(r.store)) + '</td>' +
+      (arCan('ret') ? '<td onclick="event.stopPropagation()">' + arCk('ret', r) + '</td>' : '') + '<td class="num"><b>' + r.no + '</b></td><td>' + esc(sn(r.store)) + '</td>' +
       '<td><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span></td>' +
       '<td class="num">' + dt(r.at) + '</td><td class="hide-sm">' + esc(r.by) + '</td>' +
       '<td class="num">' + r.items + '</td><td class="num hide-sm">' + num(r.qty) + '</td>' +
@@ -895,8 +908,82 @@ function render() {
       '<td>' + (r.wh === 'المخزن أكد' ? (r.repDone ? '<span class="chip c-ok">🚚 المندوب ' + esc(r.rep) + ' استلم</span>' : '<span class="chip c-ok">✓ أكد</span>') : r.rep ? '<span class="chip c-warn">🚚 ' + esc(r.rep) + ' بيستلم</span>' : '<span class="chip c-wait">مستني</span>') + arrCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + posCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
-      '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button>') + '</td>' +
+      '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button> ') + arBtn('ret', r) + '</td>' +
       '</tr>').join('') + '</tbody></table>';
+}
+
+// ===== 🗄️ الأرشيف (المرتجعات وفروقات الاستلام) + إخفاء الرسومات (24/12/2026) =====
+// السيرفر: RetArchive.gs (rarcSet / rarcList). أرشفة وترجيع بس، مفيش حذف. k = ret | diff
+let arOn = { ret: false, diff: false }, arData = { ret: [], diff: [] }, arErr = { ret: '', diff: '' }, arSel = { ret: new Set(), diff: new Set() }, arBusy = '', arWait = { ret: false, diff: false };
+let arViz = true; try { arViz = localStorage.getItem('ret_viz') !== '0'; } catch (e) {} // الاختيار محفوظ على الجهاز
+const AR_N = { ret: 'مرتجع', diff: 'طلب' };
+function arCan(k) { return !myPerm || myRole === 'مدير' || myPerm[k] > 1; }
+function arWho(r) { return (r.arch === 'لوحده' ? 'اتأرشف لوحده' : 'أرشفه ' + esc(r.arch)) + ' · ' + dt(r.archAt); }
+function arShown(k) { return arOn[k] ? arData[k] : k === 'ret' ? shown : $('dSt').value === 'open' ? diffs.filter(dOpen) : diffs; }
+function arCk(k, r) { return '<input type="checkbox" class="arck" autocomplete="off" aria-label="حدد ' + AR_N[k] + ' ' + r.no + '" data-id="' + esc(r.id) + '"' + (arSel[k].has(r.id) ? ' checked' : '') + ' onchange="arPick(\'' + k + '\', this.dataset.id, this.checked)">'; }
+function arAllCk(k) { const l = arShown(k); return '<input type="checkbox" class="arck" autocomplete="off" aria-label="حدد الكل" title="حدد الكل"' + (l.length && l.every(r => arSel[k].has(r.id)) ? ' checked' : '') + ' onchange="arPickAll(\'' + k + '\', this.checked)">'; }
+function arBtn(k, r) { return arCan(k) ? '<button class="arb" data-id="' + esc(r.id) + '"' + (arBusy ? ' disabled' : '') + ' onclick="arGo(\'' + k + '\', [this.dataset.id])">' + (r.arch ? '↩️ رجّعه' : '📥 أرشفة') + '</button>' : ''; }
+function arDraw(k) { if (k === 'ret') render(); else drawDiffs(); }
+function arPick(k, id, on) { if (on) arSel[k].add(id); else arSel[k].delete(id); arDraw(k); }
+function arPickAll(k, on) { arSel[k] = new Set(on ? arShown(k).map(r => r.id) : []); arDraw(k); }
+function arFilters() { if (tab === 'ret' || tab === 'diff') document.querySelector('main > .filters').classList.toggle('hidden', arOn[tab]); }
+function arVizToggle() { arViz = !arViz; try { localStorage.setItem('ret_viz', arViz ? '1' : '0'); } catch (e) {} arPaint('ret'); }
+// الشريط اللي فوق + شريط التحديد + قايمة الأرشيف لو مفتوحة
+function arPaint(k) {
+  const on = arOn[k], vis = new Set(arShown(k).map(r => r.id));
+  arSel[k].forEach(id => { if (!vis.has(id)) arSel[k].delete(id); }); // اللي اختفى من القايمة ما يفضلش متحدد
+  $(k + 'Bar').innerHTML = on ? '' : (k === 'ret' ? '<button class="btn soft" onclick="arVizToggle()" aria-pressed="' + !arViz + '">📊 ' + (arViz ? 'إخفاء' : 'إظهار') + ' الرسومات</button>' : '') +
+    '<span class="sp"></span><button class="btn ghost" onclick="arOpen(\'' + k + '\')">🗄️ الأرشيف</button>';
+  $('retSec').classList.toggle('noviz', !arViz); $('retSec').classList.toggle('arc', arOn.ret); $('list').classList.toggle('arx', arOn.ret);
+  $('dStRow').style.display = arOn.diff ? 'none' : 'flex';
+  const n = arSel[k].size;
+  $(k + 'Sel').innerHTML = (on ? '<div class="arhead"><h3>🗄️ أرشيف ' + (k === 'ret' ? 'المرتجعات' : 'فروقات الاستلام') + '</h3><small>كل المؤرشف من غير تاريخ، والأحدث فوق. مش محسوب في الإجماليات ولا الإكسل.</small><button class="btn" onclick="arClose(\'' + k + '\')">رجوع للقايمة</button></div>' : '') +
+    (n ? '<div class="arsel"><span>متحدد ' + n + '</span><button class="btn" onclick="arGo(\'' + k + '\')"' + (arBusy ? ' disabled' : '') + '>' + (arBusy ? '⏳ ' + arBusy : on ? '↩️ رجّع المتحدد' : '📥 أرشف المتحدد') + '</button><button class="btn ghost" onclick="arPickAll(\'' + k + '\', false)">إلغاء التحديد</button></div>' : '');
+  if (on) $(k === 'ret' ? 'list' : 'dList').innerHTML = arHtml(k);
+}
+function arHtml(k) {
+  if (arWait[k]) return '<div class="empty">بيحمّل الأرشيف…</div>';
+  if (arErr[k]) return '<div class="empty">' + esc(arErr[k]) + '</div>';
+  const l = arData[k]; if (!l.length) return '<div class="empty">الأرشيف فاضي</div>';
+  if (k === 'diff') return (arCan(k) ? '<label class="arby" style="display:inline-flex;gap:8px;align-items:center;margin:0 14px 10px;cursor:pointer">' + arAllCk(k) + 'حدد الكل</label>' : '') + dRows(l);
+  return '<table class="tbl"><thead><tr>' + (arCan(k) ? '<th>' + arAllCk(k) + '</th>' : '') + '<th>رقم</th><th>الفرع</th><th>النوع</th><th>التاريخ</th><th>الإجمالي</th><th>المخزن</th><th>نسخة المخزن</th><th>الأرشفة</th><th></th></tr></thead><tbody>' +
+    l.map(r => '<tr class="row" onclick="openRet(\'' + esc(r.id) + '\')">' + (arCan(k) ? '<td onclick="event.stopPropagation()">' + arCk(k, r) + '</td>' : '') + '<td class="num"><b>' + r.no + '</b></td><td>' + esc(sn(r.store)) + '</td>' +
+      '<td><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span></td><td class="num">' + dt(r.at) + '</td><td class="num"><b>' + money(r.total) + '</b></td>' +
+      '<td>' + (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">' + (r.repDone ? '🚚 المندوب استلم' : '✓ أكد') + '</span>' : '<span class="chip c-wait">مستني</span>') + '</td>' +
+      '<td>' + (posDone(r) ? '<span class="chip c-ok">اترفع #' + esc(r.posId) + '</span>' : '—') + '</td><td class="arby">' + arWho(r) + '</td><td onclick="event.stopPropagation()">' + arBtn(k, r) + '</td></tr>').join('') + '</tbody></table>';
+}
+async function arOpen(k) { arOn[k] = true; arSel[k].clear(); if (k === 'diff') dOpenId = null; arFilters(); await arLoad(k); }
+async function arLoad(k) {
+  arWait[k] = true; arErr[k] = ''; arData[k] = []; arDraw(k);
+  try { arData[k] = (await api('rarcList', { k })).list || []; }
+  catch (e) { arErr[k] = /لسه مش شغالة/.test(msg(e)) ? 'الأرشيف لسه مش شغال على السيرفر - كلّم الدعم' : msg(e); }
+  arWait[k] = false; arDraw(k);
+}
+function arClose(k) { arOn[k] = false; arSel[k].clear(); if (k === 'diff') dOpenId = null; arFilters(); if (k === 'ret') load(); else loadDiffs(); }
+async function arGo(k, one) {
+  if (arBusy) return;
+  const off = arOn[k], ids = one || [...arSel[k]], rs = arShown(k).filter(r => ids.includes(r.id)); if (!rs.length) return;
+  if (!off) {
+    const up = rs.filter(r => k === 'ret' ? posDone(r) : [r.ret, r.sale].some(p => p.status === 'اترفع')), wt = k === 'ret' ? rs.filter(r => r.wh !== 'المخزن أكد') : [];
+    const q = (rs.length === 1 ? 'تنقل ' + AR_N[k] + ' رقم ' + rs[0].no + ' (' + sn(rs[0].store) + ') للأرشيف؟' : 'تنقل ' + rs.length + ' سطر للأرشيف؟') +
+      (up.length ? '\n\n⚠️ اترفع على نسخة المخزن: ' + up.map(r => r.no + (k === 'ret' ? ' (فاتورة ' + r.posId + ')' : '')).join('، ') + '\nالأرشفة مش هتلغيه من السيستم. لو كان تجربة، الغيه من هناك كمان.' : '') +
+      (wt.length ? '\n\n⚠️ لسه ما اتسلمش: ' + wt.map(r => r.no).join('، ') + '\nهيختفي من عند المندوب والفرع، والفرع يقدر يعمل مرتجع جديد.' : '');
+    if (!confirm(q)) return;
+  }
+  const done = [], skip = []; let err = '';
+  for (let i = 0; i < rs.length && !err; i += 30) {
+    arBusy = (off ? 'بيرجّع' : 'بيأرشف') + (rs.length > 30 ? ' ' + Math.min(i + 30, rs.length) + ' من ' + rs.length : '') + '…'; arDraw(k);
+    try { const j = await api('rarcSet', { k, ids: rs.slice(i, i + 30).map(r => r.id), off }); done.push(...(j.done || [])); skip.push(...(j.skip || [])); }
+    catch (e) { err = /لسه مش شغالة/.test(msg(e)) ? 'الأرشيف لسه مش شغال على السيرفر - كلّم الدعم' : msg(e); }
+  }
+  arBusy = '';
+  const gone = r => !done.includes(r.id);
+  if (off) arData[k] = arData[k].filter(gone); else if (k === 'ret') all = all.filter(gone); else { diffs = diffs.filter(gone); dBadge(); }
+  if (done.includes(dOpenId)) dOpenId = null;
+  if (cur && done.includes(cur.id)) closeModal();
+  arDraw(k);
+  if (done.length) toast(off ? (done.length === 1 ? 'رجع للقايمة ✓' : 'رجع ' + done.length + ' للقايمة ✓') : (done.length === 1 ? 'اتنقل للأرشيف ✓' : 'اتنقل ' + done.length + ' للأرشيف ✓'));
+  if (skip.length || err) alert((skip.length ? 'ما اتعملش:\n' + skip.map(x => (x.no ? 'رقم ' + x.no + ' (' + sn(x.store) + '): ' : '') + x.why).join('\n') : '') + (err ? (skip.length ? '\n\n' : '') + err : ''));
 }
 
 // ===== 🗓️ جدول المرتجعات الأسبوعي =====
@@ -1220,7 +1307,7 @@ async function pushRet(id, force) {
 
 let cur = null, curLines = [];
 async function openRet(id) {
-  const r = all.find(x => x.id === id); if (!r) return;
+  const r = all.find(x => x.id === id) || arData.ret.find(x => x.id === id); if (!r) return;
   cur = r; curLines = [];
   $('modal').classList.remove('hidden');
   $('mbox').innerHTML = '<div class="empty">بيحمّل الأصناف…</div>';
@@ -1231,7 +1318,7 @@ function drawModal() {
   const r = cur;
   $('mbox').innerHTML =
     '<div class="mhead"><h3>مرتجع رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</h3><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span>' +
-    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ ' + (r.repDone ? '' : 'المخزن ') + 'أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + '</div>' +
+    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ ' + (r.repDone ? '' : 'المخزن ') + 'أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + (r.arch ? '<span class="chip c-warn">🗄️ في الأرشيف · ' + arWho(r) + '</span>' : '') + '</div>' +
     repInfo(r) +
     (r.posBranch ? '<div style="margin-bottom:6px;font-weight:700;color:' + (/✓/.test(r.posBranch) ? 'var(--green)' : 'var(--red)') + '">' + esc(r.posBranch) + '</div>' : '') +
     '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
@@ -1243,11 +1330,12 @@ function drawModal() {
     '<div class="tot"><span>+ نسبة المخزن ' + num(r.rate) + '%</span><b class="num">' + money(r.rateVal) + '</b></div>' +
     '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-    (r.wh === 'المخزن أكد' ? (r.posId || r.repDone ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    (r.arch ? '' : r.wh === 'المخزن أكد' ? (r.posId || r.repDone ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
     (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + (r.brNo ? ' · مرتجع الفرع #' + esc(r.brNo) : '') + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
-      : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
+      : r.arch ? '' : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
     '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
+    (arCan('ret') ? '<button class="btn ghost" data-id="' + esc(r.id) + '" onclick="arGo(\'ret\', [this.dataset.id])">' + (r.arch ? '↩️ رجّعه من الأرشيف' : '📥 أرشفة') + '</button>' : '') +
     '<span style="flex:1"></span><button class="btn ghost" onclick="closeModal()">قفل</button></div>';
 }
 function closeModal() { if (typeof sgLoadingStop === 'function') sgLoadingStop(); $('modal').classList.add('hidden'); cur = null; }
@@ -1424,6 +1512,7 @@ function showTab(t) {
   document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'perm' || t === 'sch' || t === 'ord' || t === 'ps');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
+  arFilters();
   if (t === 'stag') stagInit();
   if (t === 'col') colInit();
   if (t === 'sch') schLoad();
@@ -1442,26 +1531,32 @@ async function loadDiffs(quiet) {
     diffs = j.reqs || [];
     const nD = new Set(diffs.map(r => r.store)).size;
     if (nD) savTrack('diff', nD, 'فروقات استلام ' + $('fFrom').value + ' → ' + $('fTo').value, $('fFrom').value + '|' + $('fTo').value, t0);
-    const n = diffs.filter(dOpen).length;
-    $('diffBd').textContent = n; $('diffBd').classList.toggle('hidden', !n);
+    dBadge();
     drawDiffs();
   } catch (e) { if (!quiet) $('dList').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
 }
+function dBadge() { const n = diffs.filter(dOpen).length; $('diffBd').textContent = n; $('diffBd').classList.toggle('hidden', !n); }
 function dStChip(st) {
   const c = { 'مستني المخزن': 'c-wait', 'المخزن أكد': 'c-warn', 'جاري الرفع': 'c-warn', 'اترفع': 'c-ok', 'اترفض': 'c-bad' }[st] || 'c-wait';
   return '<span class="chip ' + c + '">' + esc(st) + '</span>';
 }
 function drawDiffs() {
   if (tab !== 'diff') return;
+  arPaint('diff');
+  if (arOn.diff) return;
   const list = $('dSt').value === 'open' ? diffs.filter(dOpen) : diffs;
   if (!list.length) { $('dList').innerHTML = '<div class="empty">' + ($('dSt').value === 'open' ? 'مفيش فروقات محتاجة شغل 👌' : 'مفيش طلبات في الفترة دي') + '</div>'; return; }
-  $('dList').innerHTML = list.map(r => {
+  $('dList').innerHTML = (arCan('diff') ? '<label class="arby" style="display:inline-flex;gap:8px;align-items:center;margin:0 14px 10px;cursor:pointer">' + arAllCk('diff') + 'حدد الكل</label>' : '') + dRows(list);
+}
+function dRows(list) {
+  return list.map(r => {
     const on = dOpenId === r.id;
     return '<div class="dcard drow' + (on ? ' open' : '') + '" data-id="' + esc(r.id) + '">' +
       '<div class="dhead" role="button" tabindex="0" aria-expanded="' + on + '" onclick="dToggle(\'' + r.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();dToggle(\'' + r.id + '\')}">' +
-      '<span class="dar">◀</span><b>طلب رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</b>' +
+      (arCan('diff') ? '<span onclick="event.stopPropagation()" onkeydown="event.stopPropagation()" style="display:inline-flex">' + arCk('diff', r) + '</span>' : '') + '<span class="dar">◀</span><b>طلب رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</b>' +
       '<span>' + esc(r.title) + '</span><span style="color:var(--muted)">بعتها ' + esc(r.by) + ' · ' + dt(r.at) + '</span>' +
-      '<span class="dsums">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dSum(r, k)).join('') + '</span></div>' +
+      '<span class="dsums">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dSum(r, k)).join('') + '</span>' + (r.arch ? '<span class="arby">🗄️ ' + arWho(r) + '</span>' : '') +
+      '<span onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">' + arBtn('diff', r) + '</span></div>' +
       (on ? '<div class="dparts">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dPart(r, k)).join('') + '</div>' : '') + '</div>';
   }).join('');
 }
@@ -1483,7 +1578,7 @@ function dDone(r) { if (r && dOpenId === r.id && !dOpen(r)) dOpenId = null; }
 function dPart(r, k) {
   const p = r[k], lines = r.lines.filter(l => l.kind === k);
   const key = r.id + ':' + k, ed = dEdit[key] || {};
-  const editable = p.status === 'مستني المخزن';
+  const editable = p.status === 'مستني المخزن' && !r.arch;
   const qOf = l => (l.n in ed ? ed[l.n] : (l.ok === null || l.ok === undefined ? l.qty : l.ok));
   let total = 0;
   const rows = lines.map(l => {
@@ -1498,6 +1593,7 @@ function dPart(r, k) {
   }).join('');
   let acts = '';
   if (dpp && dpp.key === key) acts = dppHtml();
+  else if (r.arch && p.status !== 'اترفع') acts = '<span class="arby">في الأرشيف — رجّعه الأول لو عايز تشتغل عليه</span>';
   else if (p.status === 'مستني المخزن') acts = '<button class="btn green" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'confirm\')">✓ تأكيد</button>' +
     '<button class="btn ghost" onclick="dSet(\'' + r.id + '\',\'' + k + '\',\'reject\')">✗ رفض</button>';
   else if (p.status === 'المخزن أكد') acts = '<button class="btn" onclick="dPush(\'' + r.id + '\',\'' + k + '\')">' + DK[k].btn + '</button>' +
