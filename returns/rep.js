@@ -30,10 +30,15 @@
   .rp-it.ok { border-color: var(--green); } .rp-it.short { border-color: var(--red); } .rp-it.over { border-color: #F0883E; }
   .rp-bot { background: var(--sf); box-shadow: 0 -4px 18px rgba(11,61,110,.1); padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); }
   .rp-bot input { width: 100%; margin-bottom: 8px; font-size: 16px; } .rp-bot .rp-row { flex-wrap: nowrap; } .rp-scan { flex: 1; height: 72px; font-size: 22px; border-radius: 20px; background: linear-gradient(135deg, var(--main), var(--main-2)); color: #fff; } .rp-fin { width: 92px; height: 72px; border-radius: 20px; background: var(--sf); color: var(--navy); border: 2px solid var(--line); }
-  .rp-ov { position: fixed; inset: 0; background: rgba(11,30,50,.5); z-index: 45; display: flex; align-items: flex-end; justify-content: center; }
+  .rp-ov { position: fixed; inset: 0; background: rgba(8,20,36,.72); z-index: 45; display: flex; align-items: flex-end; justify-content: center; }
   .rp-sh { background: var(--sf); color: var(--text); width: 100%; max-width: 640px; border-radius: 24px 24px 0 0; padding: 20px 18px calc(18px + env(safe-area-inset-bottom)); max-height: calc(92vh / var(--z, 1)); overflow-y: auto; }
   .rp-sh h3 { margin: 0 0 12px; font-size: 20px; } .rp-sh .big { background: var(--soft); border-radius: 16px; padding: 12px; text-align: center; margin-bottom: 12px; font-weight: 700; } .rp-sh .big b { display: block; font-size: 42px; line-height: 1.25; color: var(--navy); }
   .rp-sh .btn { width: 100%; margin-bottom: 10px; padding: 13px; font-size: 18px; } .rp-sh .btn.green { font-size: 22px; padding: 16px; } .rp-sh input { width: 100%; font-size: 20px; text-align: center; margin-bottom: 10px; } .rp-sh label { font-weight: 700; font-size: 14px; flex: 1; }
+  .rp-pic { flex: none; width: 58px; height: 58px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: grid; place-items: center; overflow: hidden; } .rp-pic img { width: 100%; height: 100%; object-fit: contain; min-width: 0; min-height: 0; } .rp-pic img.no { width: 58%; height: 58%; opacity: .45; }
+  .rp-pic.lg { width: 168px; height: 168px; border-radius: 20px; margin: 0 auto 12px; position: relative; } .rp-pic.lg.has { cursor: zoom-in; } .rp-pic.lg.has::after { content: '🔍'; position: absolute; bottom: 6px; left: 8px; font-size: 18px; }
+  .rp-pic.wait { animation: rpw 1s ease-in-out infinite alternate; } @keyframes rpw { to { opacity: .45; } }
+  .rp-sh h3.it { text-align: center; margin: 0 0 2px; line-height: 1.5; } .rp-bcd { text-align: center; direction: ltr; color: var(--muted); font-weight: 600; margin-bottom: 12px; }
+  .rp-zoom { position: fixed; inset: 0; background: rgba(8,16,28,.94); z-index: 55; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px; } .rp-zoom b { color: #fff; font-size: 18px; text-align: center; } .rp-zoom img { width: 100%; max-width: 600px; height: 62%; object-fit: contain; background: #fff; border-radius: 18px; }
   .rp-cam { position: fixed; inset: 0; background: #000; z-index: 40; } .rp-cam video { width: 100%; height: 100%; object-fit: cover; } .rp-cam .bx { position: absolute; left: 7%; right: 7%; top: 32%; height: 24%; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 2000px rgba(0,0,0,.4); }
   .rp-cam .cb { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); left: 16px; right: 16px; display: flex; gap: 10px; } .rp-cam .cb button { flex: 1; padding: 15px; font-size: 17px; background: #fff; color: var(--navy); }
   .rp-cam .tx { position: absolute; top: calc(24px + env(safe-area-inset-top)); left: 16px; right: 16px; color: #fff; text-align: center; font-weight: 800; font-size: 18px; z-index: 1; }
@@ -239,7 +244,7 @@
       const j = await api('repStart', { id: r.id });
       S.cur = j.ret; S.lines = j.lines; S.pend = {}; S.tab = 'left'; S.q = '';
       try { const c = JSON.parse(localStorage.getItem(pk(r.id)) || 'null'); if (c) S.pend = c.p || {}; } catch (e) {}
-      overlay();
+      overlay(); imgLoad(S.cur.store);
       scr.classList.remove('hidden'); history.pushState({ rep: 1 }, ''); draw(true); queue();
     } catch (e) { toast(msg(e)); reload(); }
     S.busy = false; if (btn) btn.disabled = false;
@@ -248,6 +253,64 @@
   function overlay() { S.lines.forEach(l => { if (l.n in S.pend) { l.got = S.pend[l.n]; } }); }
   const isShort = l => l.got !== null && l.got < l.qty;
 
+  // ---------- 🖼️ صور الأصناف ----------
+  // نفس مصدر الصور اللي في التطبيق المجمع وقت عمل المرتجع: سيرفر الجرد (pos-assist) بيرجّع الرابط، والموبايل بيحمّل الصورة متصغّرة
+  // الروابط بتتحفظ على الموبايل (أسبوع، واللي مالوش صورة يوم) علشان ما نطلبهاش كل مرة. لو حاجة وقعت: لوجو مدقق والاستلام بيكمّل عادي
+  const IMG_API = 'https://script.google.com/macros/s/AKfycbxiYCsRbeAIv4thVAdpfri8UsbFvKUvZqDxBvE3RLfzc_JrXlWAhnaIYJn84mWDbzAb/exec', IMG_KEY = 'b4d1771abd401101';
+  const DAY = 864e5, code1 = l => String(l.barcode || '').split(/[,،\s]+/).filter(Boolean)[0] || '';
+  const thumb = (u, w) => 'https://images.weserv.nl/?url=' + encodeURIComponent(u.replace(/^https?:\/\//, '')) + '&w=' + w + '&h=' + w + '&fit=inside&q=70&output=jpg&maxage=1y';
+  let imgs = {}, imgStore = '', imgWait = {}; // imgs = { الباركود: [الرابط أو '', الوقت] } للفرع المفتوح
+  const imgBad = {};
+  const imgK = s => 'rep_im_' + s;
+  function imgLoad(store) {
+    imgStore = store; imgWait = {};
+    try { imgs = JSON.parse(ls(imgK(store)) || '{}') || {}; } catch (e) { imgs = {}; }
+    Object.keys(imgs).forEach(c => { const x = imgs[c]; if (!x || Date.now() - x[1] > (x[0] ? 7 : 1) * DAY) delete imgs[c]; });
+    imgFetch(store, S.lines.map(code1).filter((c, i, a) => c && !(c in imgs) && a.indexOf(c) === i));
+  }
+  async function imgFetch(store, codes) {
+    codes.forEach(c => { imgWait[c] = 1; });
+    for (let i = 0; i < codes.length && store === imgStore; i += 15) { // السيرفر بياخد 15 في المرة
+      const part = codes.slice(i, i + 15);
+      let m = null;
+      try {
+        const r = await fetch(IMG_API + '?key=' + IMG_KEY + '&action=posImgs&jstore=' + encodeURIComponent(store), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ codes: part }) });
+        const j = await r.json(); if (j.ok) m = j.imgs || {};
+      } catch (e) {}
+      if (store !== imgStore) return;
+      part.forEach(c => { delete imgWait[c]; if (m && c in m) imgs[c] = [String(m[c] || ''), Date.now()]; });
+      if (m) ls(imgK(store), JSON.stringify(imgs));
+      picPaint(part);
+      if (!m) { const rest = codes.slice(i + 15); rest.forEach(c => { delete imgWait[c]; }); picPaint(rest); return; } // وقع: لوجو دلوقتي، وبنجرّب تاني لما المرتجع يتفتح
+    }
+  }
+  const picUrl = c => { const x = imgs[c]; return x && x[0] && !imgBad[x[0]] ? x[0] : ''; };
+  const picIn = c => { const u = picUrl(c); return u ? '<img src="' + esc(thumb(u, 320)) + '" data-u="' + esc(u) + '" alt="" loading="lazy" decoding="async">' : '<img class="no" src="../icon.png" alt="">'; };
+  const picCls = c => picUrl(c) ? 'has' : imgWait[c] ? 'wait' : '';
+  const pic = (l, big) => { const c = code1(l); return '<span class="rp-pic ' + (big ? 'lg ' : '') + picCls(c) + '" data-pic="' + esc(c) + '">' + picIn(c) + '</span>'; };
+  function picPaint(codes) {
+    document.querySelectorAll('[data-pic]').forEach(el => {
+      const c = el.dataset.pic; if (codes.indexOf(c) < 0) return;
+      el.classList.remove('has', 'wait'); if (picCls(c)) el.classList.add(picCls(c)); el.innerHTML = picIn(c);
+    });
+  }
+  // الصورة اتمسحت من البرنامج أو ما حمّلتش: لوجو مدقق مكانها
+  document.addEventListener('error', e => {
+    const t = e.target, u = t && t.dataset && t.dataset.u; if (!u) return;
+    const p = t.closest('[data-pic]'); if (!p) return;
+    imgBad[u] = 1; picPaint([p.dataset.pic]);
+  }, true);
+  addEventListener('online', () => { Object.keys(imgBad).forEach(u => { delete imgBad[u]; }); if (S.cur) imgLoad(S.cur.store); });
+  let zm = null;
+  function zoomClose() { if (zm) { zm.remove(); zm = null; } }
+  function zoom(c, name) {
+    const u = picUrl(c); if (!u) return;
+    zoomClose(); zm = document.createElement('div'); zm.className = 'rp-zoom';
+    zm.innerHTML = '<b>' + esc(name) + '</b><img src="' + esc(thumb(u, 320)) + '" alt=""><button class="btn" type="button">✕ قفل</button>';
+    const i = zm.querySelector('img'), big = new Image(); big.onload = () => { i.src = big.src; }; big.src = thumb(u, 1000); // الصغيرة على طول، والكبيرة أول ما توصل
+    zm.onclick = zoomClose; document.body.appendChild(zm);
+  }
+
   const scr = document.createElement('div'); scr.className = 'rp-full hidden';
   scr.innerHTML = '<div class="rp-top"><div class="rp-row"><button data-a="back">➜</button><b id="rpT" style="flex:1"></b><span id="rpS" style="font-size:13px;font-weight:700"></span><button data-a="rel" title="سيب الاستلام لمندوب تاني">🔓 سيبه</button></div><div class="rp-tabs" id="rpTabs"></div></div>' +
     '<div class="rp-prog" id="rpP"></div><div class="rp-list" id="rpL"></div>' +
@@ -255,7 +318,7 @@
 
   function item(l) {
     const st = l.got === null ? '' : isShort(l) ? 'short' : 'ok', p = packOf(l.name);
-    return '<button class="rp-it ' + st + '" data-n="' + l.n + '"><span class="n">' + esc(l.name) + '<small>' + (p ? cartons(l.qty, p) : esc(l.barcode.split(/[,،]/)[0])) + '</small></span>' +
+    return '<button class="rp-it ' + st + '" data-n="' + l.n + '">' + pic(l) + '<span class="n">' + esc(l.name) + '<small>' + (p ? cartons(l.qty, p) : esc(l.barcode.split(/[,،]/)[0])) + '</small></span>' +
       '<span class="q">' + num(l.qty) + (st ? '<small style="color:var(--' + (st === 'ok' ? 'green' : 'red') + ')">' + (st === 'ok' ? '✓ اتسلم' : '🚫 اتلغى') + '</small>' : '') + '</span></button>';
   }
   function draw(top) {
@@ -310,7 +373,7 @@
 
   // ---------- النوافذ ----------
   let sh = null, shRes = null;
-  function shClose(v) { if (sh) { sh.remove(); sh = null; const f = shRes; shRes = null; if (f) f(v === undefined ? null : v); } }
+  function shClose(v) { zoomClose(); if (sh) { sh.remove(); sh = null; const f = shRes; shRes = null; if (f) f(v === undefined ? null : v); } }
   function sheet(html, wire) {
     shClose();
     return new Promise(res => {
@@ -323,11 +386,11 @@
 
   async function lineSheet(l, fromCam) {
     const p = packOf(l.name), g = l.got, full = g !== null && g >= l.qty, no = isShort(l);
-    const v = await sheet('<h3>' + esc(l.name) + '</h3><div class="big">الكمية المطلوبة<b>' + num(l.qty) + '</b>' + (p ? cartons(l.qty, p) : '') + '</div>' +
+    const v = await sheet(pic(l, true) + '<h3 class="it">' + esc(l.name) + '</h3><div class="rp-bcd">' + esc(code1(l)) + '</div><div class="big">الكمية المطلوبة<b>' + num(l.qty) + '</b>' + (p ? cartons(l.qty, p) : '') + '</div>' +
       (full ? '<p style="text-align:center;font-weight:800;color:var(--green)">✓ الصنف ده اتسلم</p>' : no ? '<p style="text-align:center;font-weight:800;color:var(--red)">🚫 مش كامل - اتلغى من المرتجع</p>' : '<p style="text-align:center;font-weight:700;color:var(--muted);margin-top:0">لو لقيت أكتر، خد ' + num(l.qty) + ' بس. ولو أقل، ما تستلمش منه حاجة.</p>') +
       (full ? '' : '<button class="btn green" data-v="ok">✓ استلمت ' + num(l.qty) + '</button>') +
       (no ? '' : '<button class="btn ghost" data-v="none" style="color:var(--red)">🚫 مش كامل - الغي الصنف</button>') +
-      (g !== null ? '<button class="btn ghost" data-v="undo">↩ رجّعه للمتبقي</button>' : ''));
+      (g !== null ? '<button class="btn ghost" data-v="undo">↩ رجّعه للمتبقي</button>' : ''), el => { el.querySelector('.rp-pic').onclick = () => zoom(code1(l), l.name); });
     if (!v || !S.cur) return;
     const x = S.lines.find(z => z.n === l.n); if (!x) return;
     const got = v === 'ok' ? x.qty : v === 'none' ? 0 : null;
@@ -463,6 +526,7 @@
   let armed = false;
   addEventListener('popstate', async () => {
     if (swallow) { swallow = false; return; }
+    if (zm) { zoomClose(); return history.pushState({ rep: S.cur ? 1 : 2 }, ''); }
     if (!S.cur) { if (sh) { viaPop = true; shClose(); } return; }
     if (S.confirming || cam || sh) { if (!S.confirming) { camStop(); shClose(); } return history.pushState({ rep: 1 }, ''); }
     await flush(); if (S.cur) { leave(); reload(); }

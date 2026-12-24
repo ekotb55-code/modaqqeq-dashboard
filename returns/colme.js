@@ -512,5 +512,6 @@
   if (colOn()) window.cmStartUI(true);
   else if (!token) { loginBtn(); }
   // شاشة الدخول بتاعة أي حد تاني: ما تاخدش ثيم المحصّل
-  if (!colOn()) clearLook();
+  // المندوب ليه ثيم لوحده (rep.js) على نفس المتغيرات - ما نمسحوش
+  if (!colOn() && !document.body.classList.contains('repmode')) clearLook();
 })();
