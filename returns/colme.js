@@ -22,6 +22,12 @@
   .cmhi .av img { width: 100%; height: 100%; object-fit: cover; }
   .cmhi .tx { flex: 1; min-width: 0; } .cmhi .g { font-size: 19px; font-weight: 800; line-height: 1.4; } .cmhi .d { font-size: 13px; opacity: .88; font-weight: 600; }
   .cmhi .ch { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; } .cmhi .ch span { background: rgba(255,255,255,.2); border-radius: 20px; padding: 3px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+  /* 📐 الترتيب على التطبيق: البحث فوق ← الفروع ← النتيجة (بتتفتح وتتقفل) ← التحصيلات النهارده تحت خالص */
+  body.colmode #colSec > .clsearch { width: 100%; margin: 0 0 12px; background: var(--card); box-shadow: var(--shadow); }
+  body.colmode .clwrap.cmshut { display: none !important; }
+  .cmcalt { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); color: var(--navy); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; margin: 16px 0 10px; font-size: 16px; box-shadow: var(--shadow); text-align: right; }
+  .cmcalt b { color: var(--main-2); font-size: 14px; white-space: nowrap; } .cmcalt.open { border-color: var(--main); }
+  body.colmode #crBox { margin-top: 14px; }
   /* 🔢 كيبورد الأرقام */
   .cmamt { display: block; width: 100%; text-align: center; font-size: 34px !important; font-weight: 800; letter-spacing: .5px; color: var(--navy); background: var(--soft) !important; border: 2px solid var(--line) !important; border-radius: 16px !important; padding: 10px !important; caret-color: transparent; }
   .cmpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; direction: ltr; }
@@ -47,7 +53,7 @@
   body.colmode.cmdark .cldebt { background: #1C2C48; border-color: #34507F; color: #BFD3FB; } body.colmode.cmdark .crw, body.colmode.cmdark .clnight.bad, body.colmode.cmdark .cldebt.bad { background: #3A2A14; border-color: #7A5420; color: #FFD29A; }
   body.colmode.cmdark .clnight.ok { background: #16321F; border-color: #2E6B40; color: #8EE0A6; } body.colmode.cmdark .crr.wait { background: #33291A; }
   body.colmode.cmdark .clc.ctot { background: var(--soft) !important; } body.colmode.cmdark .crt { color: #7EDC98; }
-  body.colmode.cmdark .btn.soft, body.colmode.cmdark .cmpad button.k2, body.colmode.cmdark .cal .ch button, body.colmode.cmdark .clc summary, body.colmode.cmdark .crhd summary, body.colmode.cmdark .cm-gear { color: var(--text); }
+  body.colmode.cmdark .btn.soft, body.colmode.cmdark .cmpad button.k2, body.colmode.cmdark .cal .ch button, body.colmode.cmdark .clc summary, body.colmode.cmdark .crhd summary, body.colmode.cmdark .cm-gear, body.colmode.cmdark .cmcalt b { color: var(--text); }
   body.colmode.cmdark .chip.c-bad { background: #4A1F22; color: #FFB4B4; } body.colmode.cmdark .chip.c-ok { background: #173A25; color: #8EE0A6; }
   `;
   document.head.appendChild(css);
@@ -329,6 +335,35 @@
     try { await api('colBioOff', { email }); delete bioMap[email]; toast('البصمة اتلغت ✓'); if (typeof crConfDraw === 'function') crConfDraw(); } catch (e) { toast(msg(e)); }
   };
 
+  // ---------- 📐 ترتيب شاشة المحصّل ----------
+  let calWrap = null, calT = null;
+  function calUpd() {
+    if (!calT) return;
+    const shut = calWrap.classList.contains('cmshut'), sel = ($('clSel') && $('clSel').textContent.trim()) || 'اختار يوم';
+    calT.classList.toggle('open', !shut);
+    calT.innerHTML = '<span>📅 ' + esc(sel) + '</span><b>' + (shut ? 'غيّر اليوم ▾' : 'اقفل النتيجة ▴') + '</b>';
+  }
+  function calOpen(on) {
+    if (!calWrap) return;
+    calWrap.classList.toggle('cmshut', !on); calUpd();
+    if (on) setTimeout(() => calT.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+  }
+  function layout() {
+    const sec = $('colSec'); if (!sec || sec.dataset.cm) return;
+    const srch = sec.querySelector('.clsearch'), wrap = sec.querySelector('.clwrap');
+    if (!srch || !wrap || !$('clDebt') || !$('clStats') || !$('clList') || !$('crBox')) { sec.prepend(hi); return; }
+    sec.dataset.cm = '1';
+    calWrap = wrap; calT = document.createElement('button'); calT.type = 'button'; calT.id = 'cmCalT'; calT.className = 'cmcalt';
+    calT.onclick = () => calOpen(calWrap.classList.contains('cmshut'));
+    sec.prepend(hi, srch, $('clDebt'), $('clStats'), $('clList'));
+    sec.append(calT, wrap, $('crBox'));
+    wrap.classList.add('cmshut');
+    new MutationObserver(calUpd).observe($('clSel'), { childList: true, characterData: true, subtree: true });
+    calUpd();
+    // «عرض» بيقفل النتيجة
+    if (typeof colLoad === 'function' && !colLoad.cm) { const l0 = colLoad; window.colLoad = function () { if (colOn()) calOpen(false); return l0.apply(this, arguments); }; window.colLoad.cm = 1; }
+  }
+
   // ---------- البداية ----------
   let armed = false;
   window.cmStartUI = function () {
@@ -336,7 +371,7 @@
     if (!colOn() || armed) return; armed = true;
     applyLook();
     document.querySelector('header .hbar').appendChild(gear);
-    const sec = $('colSec'); if (sec) sec.prepend(hi);
+    layout();
     ph = phOf(); paintAv(); hello(); loadMe();
     if (bioGet()) lock(); else setTimeout(bioOffer, 1500);
   };

@@ -204,7 +204,7 @@ function crCashier(warn, bad) {
     '<div class="crc">هيتحصّل منك</div><div class="crbigv num">' + crPub(f.v) + '</div><div class="crc">' + esc(f.method) + (f.ref && f.method !== 'كاش' ? ' #' + esc(f.ref) : '') + ' · بيستلمها <b>' + esc(me) + '</b></div>' +
     (ns.length ? '<div class="crnm">' + ns.map((n, i) => '<button type="button" class="btn ghost sm" onclick="crPickName(' + i + ')">' + esc(n) + '</button>').join('') + '</div>' : '') +
     '<label>اسم المستخدم بتاعك<input id="crU" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(f.cUser || '') + '"></label>' +
-    '<label>كلمة المرور<input id="crP" type="password" autocomplete="new-password" onkeydown="if (event.key === \'Enter\') crCashierGo()"></label>' +
+    '<label>كلمة المرور<input id="crP" type="password" autocomplete="off" onkeydown="if (event.key === \'Enter\') crCashierGo()"></label>' +
     '<div id="crE" class="crerr">' + esc(bad || '') + '</div>' +
     '<div class="crb2"><button class="btn green" onclick="crCashierGo()">✅ أأكد وأسجّل</button><button class="btn ghost" onclick="crFormDraw()">تعديل المبلغ</button></div>');
   setTimeout(() => { const e = document.getElementById(f.cUser ? 'crP' : 'crU'); if (e) e.focus(); }, 50);

@@ -43,6 +43,7 @@
   .btn.soft { background: var(--soft); color: var(--main-2); }
   .btn.ghost { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
   .hidden { display: none !important; }
+  .nopw { -webkit-text-security: disc; text-security: disc; } /* 🔒 كلمة السر مستخبية بس مش خانة «باسورد» (فالمتصفح ما يقترحش يحفظها) */
   #login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
   .login-card { width: 100%; max-width: 400px; background: #fff; padding: 30px 26px; border-radius: 24px; box-shadow: 0 20px 50px rgba(11,61,110,.12); }
   .login-card img { display: block; width: 220px; max-width: 70%; margin: 0 auto 6px; }
@@ -494,8 +495,8 @@
   <div class="login-card">
     <img src="../logo_wide.png" alt="مدقق">
     <h2>إدارة أبو سمرة</h2>
-    <input id="lEmail" placeholder="الاسم أو الإيميل" autocomplete="username">
-    <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="current-password">
+    <input id="lEmail" placeholder="الاسم أو الإيميل" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="lPass" type="password" placeholder="كلمة السر" autocomplete="off">
     <button class="btn" id="lBtn" onclick="login()">دخول</button>
     <div class="err" id="lErr"></div>
     <button class="install hidden" id="instL" onclick="install()" style="margin-top:6px">📲 حمّل التطبيق</button>
@@ -677,6 +678,19 @@
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbwwuVCbpZbWPNc6HoQ-TbTIfBzJKTiYBGS4R9gnahzA-4o0tdRR2f4341tL5q8UbLHA/exec'; // السيرفر على media.mudaqqeq (مكتبة «دليل الموظفين») — القديم: AKfycbxUjxuVtROKO7MrxHtmBfzOxsjgwgfvWMVodCHxUdxuFszmgTyWMQFavjt82iJ8U0s
 const $ = id => document.getElementById(id);
+// 🔒 (24/12) الباسوردات ما تتحفظش في المتصفح ولا يطلع اقتراح «حفظ كلمة المرور»: أي خانة باسورد بتتحول لخانة كتابة عادية والحروف نقط.
+// الاسم بس هو اللي بيتحفظ (عندنا على الجهاز). لو المتصفح ما بيدعمش النقط، الخانة بتفضل باسورد زي ما هي.
+const NOPW = (() => { try { return CSS.supports('-webkit-text-security', 'disc'); } catch (e) { return false; } })();
+function noPw(root) {
+  if (!NOPW || !root || !root.querySelectorAll) return;
+  (root.matches && root.matches('input[type=password]') ? [root] : root.querySelectorAll('input[type=password]')).forEach(i => {
+    i.type = 'text'; i.classList.add('nopw'); i.setAttribute('autocomplete', 'off'); i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off');
+    i.setAttribute('spellcheck', 'false'); i.setAttribute('data-lpignore', 'true'); i.setAttribute('data-1p-ignore', ''); i.setAttribute('data-form-type', 'other');
+  });
+}
+noPw(document);
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) noPw(n); }))).observe(document.documentElement, { childList: true, subtree: true });
+try { const n = localStorage.getItem('ret_last_user'); if (n && !$('lEmail').value) $('lEmail').value = n; } catch (e) {}
 let token = '', me = '', myRole = '', all = [], shown = [];
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -739,6 +753,8 @@ async function login() {
   try {
     const j = await api('retDLogin', { email: $('lEmail').value.trim(), password: $('lPass').value });
     token = j.token; me = j.name; myRole = j.role || '';
+    $('lPass').value = '';
+    try { localStorage.setItem('ret_last_user', $('lEmail').value.trim()); } catch (e) {} // الاسم بس
     try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
     start();
   } catch (e) { $('lErr').textContent = msg(e); }
@@ -3152,7 +3168,7 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=7"></script>
-<script src="colme.js?v=1"></script>
+<script src="collect.js?v=8"></script>
+<script src="colme.js?v=2"></script>
 </body>
 </html>
