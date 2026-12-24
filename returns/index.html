@@ -198,7 +198,7 @@
   .crr { border-top: 1px dashed var(--line); padding: 8px 0; margin-top: 8px; } .crr.off { opacity: .6; } .crr.wait { background: #FFF9EC; }
   .crm { color: var(--muted); font-size: 12.5px; margin: 2px 0; } .crs { color: #B45309; font-size: 12.5px; } .crb { display: flex; gap: 6px; margin-top: 4px; }
   .crw { background: #FFF4E6; border: 1px solid #FFC078; color: #9C4A00; border-radius: 12px; padding: 8px 10px; margin: 8px 0; font-size: 13.5px; }
-  .crsum { color: #1F7A35; font-weight: 700; font-size: 13px; margin: 6px 0; } .crbig { width: 100%; margin-top: 8px; }
+  .crsum { color: #1F7A35; font-weight: 700; font-size: 13px; margin: 6px 0; }
   .crf h3 { margin: 0 0 10px; } .crf label { display: block; margin: 10px 0; font-weight: 700; } .crf input { width: 100%; margin-top: 4px; font-size: 16px; } .crf #crA { font-size: 24px; font-weight: 800; text-align: center; }
   .crf .rw { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; } .crf .rw span { color: var(--muted); }
   .crmt, .crb2 { display: flex; gap: 8px; margin-top: 12px; } .crmt .btn, .crb2 .btn { flex: 1; } .crerr { color: var(--red); font-weight: 700; min-height: 20px; }
@@ -2739,11 +2739,11 @@ function colDrawCards() {
     if (t) { T.net += t.net; T.exp += t.exp; T.n++; }
     if (q && (arNorm(sn(s)) + ' | ' + arNorm(s)).indexOf(q) === -1) return;
     if (!t) {
-      cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div><div class="wait">' +
+      cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + crC(s, 'btn') + '</div><div class="wait">' +
         (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div>' + crC(s, true) + '</div>';
       return;
     }
-    cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span></div>' +
+    cards += '<div class="clc"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + crC(s, 'btn') + '</div>' +
       rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
       rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
       rw('مديونية الفرع', '<div>' + colDebtCell(t.debt) + '</div>', ' df') +
@@ -3122,6 +3122,6 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=4"></script>
+<script src="collect.js?v=5"></script>
 </body>
 </html>

@@ -36,9 +36,10 @@ function crSumTxt(t) { return [t.cash ? 'كاش ' + money(t.cash) : '', t.bank ?
 function crCell(s, card) {
   if (!CR) return '';
   const t = crSum(s), i = crAll().indexOf(s);
-  const btn = crOpen(s) ? '<button class="btn green' + (card ? ' crbig' : ' sm') + '" onclick="crStart(' + i + ')">💰 تحصيل</button>' : '';
+  const btn = crOpen(s) ? '<button class="btn green sm" onclick="crStart(' + i + ')">💰 تحصيل</button>' : '';
   const sum = t.n ? '<div class="crsum">✅ ' + crDayName() + ': ' + crSumTxt(t) + '</div>' : '';
-  return card ? sum + btn : (sum + btn) || '<span style="color:var(--muted)">—</span>';
+  if (card === 'btn') return btn; // جنب اسم الفرع فوق في الكارت
+  return card ? sum : (sum + btn) || '<span style="color:var(--muted)">—</span>';
 }
 
 function crDraw() {
