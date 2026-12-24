@@ -98,7 +98,7 @@ function crDraw() {
       (o.st !== 'تم' ? '<div class="crs">' + esc(o.st) + (o.err ? ': ' + esc(o.err) : '') + '</div>' : o.err ? '<div class="crs">⚠️ ' + esc(o.err) + '</div>' : '') +
       '<div class="crb">' + (o.st === 'تم' ? '<button class="btn soft sm" onclick="crView(' + i + ')">🧾 الإيصال</button>' : '') +
       (crWaiting(o) && (CR.methods || []).length ? '<button class="btn sm" onclick="crCheck(' + i + ')">🔎 اتأكد</button>' : '') +
-      (o.st === 'تم' && CR.admin ? '<button class="btn ghost sm" onclick="crCancel(' + i + ')">إلغاء</button>' : '') + '</div></div>';
+      '</div></div>'; // زرار «إلغاء» اتشال من الشاشة بقرار المستخدم 24/12 (أكشن crCancel لسه على السيرفر للمدير)
   }).join('') + '</div>';
   document.getElementById('crBox').innerHTML = h;
 }
@@ -293,13 +293,6 @@ async function crCheck(i) {
   crBusy = true; toast('بيدوّر على الإيصال في المخزن الرئيسي…');
   try { const j = await api('crCheck', { id: o.id }); toast(j.rec.st === 'تم' ? 'الإيصال متسجل ✓' : 'الإيصال ما اتسجلش - تقدر تسجّله من جديد'); if (j.rec.st === 'تم' && j.rec.after !== null && colDebts) colDebts[o.store] = j.rec.after; }
   catch (e) { toast(msg(e)); }
-  crBusy = false; crLoad();
-}
-async function crCancel(i) {
-  const o = CR.list[i]; if (!o || crBusy) return;
-  if (!confirm('امسح الإيصال من المخزن الرئيسي الأول (' + crPub(o.amount) + ' - بيانه فيه ' + o.id + ').\nمسحته خلاص؟')) return;
-  crBusy = true;
-  try { await api('crCancel', { id: o.id }); toast('اتلغى ✓'); colDebtLoad(true); } catch (e) { toast(msg(e)); }
   crBusy = false; crLoad();
 }
 // ---------- ⚙️ مين لازم الكاشير يأكد معاه، ومين تأكيده تلقائي ----------
