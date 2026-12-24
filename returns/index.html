@@ -1892,9 +1892,17 @@ function odStat(req, cur, min, month) {
   const v = Math.round((req - odSysNum(min) + odSysNum(cur)) * 100) / 100;
   return v > 0.01 ? v : 0;
 }
+// المطلوب الصح: لو الحالي أو الحد الأدنى أو البيان 1000 أو أكتر، «المطلوب» بيوصل محسوب غلط (الرصيد 1,104 اتقرا 1)،
+// فبنحسبه من جديد بالأرقام الكاملة. أي صنف تاني بياخد رقم السيستم زي ما هو.
+function odTrueReq(sys, cur, min, month) {
+  if (Math.abs(cur) < 1000 && Math.abs(min) < 1000 && Math.abs(month) < 1000) return sys;
+  return Math.max(0, Math.round((min - cur + month) * 10000) / 10000);
+}
 // صف السيستم => الصف بعد التقريب
 function odCalc(r) {
-  const req = Number(r[2]) || 0, unit = Number(r[3]) > 0 ? Number(r[3]) : 1;
+  const unit = Number(r[3]) > 0 ? Number(r[3]) : 1, cur = Number(r[4]) || 0, min = Number(r[5]) || 0;
+  const month = odStat(Number(r[2]) || 0, cur, min, Number(r[6]) || 0);
+  const req = odTrueReq(Number(r[2]) || 0, cur, min, month);
   const c = req / unit;
   let ctn;
   if (odRoundMode === 'near') ctn = Math.round(c + 1e-9);
@@ -1903,8 +1911,7 @@ function odCalc(r) {
   else ctn = c;
   if (ctn < 0) ctn = 0;
   const qty = odRoundMode ? ctn * unit : req;
-  const cur = Number(r[4]) || 0, min = Number(r[5]) || 0;
-  return { id: r[0], name: r[1], req, unit, cur, min, month: odStat(req, cur, min, Number(r[6]) || 0),
+  return { id: r[0], name: r[1], req, unit, cur, min, month,
            pay: Number(r[7]) || 0, ctn: odRoundMode ? ctn : Math.round(c * 100) / 100, qty: Math.round(qty * 1000) / 1000 };
 }
 function odLines(rows) { return (rows || []).map(odCalc).filter(x => x.qty > 0); }
@@ -2140,7 +2147,7 @@ async function odPullStore(P, s) {
     P.ok++; P.fails = P.fails.filter(x => x !== s);
     if (P.hist) {
       // بنحفظ الأصناف اللي ليها مطلوب بس (الباقي عمره ما بيطلع في الإكسل) عشان الهيستوري يبقى خفيف
-      const rows = (d.rows || []).filter(r => (Number(r[2]) || 0) > 0);
+      const rows = (d.rows || []).filter(r => (Number(r[2]) || 0) > 0 || odCalc(r).req > 0);
       try { await odHistRows(P.id, s, { rows, at: d.at || new Date().toISOString(), months: d.months || 1 });
             await odHistPut({ id: P.id, at: P.at, total: P.stores.length, ok: P.ok, stores: P.stores }); } catch (e) {}
     }
@@ -2247,7 +2254,7 @@ function odRenderModal() {
     '<div class="stats">' + [['أصناف المحل', d.rows.length], ['أصناف هتتطلب', L.length], ['إجمالي الشراء', money(odSum(L)) + ' ج']]
       .map(x => '<div class="stat"><div class="l">' + x[0] + '</div><div class="v num">' + x[1] + '</div></div>').join('') + '</div>';
   if (!L.length) { $('mbox').innerHTML = h + '<div class="empty">👌 مفيش أصناف محتاجة تتطلب</div>'; return; }
-  h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>البيان</th><th>المطلوب (السيستم)</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
+  h += '<table class="tbl"><thead><tr><th>م</th><th>اسم الصنف</th><th>الحالي</th><th>الحد الأدنى</th><th>البيان</th><th>المطلوب</th><th>وحدة الطلب</th><th>كراتين</th><th>الكمية</th><th>الإجمالي</th></tr></thead><tbody>' +
     L.map((x, i) => '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(x.name) + '</td><td class="num">' + num(x.cur) + '</td><td class="num">' + num(x.min) + '</td><td class="num">' + num(x.month) + '</td>' +
       '<td class="num">' + num(x.req) + '</td><td class="num">' + num(x.unit) + '</td><td class="num"><b>' + num(x.ctn) + '</b></td><td class="num"><b>' + num(x.qty) + '</b></td><td class="num">' + money(x.qty * x.pay) + '</td></tr>').join('') +
     '</tbody></table>';
@@ -2255,7 +2262,7 @@ function odRenderModal() {
 }
 
 // ---------- الإكسل (بلوجو مدقق) ----------
-const OD_COLS = ['م', 'اسم الصنف', 'الكمية الحالية', 'الحد الأدنى', 'البيان', 'المطلوب (السيستم)', 'وحدة الطلب', 'عدد الكراتين', 'الكمية المطلوبة', 'سعر الشراء', 'الإجمالي'];
+const OD_COLS = ['م', 'اسم الصنف', 'الكمية الحالية', 'الحد الأدنى', 'البيان', 'المطلوب', 'وحدة الطلب', 'عدد الكراتين', 'الكمية المطلوبة', 'سعر الشراء', 'الإجمالي'];
 // إكسل طلب الفروع من غير هيدر (لا لوجو ولا عنوان): الصف الأول = أسامي العواميد، عليه فلتر وثابت
 // (اسم المحل في اسم التاب واسم الملف) - title و sub مش بيتكتبوا في الشيت
 async function odHead(wb, ws, cols, title, sub, widths) {
