@@ -35,6 +35,9 @@ function crPaid(s) { // null = لسه بيحمّل
   if (CR.rk !== k) { if (crAsk !== k) { crAsk = k; setTimeout(() => crLoad(), 0); } return null; }
   return CR.paid[s] || 0;
 }
+// «بتاعته بس»: اللي بيتعرض هو اللي حصّله هو، و«الباقي» محسوب على كل اللي اتحصّل من الفرع
+function crPaidSeen(s) { const p = crPaid(s); return p === null || !CR.onlyMine ? p : (CR.paidMine || {})[s] || 0; }
+function crPaidLbl() { return CR.onlyMine ? 'حصّلت إنت ' : 'اتحصّل '; }
 function crLeft(s, exp) { const p = crPaid(s); return p === null ? null : Math.round((exp - p) * 100) / 100; }
 // ok خلص / mid جزء / bad لسه / '' مفيش مفروض أو لسه بيحمّل
 function crState(s, t) {
@@ -71,17 +74,17 @@ function crCell(s, card, x) {
   const sum = t.n ? '<div class="crsum">✅ ' + crDayName() + ': ' + crSumTxt(t) + '</div>' : '';
   if (card === 'btn') return btn; // جنب اسم الفرع فوق في الكارت
   if (x && CR.paid) { // فيه «المفروض»
-    const l = crLeft(s, x.exp), p = crPaid(s), st = crState(s, x), col = st === 'ok' ? '#1F7A35' : st === 'mid' ? '#C25E00' : 'var(--red)';
-    if (card) return '<div class="rw"><span>اتحصّل ' + crPayDays() + '</span><b class="num">' + (p === null ? '…' : money(p)) + '</b></div>' +
+    const l = crLeft(s, x.exp), p = crPaidSeen(s), st = crState(s, x), col = st === 'ok' ? '#1F7A35' : st === 'mid' ? '#C25E00' : 'var(--red)';
+    if (card) return '<div class="rw"><span>' + crPaidLbl() + crPayDays() + '</span><b class="num">' + (p === null ? '…' : money(p)) + '</b></div>' +
       '<div class="rw df"><span>الباقي</span><b class="num" style="color:' + col + ';font-size:17px">' + crLeftTxt(l) + '</b></div>';
-    return (p ? '<div class="crsum">اتحصّل ' + crPayDays() + ': ' + money(p) + '</div>' : '') + '<div style="font-size:13px;margin-bottom:5px">الباقي: <b class="num" style="color:' + col + '">' + crLeftTxt(l) + '</b></div>' + btn;
+    return (p ? '<div class="crsum">' + crPaidLbl() + crPayDays() + ': ' + money(p) + '</div>' : '') + '<div style="font-size:13px;margin-bottom:5px">الباقي: <b class="num" style="color:' + col + '">' + crLeftTxt(l) + '</b></div>' + btn;
   }
   return card ? sum : (sum + btn) || '<span style="color:var(--muted)">—</span>';
 }
 
 function crDraw() {
   const l = CR.list || [], t = crSum(), wait = l.filter(crWaiting);
-  let h = '<div class="crp"><div class="crh"><b>💰 التحصيلات ' + crDayName() + '</b><span class="crt">' + (t.n ? t.n + ' إيصال · ' + crSumTxt(t) : 'لسه مفيش') + '</span>' +
+  let h = '<div class="crp"><div class="crh"><b>💰 ' + (CR.onlyMine ? 'تحصيلاتك ' : 'التحصيلات ') + crDayName() + '</b><span class="crt">' + (t.n ? t.n + ' إيصال · ' + crSumTxt(t) : 'لسه مفيش') + '</span>' +
     '<span style="flex:1"></span><input type="date" value="' + esc(crDay) + '" max="' + esc(CR.today) + '" onchange="if (this.value) crLoad(this.value)">' +
     '<button class="btn soft sm" onclick="crLoad()">🔄 تحديث</button>' + (CR.admin ? '<button class="btn ghost sm" onclick="crConf()">⚙️ مين يأكد</button>' : '') + '</div>';
   if (wait.length) h += '<div class="crw">⚠️ فيه ' + wait.length + ' عملية لسه مش مؤكدة — دوس «اتأكد» قبل ما تسجّل تاني لنفس الفرع</div>';
@@ -105,11 +108,11 @@ let crHf = null;
 function crHandsHtml() {
   const hs = CR.hands || [], st = CR.settled || [];
   let h = hs.map((x, i) => '<div class="crr crhn"><div class="crcu"><div>👛 ' + (x.me ? '<b>معاك دلوقتي</b>' : 'مع <b>' + esc(x.name) + '</b>') + ' <b class="num">' + crPub(x.amount) + '</b> كاش <span class="crm">(' + x.n + ' إيصال)</span>' +
-    (x.wait ? '<div class="crs">⚠️ ومعاهم ' + x.wait + ' عملية لسه مش مؤكدة</div>' : '') + (x.me ? '<div class="crm">سلّمها للمخزن، وهو يدوس «استلمت الفلوس» من عنده</div>' : '') + '</div>' +
+    (x.wait ? '<div class="crs">⚠️ ومعاهم ' + x.wait + ' عملية لسه مش مؤكدة</div>' : '') + (x.me ? '<div class="crm">سلّمها للخزنة، وبتاع الخزنة يدوس «استلمت الفلوس» من عنده</div>' : '') + '</div>' +
     (CR.canRecv && !x.me && x.n ? '<button class="btn sm" onclick="crHandOpen(' + i + ')">📥 استلمت الفلوس</button>' : '') + '</div></div>').join('');
   h += st.map(x => '<div class="crr' + (x.off ? ' off' : '') + '"><div>📥 ' + (x.me ? 'سلّمت' : 'المخزن استلم') + ' <b class="num">' + crPub(x.got) + '</b>' + (x.me ? '' : ' من <b>' + esc(x.name) + '</b>') + '</div><div class="crm">استلمها ' + esc(x.by) + ' · ' + crTime(x) + ' · تسليم ' + x.no + ' · ' + x.n + ' إيصال</div>' +
     (x.off ? '<div class="crs">اتلغى</div>' : x.diff ? '<div class="crs">' + crDiffTxt(x.diff) + (x.note ? ' — ' + esc(x.note) : '') + '</div>' : x.note ? '<div class="crm">' + esc(x.note) + '</div>' : '') +
-    (CR.admin && !x.off && !x.me ? '<div class="crb"><button class="btn ghost sm" onclick="crHandUndo(' + x.no + ')">إلغاء التسليم</button></div>' : '') + '</div>').join('');
+    (CR.canUndo && !x.off && !x.me ? '<div class="crb"><button class="btn ghost sm" onclick="crHandUndo(' + x.no + ')">إلغاء التسليم</button></div>' : '') + '</div>').join('');
   return h;
 }
 function crDiffTxt(v) { return v < 0 ? '⚠️ ناقص ' + crPub(-v) : '⚠️ زيادة ' + crPub(v); }

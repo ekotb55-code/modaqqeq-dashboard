@@ -439,6 +439,7 @@
   .ps-hh { margin: 22px 0 8px; font-size: 17px; }
   .ps-ht tr.sel td { background: #FFF7E6; }
   .ps-bar { height: 12px; border-radius: 99px; background: #E6EDF5; overflow: hidden; margin: 8px 0; } .ps-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--acc), var(--acc-2)); transition: width .4s; }
+  body[data-tab="perm"] { --acc: #0B3D6E; --acc-2: #1D5FA3; --acc-soft: #E9F1FA; --acc-ring: rgba(11,61,110,.18); } @media (min-width: 801px) { .tabs { flex-wrap: wrap; } }
   body[data-tab="ord"]  { --acc: #C2410C; --acc-2: #F59E0B; --acc-soft: #FFF4E5; --acc-ring: rgba(194,65,12,.18); }
   #tabOrd.on  { background: linear-gradient(135deg, #F59E0B, #C2410C); box-shadow: 0 6px 16px rgba(194,65,12,.35); }
   .seg button.on.m-ord { background: linear-gradient(135deg, #F59E0B, #C2410C); color: #fff; }
@@ -486,6 +487,19 @@
   #odMini .mb { height: 6px; border-radius: 9px; background: #F6D9C8; overflow: hidden; margin-top: 4px; }
   #odMini .mb div { height: 100%; background: linear-gradient(90deg, #D9480F, #F08C00); }
   #odMini.done .mb div { background: #2F9E44; }
+  /* 👥 اللي معاه «يشوف بس»: أزرار التعديل بتستخبى (والسيرفر بيمنع) */
+  .ro-ret [onclick^="confirmRet("], .ro-ret [onclick^="pushRet("], .ro-ret [onclick^="arriveRet("], .ro-ret [onclick^="releaseRep("], .ro-ret [onclick^="getBrNo("], .ro-ret #list button[disabled],
+  .ro-diff [onclick^="dSet("], .ro-diff [onclick^="dSetQ("], .ro-diff [onclick^="dPush("], .ro-col .col-adm:has(#clAll), .ro-ord #odAllPull, .ro-ord [onclick^="odPullOne("],
+  .ro-ps label:has(input[type=file]), .ro-ps #psStopB, .ro-stag [onclick^="refresh"], .ro-stag [onclick*="fresh"] { display: none !important; }
+  .ro-diff #dList input.q, .ro-col [onchange^="colSetPct("] { pointer-events: none; border-color: transparent; background: transparent; }
+  .pmw { background: #fff; border-radius: 18px; padding: 14px 16px; box-shadow: 0 4px 14px rgba(11,61,110,.07); } .pmw h3 { margin: 0; color: var(--navy); }
+  .pmt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .pmt input { flex: 1; min-width: 200px; } .pmn { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 6px 0 12px; }
+  .pmu { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: right; font: inherit; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 4px; cursor: pointer; color: inherit; }
+  .pmu:hover { background: #F7FAFE; } .pmu[disabled] { cursor: default; background: none; } .pmu small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.7; } .pmu .r { color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .pmg { font-weight: 800; color: var(--navy); margin: 16px 0 6px; } .pmr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding: 9px 0; }
+  .pmr small { display: block; color: var(--muted); font-size: 12.5px; font-weight: 400; } .pms { display: flex; gap: 4px; } .pms button { font: inherit; font-size: 13px; padding: 6px 11px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--muted); cursor: pointer; }
+  .pms button.on { font-weight: 800; background: #EEF1F5; border-color: #B8C2CF; color: #46556A; } .pms button.on.l1 { background: #EAF1FF; border-color: #1D4ED8; color: #1D4ED8; } .pms button.on.l2 { background: #E8F8EC; border-color: #1F9E3E; color: #1A7A33; }
+  .pmq { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 10px; align-items: center; }
   .ord-lock { background: #FFF4DB; color: #9A6700; border-radius: 14px; padding: 9px 14px; font-weight: 700; margin: 10px 0; }
 </style>
 </head>
@@ -527,6 +541,7 @@
       <button class="tab" id="tabOrd" onclick="showTab('ord')">🧾 طلب الفروع</button>
       <button class="tab" id="tabPs" onclick="showTab('ps')">💲 تحديث الأسعار</button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
+      <button class="tab hidden" id="tabPerm" onclick="showTab('perm')">👥 الصلاحيات</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -652,6 +667,8 @@
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
       <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
+    <div id="permSec" class="hidden"></div>
+    <div id="noPerm" class="empty hidden">الحساب ده لسه مالوش صلاحيات على الداش بورد — كلّم المدير</div>
     <div id="logSec" class="hidden">
       <div class="filters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
         <label>من<input type="date" id="lgFrom"></label>
@@ -692,6 +709,35 @@ noPw(document);
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) noPw(n); }))).observe(document.documentElement, { childList: true, subtree: true });
 try { const n = localStorage.getItem('ret_last_user'); if (n && !$('lEmail').value) $('lEmail').value = n; } catch (e) {}
 let token = '', me = '', myRole = '', all = [], shown = [];
+// ===== 👥 صلاحيات المستخدم (بيحددها المدير من تبويب «الصلاحيات» - perms.js). المنع الحقيقي على السيرفر، وهنا بنخفي بس =====
+// myPerm: {ret, diff, sch, col, crs, safe, ord, ps, stag} = 0 مخفي / 1 يشوف / 2 يعدّل. null = لسه ما اتعرفتش (كله ظاهر زي الأول)
+let myPerm = null, dpBooted = false;
+const DP_TABS = [['ret', 'tabRet'], ['diff', 'tabDiff'], ['stag', 'tabStag'], ['col', 'tabCol'], ['sch', 'tabSch'], ['ord', 'tabOrd'], ['ps', 'tabPs']];
+function dpCan(k) { return !myPerm || myRole === 'مدير' || (myPerm[k] || 0) > 0; }
+function dpSave() { try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole, perm: myPerm })); } catch (e) {} }
+function dpApply() {
+  const boss = myRole === 'مدير';
+  DP_TABS.forEach(x => { $(x[1]).classList.toggle('hidden', !dpCan(x[0])); document.body.classList.toggle('ro-' + x[0], !!myPerm && !boss && myPerm[x[0]] < 2); });
+  $('tabPerm').classList.toggle('hidden', !boss);
+  const okTab = boss && (tab === 'log' || tab === 'perm') || dpCan(tab) && DP_TABS.some(x => x[0] === tab), first = DP_TABS.find(x => dpCan(x[0]));
+  $('noPerm').classList.toggle('hidden', !!first);
+  if (!first) { ['retSec', 'diffSec', 'stagSec', 'colSec', 'schSec', 'ordSec', 'psSec'].forEach(id => $(id).classList.add('hidden')); document.querySelector('main > .filters').classList.add('hidden'); return; }
+  if (!okTab) showTab(first[0]);
+}
+async function dpBoot() {
+  const had = !!myPerm;
+  if (had) dpApply();
+  if (had) dpFirst();
+  try {
+    const j = await api('dpMe'), was = JSON.stringify([myRole, myPerm]);
+    myRole = j.role || myRole; myPerm = j.perm || null;
+    if (was !== JSON.stringify([myRole, myPerm])) dpSave();
+    dpApply();
+  } catch (e) {} // النت فصل: السيرفر بيمنع لوحده
+  if (!had) dpFirst();
+  dpBooted = true;
+}
+function dpFirst() { if (dpCan('ret')) load(); if (dpCan('diff')) loadDiffs(true); }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // ===== 🏷️ اسم العرض + ترتيب المحلات (13/12/2026) =====
@@ -755,7 +801,8 @@ async function login() {
     token = j.token; me = j.name; myRole = j.role || '';
     $('lPass').value = '';
     try { localStorage.setItem('ret_last_user', $('lEmail').value.trim()); } catch (e) {} // الاسم بس
-    try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
+    myPerm = j.perm || null;
+    dpSave();
     start();
   } catch (e) { $('lErr').textContent = msg(e); }
   $('lBtn').disabled = false;
@@ -789,8 +836,7 @@ function start() {
   const now = new Date(), from = new Date(now.getTime() - 6 * 864e5);
   if (!$('fFrom').value) $('fFrom').value = day(from);
   if (!$('fTo').value) $('fTo').value = day(now);
-  load();
-  loadDiffs(true);
+  setTimeout(dpBoot, 0); // الصلاحيات الأول، وبعدها المرتجعات والفروقات لو مسموحين
   savLoad();
   logCheck();
   sdLoad();
@@ -867,7 +913,7 @@ async function schLoad() {
 function schDraw() {
   const d = schData; if (!d) return;
   const ed = !!d.canEdit;
-  $('schList').innerHTML = (ed ? '' : '<div class="sch-note">👁️ للعرض بس — تعديل الجدول للمدير.</div>') + d.weeks.map((w, i) => {
+  $('schList').innerHTML = (ed ? '' : '<div class="sch-note">👁️ للعرض بس — تعديل الجدول محتاج صلاحية من المدير.</div>') + d.weeks.map((w, i) => {
     const lock = !ed || w.past, mode = w.mode || 'الاتنين';
     const name = w.cur ? 'الأسبوع الحالي' : w.past ? 'الأسبوع اللي فات' : i === 2 ? 'الأسبوع الجاي' : 'بعد ' + (i - 1) + ' أسابيع';
     const used = w.ex.map(x => x.store);
@@ -1347,7 +1393,7 @@ function printQR() {
 }
 
 // دخول محفوظ
-try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; myRole = s.role || ''; start(); } } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('retd') || 'null'); if (s && s.token) { token = s.token; me = s.me; myRole = s.role || ''; myPerm = s.perm || null; start(); } } catch (e) {}
 
 // =====================================================================
 // ===== فروقات الاستلام =====
@@ -1362,13 +1408,14 @@ function showTab(t) {
   document.body.dataset.tab = t;
   $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
   $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
+  $('tabPerm').classList.toggle('on', t === 'perm'); $('permSec').classList.toggle('hidden', t !== 'perm');
   $('tabSch').classList.toggle('on', t === 'sch'); $('schSec').classList.toggle('hidden', t !== 'sch');
   $('tabOrd').classList.toggle('on', t === 'ord'); $('ordSec').classList.toggle('hidden', t !== 'ord');
   $('tabPs').classList.toggle('on', t === 'ps'); $('psSec').classList.toggle('hidden', t !== 'ps');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'sch' || t === 'ord' || t === 'ps');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'perm' || t === 'sch' || t === 'ord' || t === 'ps');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   if (t === 'stag') stagInit();
@@ -1378,6 +1425,7 @@ function showTab(t) {
   if (t === 'ps') psLoad();
   fitSoon();
   if (t === 'log') logInit();
+  if (t === 'perm' && window.pmLoad) pmLoad();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -2898,7 +2946,7 @@ async function logCheck() {
     const t = day(new Date());
     await api('retDLog', { from: t, to: t });
     myRole = 'مدير';
-    try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole })); } catch (e) {}
+    dpSave();
     $('tabLog').classList.remove('hidden');
   } catch (e) {}
 }
@@ -3171,7 +3219,8 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=4"></script>
-<script src="collect.js?v=8"></script>
+<script src="collect.js?v=9"></script>
+<script src="perms.js?v=1"></script>
 <script src="colme.js?v=4"></script>
 </body>
 </html>
