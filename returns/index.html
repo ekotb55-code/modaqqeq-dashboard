@@ -210,6 +210,26 @@
   @media (prefers-reduced-motion: reduce) { .crfly, .crpop, .crdot { animation: none; } }
   .crnm { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; } .crcu { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; } .crsw { display: flex; gap: 4px; } .crsw .btn:disabled { opacity: .45; }
   .crbigv { font-size: 32px; font-weight: 800; text-align: center; color: #1F7A35; } .crc { text-align: center; margin: 6px 0; }
+  /* 📌 (24/12) كل الأدوات في مربع النتيجة: سجل التحصيلات في شباك، والمديونية وحالة امبارح والشرح جوه المربع. شاشة المحصّل (colmode) زي ما هي */
+  .cltools { display: flex; flex-direction: column; gap: 10px; align-items: stretch; margin-top: auto; } body.colmode .cltools:not(:has(#clDebt)) { display: none; }
+  .crlogbtn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start; background: #EAF7EE; color: #1F7A35; border: 1.5px solid #A6DDB6; border-radius: 14px; padding: 8px 14px; font-weight: 800; font-size: 14px; }
+  .crlogbtn small { font-size: 12.5px; font-weight: 700; } .crlogbtn .al { color: #C92A2A; } .crlogbtn.al { border-color: #E03131; background: #FFF5F5; }
+  body:not(.colmode) .cltools .cldebt { flex-direction: column; align-items: flex-start; gap: 2px; margin: 0; padding: 0; background: none; border: 0; font-size: 12.5px; line-height: 1.6; max-width: 300px; }
+  body:not(.colmode) .cltools .cldebt span { padding-inline-start: 4px; }
+  body:not(.colmode) .clside .clnight { margin: 0; } body:not(.colmode) .clside .clnight.ok { padding: 0; background: none; border: 0; font-size: 13px; }
+  .clinfob { background: #EEF4FF; color: #1E4596; border-radius: 50%; width: 24px; height: 24px; padding: 0; font-size: 13px; margin-inline-start: 6px; vertical-align: middle; }
+  body.colmode .crlogbtn, body.colmode .crlogx { display: none !important; }
+  body:not(.colmode) #crLog { display: none; position: fixed; inset: 0; z-index: 19; background: rgba(14,28,58,.55); backdrop-filter: blur(3px); align-items: center; justify-content: center; padding: 16px; }
+  body:not(.colmode) #crLog.open { display: flex; }
+  body:not(.colmode) #crLog .crlogb { background: #fff; border-radius: 26px; border-top: 6px solid var(--acc); width: 100%; max-width: 820px; max-height: 92vh; overflow: auto; overscroll-behavior: contain; padding: 0 18px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.25); }
+  .crlogx { position: sticky; top: 0; z-index: 2; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 14px 0 8px; font-size: 18px; font-weight: 800; color: var(--navy); }
+  body:not(.colmode) #crLog .crp { border: 0; padding: 0; margin: 0; }
+  /* الملخص: شريط رفيع بدل الكروت الكبيرة، علشان الفروع تبقى تحت المربع على طول */
+  @media (min-width: 701px) {
+  body:not(.colmode) #clStats { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } body:not(.colmode) #clStats:empty { display: none; }
+  body:not(.colmode) #clStats .stat { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 12px; box-shadow: none; }
+  body:not(.colmode) #clStats .stat .l { font-size: 12.5px; margin: 0; } body:not(.colmode) #clStats .stat .v { font-size: 15px !important; margin: 0; }
+  }
   .clc.ctot { background: #FFF1EA; border-inline-start-color: #F08C00; }
   @media (max-width: 700px) {
     body.colmode .clwrap { padding: 10px; gap: 10px; }
@@ -620,9 +640,11 @@
           <div style="color:var(--muted);font-size:13px;line-height:1.9">
             <span class="lg" style="background:#E03131"></span>محفوظ لكل الفروع
             &nbsp; <span class="lg" style="background:#FFC9C9"></span>محفوظ لبعض الفروع
-            &nbsp; <span class="lg" style="background:#F2F4F7"></span>لسه ما اتسحبش<br>
+            &nbsp; <span class="lg" style="background:#F2F4F7"></span>لسه ما اتسحبش
+            <button type="button" class="clinfob col-adm" title="الحسابات دي جاية منين؟" aria-label="شرح الحسابات" onclick="$('clInfo').classList.toggle('hidden')">ℹ️</button><br>
             <span id="clHelp">دوس يوم واحد، أو يوم البداية وبعده يوم النهاية. مفيش حاجة بتتسحب غير لما تدوس «عرض».</span>
           </div>
+          <div id="clNight"></div>
         </div>
         <div class="clsearch">
           <label for="clQ">🔍 دوّر على فرع</label>
@@ -631,13 +653,15 @@
             <button type="button" id="clQx" class="hidden" title="امسح البحث" onclick="colFilterClear()">✕</button>
           </div>
           <div id="clQn" class="clqn"></div>
+          <div class="cltools">
+            <button type="button" class="crlogbtn" id="crLogBtn" onclick="crLogOpen()" style="display:none"></button>
+            <div id="clDebt"></div>
+          </div>
         </div>
       </div>
-      <div class="col-adm" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · مديونية الفرع = رصيد الفرع في برنامج المخزن الرئيسي <b>لحد دلوقتي</b> (مش بتاريخ اليوم المختار). كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
-      <div id="clNight"></div>
+      <div id="clInfo" class="col-adm hidden" style="color:var(--muted);font-size:13px;margin:10px 2px">صافي المبيعات = المبيعات − مرتجع المبيعات (تقرير مجمل الربح) · المفروض يتحصّل = صافي المبيعات × نسبة الفرع · مديونية الفرع = رصيد الفرع في برنامج المخزن الرئيسي <b>لحد دلوقتي</b> (مش بتاريخ اليوم المختار). كل يوم بيتسحب مرة ويتقفل (السحب الأوتوماتيك بيبدأ 3 الفجر وبيعيد 5 و7 و9 الصبح لو فيه فروع ناقصة). النهارده (⏳) بيتجاب لحد اللحظة ومش بيتقفل.</div>
       <div id="clProg" class="hidden"></div>
-      <div id="clDebt"></div>
-      <div id="crBox"></div>
+      <div id="crLog" onclick="if (event.target === this) crLogClose()"><div class="crlogb"><div class="crlogx"><span>💰 سجل التحصيلات</span><button type="button" class="btn ghost sm" onclick="crLogClose()">✕ قفل</button></div><div id="crBox"></div></div></div>
       <div class="stats" id="clStats"></div>
       <div id="clList"></div>
     </div>
@@ -2846,6 +2870,11 @@ function colDebtInfo() {
   const txt = colDebtBusy ? '⏳ بيجيب مديونية الفروع من المخزن الرئيسي…'
     : colDebtErr ? '⚠️ المديونية ما اتحدّثتش من المخزن: ' + esc(colDebtErr) + (colDebtAt ? ' — المعروض لحد ' + colDebtWhen() : '')
     : '🧾 مديونية الفروع من المخزن الرئيسي لحد <b>' + colDebtWhen() + '</b>';
+  if (!isCol()) { // الداش بورد: زرار جوه مربع النتيجة وتحته آخر تحديث
+    const t = colDebtBusy ? '⏳ بيجيب المديونية من المخزن…' : colDebtErr ? '⚠️ ما اتحدّثتش: ' + esc(colDebtErr) + (colDebtAt ? ' — المعروض لحد ' + colDebtWhen() : '') : colDebtAt ? 'لحد <b>' + colDebtWhen() + '</b>' : '';
+    $('clDebt').innerHTML = '<div class="cldebt' + (colDebtErr && !colDebtBusy ? ' bad' : '') + '">' + btn + '<span>' + t + '</span></div>';
+    return;
+  }
   $('clDebt').innerHTML = '<div class="cldebt' + (colDebtErr && !colDebtBusy ? ' bad' : '') + '"><span>' + txt + '</span>' + btn + '</div>';
 }
 // رصيد بالسالب = الفرع دافع زيادة (له فلوس عند المخزن)
@@ -3356,7 +3385,7 @@ async function psPdf(id) {
 }
 </script>
 <script src="rep.js?v=6"></script>
-<script src="collect.js?v=11"></script>
+<script src="collect.js?v=12"></script>
 <script src="perms.js?v=2"></script>
 <script src="colme.js?v=6"></script>
 </body>

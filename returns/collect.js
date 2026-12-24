@@ -13,6 +13,7 @@ async function crLoad(day) {
   const box = document.getElementById('crBox'); if (!box) return;
   const n = ++crLoadN;
   if (day) crDay = day;
+  if (!CR) crLogBtn();
   try {
     const k = crRngKey(), rk = k ? k.split('|') : [];
     crAsk = k;
@@ -22,10 +23,37 @@ async function crLoad(day) {
     if (colRng && colDaysSel.length) colDraw();
   } catch (e) {
     if (n !== crLoadN) return;
-    if (/لسه مش شغالة/.test(msg(e))) { box.innerHTML = ''; return; } // السيرفر من غير الزرار
+    if (/لسه مش شغالة/.test(msg(e))) { box.innerHTML = ''; crLogBtn('off'); return; } // السيرفر من غير الزرار
     box.innerHTML = '<div class="cldebt bad"><span>⚠️ التحصيلات ما اتحمّلتش: ' + esc(msg(e)) + '</span><button class="btn soft" onclick="crLoad()">حاول تاني</button></div>';
+    crLogBtn('err');
   }
 }
+// ---------- 📌 «سجل التحصيلات» (الداش بورد بس): القايمة في شباك بيتفتح من زرار جوه مربع النتيجة. المحصّل القايمة عنده في مكانها ----------
+function crLogBtn(st) {
+  const b = document.getElementById('crLogBtn'); if (!b) return;
+  if (isCol() || st === 'off') { b.style.display = 'none'; return; }
+  b.style.display = '';
+  let sub = '', al = [];
+  if (st === 'err') al.push('⚠️ ما اتحمّلتش — دوس وحاول تاني');
+  else if (!CR) sub = '⏳ بيحمّل…';
+  else {
+    const t = crSum(), w = (CR.list || []).filter(crWaiting).length, cash = (CR.hands || []).reduce((a, x) => a + (x.n ? x.amount : 0), 0);
+    sub = crDayName() + ': ' + (t.n ? t.n + ' إيصال · ' + crPub(t.cash + t.bank) : 'لسه مفيش');
+    if (cash) al.push('🔴 كاش مستني يتسلّم ' + crPub(cash));
+    if (w) al.push('⚠️ ' + w + ' عملية مش مؤكدة');
+  }
+  b.classList.toggle('al', !!al.length);
+  b.innerHTML = '<span>💰 سجل التحصيلات</span>' + (sub ? '<small>' + sub + '</small>' : '') + al.map(x => '<small class="al">' + x + '</small>').join('');
+}
+function crLogOpen() { document.getElementById('crLog').classList.add('open'); crLoad(); }
+function crLogClose() {
+  document.getElementById('crLog').classList.remove('open');
+  if (CR && crDay !== CR.today) crLoad(CR.today); // لو كان بيتفرج على يوم قديم: الزرار يرجع للنهارده
+}
+document.addEventListener('keydown', e => {
+  const l = document.getElementById('crLog');
+  if (e.key === 'Escape' && l && l.classList.contains('open') && document.getElementById('modal').classList.contains('hidden')) crLogClose();
+});
 // ---------- «الباقي» = المفروض عن الأيام المعروضة − اللي اتحصّل في الأيام اللي بعدها بيوم (مبيعات امبارح بتتحصّل النهارده) ----------
 let crAsk = '';
 function crNextDay(v) { const d = new Date(v + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); }
@@ -101,6 +129,7 @@ function crDraw() {
       '</div></div>'; // زرار «إلغاء» اتشال من الشاشة بقرار المستخدم 24/12 (أكشن crCancel لسه على السيرفر للمدير)
   }).join('') + '</div>';
   document.getElementById('crBox').innerHTML = h;
+  crLogBtn();
 }
 
 // ---------- 📥 تسليم الكاش: المحصّل بيشوف اللي معاه، والمخزن يعدّ ويدوس «استلمت» ----------
