@@ -13,12 +13,22 @@
     if (b) { b.classList.remove('hidden'); return; }
     const st = document.createElement('style');
     st.textContent = 'body[data-tab="ask"]{--acc:#0E2A47;--acc-2:#1769C4;--acc-soft:#E6F0FB;--acc-ring:rgba(14,42,71,.18)}#tabAsk.on{background:linear-gradient(135deg,#0E2A47,#1769C4)!important}' +
-      '#askSec iframe{display:block;width:100%;height:max(540px,calc(100vh - 210px));border:1px solid #DDE3EB;border-radius:16px;background:#F4F6F9}' +
-      '@media(max-width:800px){#askSec iframe{height:max(480px,calc(100vh - 170px));border-radius:12px}}';
+      'body[data-tab="ask"] main{padding-bottom:10px}#askSec iframe{display:block;width:100%;height:340px;border:1px solid #DDE3EB;border-radius:16px;background:#F4F6F9}' +
+      '@media(max-width:800px){#askSec iframe{border-radius:12px}}';
     document.head.appendChild(st);
     b = document.createElement('button'); b.className = 'tab'; b.id = 'tabAsk'; b.textContent = '💬 مساعد مدقق'; b.onclick = () => window.showTab('ask'); tabs.appendChild(b);
     sec = document.createElement('div'); sec.id = 'askSec'; sec.className = 'hidden'; main.appendChild(sec);
   }
+  // الشاشة على قد الكلام: بتبدأ صغيرة وتكبر مع المحادثة لحد آخر الشاشة المتاحة، وبعدها الكلام بيتحرك جواها
+  let need = 0;
+  function size() {
+    const f = sec && sec.firstChild;
+    if (!f || !need || sec.classList.contains('hidden')) return;
+    const room = window.innerHeight - (f.getBoundingClientRect().top + window.scrollY) - 12;
+    f.style.height = Math.min(need + 2, Math.max(400, Math.floor(room))) + 'px';
+  }
+  window.__askFit = h => { if (h > 150) { need = Math.ceil(h); size(); } };
+  window.addEventListener('resize', size);
   async function check() {
     const who = String(me || '').trim();
     if (!who || who === last) return;
@@ -42,9 +52,10 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=5'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=6'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
+    size();
   };
   // تحديث الصلاحيات في الخلفية ما يخرجش المستخدم من المساعد
   window.dpApply = function () {
