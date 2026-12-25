@@ -307,7 +307,7 @@
   /* التابات */
   .tabs { display: inline-flex; gap: 6px; background: #fff; padding: 7px; border-radius: 22px; box-shadow: 0 6px 20px rgba(11,61,110,.08); margin-bottom: 16px; max-width: 100%; overflow-x: auto; flex-wrap: nowrap; }
   .tab { border: 0; background: transparent; color: #4B5565; padding: 11px 20px; border-radius: 16px; font-size: 16px; white-space: nowrap; transition: background .15s, transform .1s; }
-  .tab:hover { background: #F3F5FA; }
+  .tab:not(.on):hover { background: #F3F5FA; }
   .tab.on { color: #fff; transform: translateY(-1px); }
   #tabRet.on  { background: linear-gradient(135deg, #FB7A1E, #E8590C); box-shadow: 0 6px 16px rgba(232,89,12,.35); }
   #tabDiff.on { background: linear-gradient(135deg, #3B82F6, #1D4ED8); box-shadow: 0 6px 16px rgba(29,78,216,.35); }
@@ -379,8 +379,8 @@
   .hint .ico { display: inline-block; min-width: 26px; text-align: center; font-size: 18px; }
   /* الموبايل: التبويبات كلها في صف واحد، والهيدر في سطر واحد */
   @media (max-width: 700px) {
-    .tabs { display: flex; width: 100%; gap: 3px; padding: 5px; border-radius: 18px; overflow: hidden; }
-    .tab { flex: 1 1 0; min-width: 0; padding: 8px 3px; font-size: clamp(10.5px, 3.1vw, 13px); line-height: 1.35; white-space: normal; border-radius: 13px; }
+    .tabs { display: flex; width: 100%; gap: 3px; padding: 5px; border-radius: 18px; flex-wrap: wrap; overflow: hidden; }
+    .tab { flex: 1 0 22%; min-width: 0; padding: 8px 3px; font-size: clamp(10.5px, 3.1vw, 13px); line-height: 1.35; white-space: normal; border-radius: 13px; }
     .tab .bd { min-width: 16px; padding: 0 4px; margin-inline-start: 3px; font-size: 10px; }
     .hbar { flex-wrap: nowrap; gap: 8px; padding: 8px 10px; }
     .hbar img { height: 32px; padding: 3px 7px; border-radius: 11px; }
@@ -571,7 +571,7 @@
       <button class="tab" id="tabOrd" onclick="showTab('ord')">🧾 طلب الفروع</button>
       <button class="tab" id="tabPs" onclick="showTab('ps')">💲 تحديث الأسعار</button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
-      <button class="tab hidden" id="tabPerm" onclick="showTab('perm')">👥 الصلاحيات</button>
+      <button class="tab hidden" id="tabPerm" onclick="showTab('perm')">👥 الموظفين</button>
     </div>
     <div class="filters">
       <label>من<input type="date" id="fFrom"></label>
@@ -708,7 +708,7 @@
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
       <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
-    <div id="permSec" class="hidden"></div>
+    <div id="permSec" class="hidden"><div id="sfTabs"></div><div id="sfBody"></div><div id="pmBody" class="hidden"></div></div>
     <div id="noPerm" class="empty hidden">الحساب ده لسه مالوش صلاحيات على الداش بورد — كلّم المدير</div>
     <div id="logSec" class="hidden">
       <div class="filters" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end">
@@ -759,8 +759,9 @@ function dpSave() { try { localStorage.setItem('retd', JSON.stringify({ token, m
 function dpApply() {
   const boss = myRole === 'مدير';
   DP_TABS.forEach(x => { $(x[1]).classList.toggle('hidden', !dpCan(x[0])); document.body.classList.toggle('ro-' + x[0], !!myPerm && !boss && myPerm[x[0]] < 2); });
-  $('tabPerm').classList.toggle('hidden', !boss);
-  const okTab = boss && (tab === 'log' || tab === 'perm') || dpCan(tab) && DP_TABS.some(x => x[0] === tab), first = DP_TABS.find(x => dpCan(x[0]));
+  const staff = boss || myRole === 'مدير المخزن'; // DashStaff.gs
+  $('tabPerm').classList.toggle('hidden', !staff);
+  const okTab = boss && tab === 'log' || staff && tab === 'perm' || dpCan(tab) && DP_TABS.some(x => x[0] === tab), first = DP_TABS.find(x => dpCan(x[0]));
   $('noPerm').classList.toggle('hidden', !!first);
   if (!first) { ['retSec', 'diffSec', 'stagSec', 'colSec', 'schSec', 'ordSec', 'psSec'].forEach(id => $(id).classList.add('hidden')); document.querySelector('main > .filters').classList.add('hidden'); return; }
   if (!okTab) showTab(first[0]);
@@ -1544,7 +1545,7 @@ function showTab(t) {
   if (t === 'ps') psLoad();
   fitSoon();
   if (t === 'log') logInit();
-  if (t === 'perm' && window.pmLoad) pmLoad();
+  if (t === 'perm' && window.sfOpenTab) sfOpenTab();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -3386,7 +3387,8 @@ async function psPdf(id) {
 </script>
 <script src="rep.js?v=6"></script>
 <script src="collect.js?v=12"></script>
-<script src="perms.js?v=2"></script>
+<script src="perms.js?v=3"></script>
+<script src="staff.js?v=1"></script>
 <script src="colme.js?v=6"></script>
 </body>
 </html>

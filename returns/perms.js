@@ -16,13 +16,13 @@ function pmSum(u) {
   return l.join(' · ') || 'مالوش صلاحيات هنا';
 }
 async function pmLoad() {
-  const b = document.getElementById('permSec');
+  const b = document.getElementById('pmBody');
   if (!pmUsers.length) b.innerHTML = '<div class="empty">بيحمّل…</div>';
   try { pmUsers = (await api('dpList')).users || []; pmDraw(); }
   catch (e) { b.innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
 }
 function pmDraw() {
-  document.getElementById('permSec').innerHTML = '<div class="pmw"><div class="pmt"><h3>👥 الصلاحيات</h3><input type="search" id="pmQ" placeholder="🔍 دوّر على أي موظف بالاسم علشان تدّيله صلاحية…" autocomplete="off" oninput="pmQ=this.value;pmList()"></div>' +
+  document.getElementById('pmBody').innerHTML = '<div class="pmw"><div class="pmt"><h3>👥 الصلاحيات</h3><input type="search" id="pmQ" placeholder="🔍 دوّر على أي موظف بالاسم علشان تدّيله صلاحية…" autocomplete="off" oninput="pmQ=this.value;pmList()"></div>' +
     '<div class="pmn">دوس على الاسم وحدد يشوف إيه ويعدّل إيه. التغيير بيشتغل على السيرفر على طول، والشاشة عنده بتتظبط لما يقفل التطبيق ويفتحه. كل تغيير بيتكتب في السجل.</div><div id="pmL"></div></div>';
   document.getElementById('pmQ').value = pmQ; pmList();
 }
@@ -31,6 +31,7 @@ function pmRow(u) {
     '<span class="r">' + (u.boss ? '🔑 مدير' : u.own ? esc(u.own) + (u.col ? ' ◀' : '') : (u.custom ? '✏️ متحددة من هنا' : esc(u.role || '')) + ' ◀') + '</span></button>';
 }
 function pmList() {
+  if (!document.getElementById('pmL')) { if (window.sfLoad && sfSub === 'staff') sfLoad(); return; } // اتفتحت من شاشة الموظفين
   const q = arNorm(pmQ), has = pmUsers.filter(u => u.boss || u.own || u.custom || pmHas(u)), ord = u => u.boss ? 2 : u.own ? 1 : 0;
   let h = '';
   if (q) {
@@ -84,4 +85,4 @@ async function pmGo(reset) {
   } catch (e) { er.textContent = msg(e); }
   pmBusy = false;
 }
-if (typeof tab !== 'undefined' && tab === 'perm') pmLoad();
+
