@@ -32,11 +32,13 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 #top h1{margin:0;font-size:19px;line-height:1.3;flex:1}#top h1 small{display:block;font-weight:400;font-size:13px;color:#C9D6E5}
 #wallet{background:#fff;color:var(--navy);display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;padding:5px 14px;border:0}#wallet b{font-size:18px}#wallet span{font-size:13px;font-weight:400;color:var(--mute)}
 #wallet.low b{color:var(--bad)}
+#past{background:transparent;border-color:#4A6483;color:#fff;display:flex;align-items:center;gap:6px;padding:0 12px;flex:none}@media(max-width:480px){#top{gap:8px;padding:10px 12px}#past{padding:0 10px}#past span{display:none}#top h1 small{display:none}}
 </style>
 <div id="demo" hidden><span id="demoText">نسخة تجربة: الأرقام كلها وهمية</span><button id="swap" type="button">شوف شاشة المدير</button></div>
 <header id="top">
   <span class="mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="m7.8 10.6 1.9 1.9 3.6-3.8" stroke="#0F7B4F"/></svg></span>
   <h1>مساعد مدقق<small id="who">مساعد ذكاء اصطناعي لفروع أبو سمرة</small></h1>
+  <button id="past" type="button" hidden aria-label="سجل الأسئلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500"/><path d="M3.500 3.500v5h5M12 7.500V12l3 2"/></svg><span>السجل</span></button>
   <button id="wallet" type="button" hidden aria-label="الرصيد والحركات"><b class="n" id="bal"></b><span id="balSub"></span></button>
 </header>
 
@@ -91,6 +93,7 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.kv div{display:grid}.kv b{font-size:21px;justify-self:start}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row label{flex:1 1 130px;font-size:14px;display:grid;gap:4px}
 .mv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:9px 0}.mv span:first-child{overflow-wrap:anywhere}
+.ph{display:grid;gap:4px;text-align:start;padding:12px 14px;border-radius:12px;font-weight:400;width:100%;line-height:1.55}.ph b{font-weight:600;overflow-wrap:anywhere}.who{display:flex;gap:8px;flex-wrap:wrap}.who button{border-radius:99px;min-height:40px}.who .on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .code{font-size:30px;font-weight:700;letter-spacing:3px;justify-self:start}
 </style>
 <main id="side" hidden><div id="sb"></div></main>
@@ -127,9 +130,9 @@ async function api(action, d) {
 
 const demo = null;
 /* ---------- التنقل ---------- */
-function show(v) { micOff(); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = true; if (v === 'chat') scroll(); }
+function show(v) { micOff(); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = $('past').hidden = true; if (v === 'chat') scroll(); }
 function paint() {
-  $('pic').hidden = !me.pics; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
+  $('pic').hidden = !me.pics; $('past').hidden = !me.past; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
   if (boss) { $('bal').textContent = '$' + f2(me.monthUsd); $('balSub').textContent = 'استهلاك الشهر · الإدارة'; }
   else { $('bal').textContent = f2(me.balance); $('balSub').textContent = 'جنيه رصيدك'; w.classList.toggle('low', me.balance <= 1000); }
   if (boss) w.classList.remove('low');
@@ -272,7 +275,7 @@ async function voice() {
   // full = اللي اتقال زي ما هو، nice = آخر حتة اتنضّفت منه، والباقي بيتعرض وراها لحد السكتة الجاية
   const view = () => nice && full.startsWith(nice.raw) ? join(nice.text, full.slice(nice.raw.length)) : full;
   const paintV = () => { shown = view(); T.value = shown; grow(); T.scrollTop = T.scrollHeight; };
-  const polish = () => { const raw = full; if (!raw || (nice && nice.raw === raw)) return; tidy(raw).then(text => { if (T.value !== shown || !full.startsWith(raw) || (nice && nice.raw.length > raw.length)) return; nice = { raw, text }; paintV(); }); };
+  const polish = () => { const raw = full; if (!raw || (nice && nice.raw === raw)) return; tidy(raw).then(text => { if (!on && document.activeElement === T) return; if (T.value !== shown || !full.startsWith(raw) || (nice && nice.raw.length > raw.length)) return; nice = { raw, text }; paintV(); }); };
   const put = v => { full = v; paintV(); clearTimeout(wait); wait = setTimeout(polish, 1300); };
   voiceRaw = () => full && T.value === shown ? full : '';
   T.addEventListener('input', () => { full = ''; nice = null; });
@@ -327,11 +330,39 @@ async function excel(c, b) {
 }
 
 /* ---------- الرصيد والإدارة ---------- */
-const when = t => new Date(t).toLocaleString('ar-EG-u-nu-latn', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' });
+const when = t => { const d = new Date(t), h = d.getHours(); return d.getDate() + '/' + (d.getMonth() + 1) + ' الساعة ' + (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م'); };
 const kv = l => { const g = el('div', 'kv'); l.forEach(([a, b]) => { const d = el('div'); d.append(el('span', 'mute', a), el('b', 'n', b)); g.append(d); }); return g; };
 function mv(list, boss) { const p = el('section', 'panel'); p.append(el('h3', '', boss ? 'سجل الأسئلة والشحن' : 'الحركات')); p.firstChild.style.margin = 0; if (!list.length) p.append(el('div', 'mute', 'لسه مفيش حركات')); list.forEach(m => { const r = el('div', 'mv'), a = el('span', '', m.text), b = el('span', 'n' + (m.type === 'شحن' ? ' good' : ''), (m.type === 'شحن' ? '+' : '-') + f2(m.amount) + (boss && m.usd ? ' | $' + m.usd.toFixed(4) : '')); a.append(el('div', 'mute', (boss ? m.name + ' · ' : '') + when(m.at))); r.append(a, b); p.append(r); }); return p; }
 const back = () => { const b = el('button', '', 'رجوع للمحادثة'); b.type = 'button'; b.style.justifySelf = 'start'; b.onclick = () => { paint(); show('chat'); }; return b; };
 $('wallet').onclick = async () => { const out = $('sb'); out.replaceChildren(back(), el('div', 'mute', 'بيتحمّل…')); show('side'); try { me.role === 'manager' ? await admin() : await wallet(); } catch (x) { if (me) out.replaceChildren(back(), el('div', 'bad', x.message)); } };
+/* ---------- السجل: الأسئلة اللي فاتت ونتايجها ---------- */
+let pastAt = { find: '', uid: '' };
+$('past').onclick = () => pastList();
+async function pastList(skip = 0, box) {
+  const out = $('sb');
+  if (!skip) { out.replaceChildren(back(), el('div', 'mute', 'بيتحمّل…')); show('side'); }
+  let r; try { r = await api('past', { ...pastAt, skip }); } catch (x) { if (me && !skip) out.replaceChildren(back(), el('div', 'bad', x.message)); return; }
+  const item = x => { const b = el('button', 'ph'); b.type = 'button'; b.append(el('b', '', x.q), el('span', 'mute', x.a + (x.a.length >= 180 ? '…' : '')), el('span', 'mute', (x.name ? x.name + ' · ' : '') + when(x.at) + (x.n ? ' · ' + (x.n === 1 ? 'تقرير' : x.n === 2 ? 'تقريرين' : x.n + ' تقارير') : ''))); b.onclick = () => pastOpen(x.id); return b; };
+  if (!box) {
+    const p = el('section', 'panel'), f = el('form', 'row'), l = el('label', '', 'دوّر في الأسئلة والردود'), i = el('input'), go = el('button', 'go', 'دوّر'); i.id = 'pq'; i.value = pastAt.find; i.enterKeyHint = 'search'; l.append(i); f.append(l, go); f.onsubmit = e => { e.preventDefault(); pastAt.find = i.value.trim(); pastList(); };
+    p.append(el('h2', '', 'السجل'), f);
+    if (r.people.length > 1 || pastAt.uid) { const w = el('div', 'who'); [{ id: '', name: 'الكل' }, ...r.people].forEach(u => { const b = el('button', u.id === pastAt.uid ? 'on' : '', u.name); b.type = 'button'; b.onclick = () => { pastAt.uid = u.id; pastList(); }; w.append(b); }); p.append(w); }
+    p.append(el('div', 'mute', r.total ? (r.total === 1 ? 'سؤال واحد' : r.total === 2 ? 'سؤالين' : r.total + (r.total < 11 ? ' أسئلة' : ' سؤال')) + '. النتايج محفوظة بأرقام وقتها، وفتحها مش بيخصم من الرصيد.' : pastAt.find ? 'مفيش حاجة بالكلمة دي' : 'لسه مفيش أسئلة محفوظة'));
+    box = el('div'); box.style.cssText = 'display:grid;gap:8px'; p.append(box); out.replaceChildren(back(), p);
+  }
+  r.list.forEach(x => box.append(item(x)));
+  if (r.more) { const m = el('button', '', 'هات أقدم'); m.type = 'button'; m.onclick = () => { m.remove(); pastList(skip + r.list.length, box); }; box.append(m); }
+}
+async function pastOpen(id) {
+  const out = $('sb'), bk = el('button', '', 'رجوع للسجل'); bk.type = 'button'; bk.style.justifySelf = 'start'; bk.onclick = () => pastList(); out.replaceChildren(bk, el('div', 'mute', 'بيتحمّل…')); $('side').scrollTop = 0;
+  try {
+    const x = await api('pastOne', { id }), again = el('button', 'go', 'اسأله تاني بأرقام دلوقتي'), on = el('button', '', 'كمّل عليه'), w = el('div', 'foot');
+    again.type = on.type = 'button'; w.append(again, on);
+    again.onclick = () => { paint(); show('chat'); $('t').value = x.q.replace(/ \(معاه صورة\)$/, ''); grow(); $('t').focus(); };
+    on.onclick = () => { paint(); show('chat'); $('empty').hidden = true; document.body.classList.add('talk'); const a = el('div', 'a'); a.append(el('div', 'say', x.a), ...x.cards.map(card), el('div', 'mute', 'من السجل، ' + when(x.at))); $('in').append(el('div', 'q', x.q), a); hist = [{ role: 'user', text: x.q }, { role: 'assistant', text: x.a, cards: x.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }]; scroll(); $('t').focus(); };
+    out.replaceChildren(bk, el('div', 'mute', (x.name ? x.name + ' · ' : '') + 'النتيجة دي بأرقام ' + when(x.at)), el('div', 'q', x.q), el('div', 'say', x.a), ...x.cards.map(card), w);
+  } catch (e) { if (me) out.replaceChildren(bk, el('div', 'bad', e.message)); }
+}
 async function wallet() { me = (await api('me')).me; const p = el('section', 'panel'); p.append(el('h2', '', 'رصيدك'), kv([['الرصيد بالجنيه', f2(me.balance)], ['اتصرف النهارده', f2(me.today)], ['حد اليوم', me.daily ? f2(me.daily) : 'مفتوح']]), el('div', 'mute', 'الخصم حسب حجم الطلب. الرصيد شهري وبينتهي يوم ' + askShow(me.ends) + '، واللي باقي مبيترحلش. علشان تشحن تواصل مع مدقق.')); $('sb').replaceChildren(back(), p, mv(me.moves.filter(m => m.type).slice().sort((a, b) => b.at - a.at), false)); }
 function field(l, v, id) { const a = el('label', '', l), i = el('input', 'n'); i.id = id; i.inputMode = 'decimal'; i.value = v; a.append(i); return [a, i]; }
 async function admin(msg) {
