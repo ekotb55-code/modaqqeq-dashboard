@@ -79,7 +79,7 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
     <div id="vh" role="status" hidden>سامعك، خد راحتك في الكلام. لما تخلص دوس «اسأل»</div>
     <div id="tl" class="bad" role="alert" style="text-align:center;padding-bottom:8px" hidden></div>
     <form id="af"><button type="button" id="mic" aria-label="اتكلم" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
-    <textarea id="t" rows="2" aria-label="سؤالك" placeholder="اكتب سؤالك" maxlength="600" autocomplete="off" enterkeyhint="send"></textarea><button class="go" id="send">اسأل</button></form>
+    <textarea id="t" rows="2" aria-label="سؤالك" placeholder="اكتب سؤالك" maxlength="1000" autocomplete="off" enterkeyhint="send"></textarea><button class="go" id="send">اسأل</button></form>
     <div class="mute" style="text-align:center;font-size:13px;padding-top:6px">ردود ذكاء اصطناعي. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه</div>
   </div>
 </main>
@@ -169,6 +169,13 @@ function card(c) {
   const x = el('div', 'foot'), e = el('button', '', 'حمّل إكسل'); e.type = 'button'; e.onclick = () => excel(c, e); if (c.excel) e.className = 'go', e.style.color = '#fff'; x.append(e); d.append(x); return d;
 }
 let asking = null;
+// تنضيف الكلام المنطوق على السيرفر: نفس الكلام ما بيتبعتش مرتين
+let voiceRaw = () => '', voiceDone = () => {}, tidied = { raw: '', p: null };
+function tidy(raw) {
+  if (DEMO || raw.trim().split(/\s+/).length < 3) return Promise.resolve(raw);
+  if (tidied.raw !== raw) tidied = { raw, p: api('clean', { text: raw }).then(r => r.text || raw).catch(() => raw) };
+  return tidied.p;
+}
 function idle() { busy = false; asking = null; $('send').textContent = 'اسأل'; $('send').classList.remove('stop'); }
 // بيوقف السؤال فورًا على الشاشة، وبيبلّغ السيرفر يقف قبل الخطوة الجاية. السؤال بيرجع للخانة علشان يتعدّل
 function stopAsk() {
@@ -176,11 +183,12 @@ function stopAsk() {
   if (w) w.replaceWith(el('div', 'mute', 'وقّفت السؤال')); idle(); if (!$('t').value && q) { $('t').value = q.textContent; grow(); }
   api('stop', { req: run.req }).catch(() => {}).then(() => setTimeout(async () => { if (!busy && me) try { me = (await api('me')).me; paint(); } catch (e) {} }, 8000));
 }
-async function ask(q) {
-  q = q.trim(); if (!q || busy) return; micOff(); $('tl').hidden = q.length <= 600; if (q.length > 600) return void ($('tl').textContent = 'السؤال طويل شوية. اختصره أو قسّمه على سؤالين'); busy = true; const run = asking = { req: uid() }; $('send').textContent = 'وقّف'; $('send').classList.add('stop'); $('t').value = ''; grow(); $('empty').hidden = true; document.body.classList.add('talk');
-  $('in').append(el('div', 'q', q)); const a = el('div', 'a'), w = el('div', 'dots'); w.setAttribute('aria-label', 'بيجيب الأرقام'); w.append(el('i'), el('i'), el('i')); a.append(w); $('in').append(a); scroll();
+async function ask(q, raw) {
+  q = q.trim(); if (!q || busy) return; micOff(); $('tl').hidden = q.length <= 1000; if (q.length > 1000) return void ($('tl').textContent = 'السؤال طويل شوية. اختصره أو قسّمه على سؤالين'); busy = true; const run = asking = { req: uid() }; $('send').textContent = 'وقّف'; $('send').classList.add('stop'); $('t').value = ''; grow(); voiceDone(); $('empty').hidden = true; document.body.classList.add('talk');
+  const bub = el('div', 'q', q); $('in').append(bub); const a = el('div', 'a'), w = el('div', 'dots'); w.setAttribute('aria-label', 'بيجيب الأرقام'); w.append(el('i'), el('i'), el('i')); a.append(w); $('in').append(a); scroll();
   try {
-    const r = await api('ask', { text: q, req: run.req, history: hist.slice(-6) }); if (run.off) return;
+    if (raw) { const c = await Promise.race([tidy(raw), new Promise(k => setTimeout(k, 5000))]); if (run.off) return; if (c) { q = c; bub.textContent = c; } }
+    const r = await api('ask', { text: q, raw: raw || '', req: run.req, history: hist.slice(-6) }); if (run.off) return;
     hist.push({ role: 'user', text: q }, { role: 'assistant', text: r.answer, cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.remove(); a.append(el('div', 'say', r.answer)); r.cards.forEach(c => a.append(card(c)));
     const f = el('div', 'foot mute'); if (me.role !== 'manager') f.append('اتخصم ' + f2(r.charge) + ' جنيه' + (DEMO ? ' (تقديري)' : ''));
     if (tts || self.speechSynthesis) { const s = el('button', '', 'اسمع الرد'); s.type = 'button'; s.onclick = () => { if (s.dataset.on) return hush(); hush(); const u = speak(r.answer), off = () => { delete s.dataset.on; s.textContent = 'اسمع الرد'; }; if (!u) return; s.dataset.on = 1; s.textContent = 'وقّف الصوت'; quiet = off; u.onend = u.onerror = () => { if (quiet === off) { quiet = null; off(); } }; }; f.append(s); } a.append(f);
@@ -193,9 +201,47 @@ async function ask(q) {
 function grow() { const t = $('t'); t.style.height = '70px'; t.style.height = Math.max(70, t.scrollHeight) + 'px'; }
 $('t').oninput = grow;
 $('t').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('af').requestSubmit(); } };
-$('af').onsubmit = e => { e.preventDefault(); if (asking) return; ask($('t').value); };
+$('af').onsubmit = e => { e.preventDefault(); if (asking) return; const q = $('t').value, raw = voiceRaw(); ask(q, raw); };
 $('send').onclick = e => { if (asking) { e.preventDefault(); stopAsk(); } };
-function speak(t) { if (tts) return tts.speak(t.slice(0, 1900), { language: 'ar' }).catch(() => {}); const u = new SpeechSynthesisUtterance(t); u.lang = 'ar-EG'; speechSynthesis.cancel(); speechSynthesis.speak(u); return u; }
+// ---------- النطق بالمصري: الأرقام بتتكتب كلام مصري قبل ما تتقري، علشان الصوت ما ينطقهاش فصحى ----------
+const N1 = ['صفر', 'واحد', 'اتنين', 'تلاتة', 'أربعة', 'خمسة', 'ستة', 'سبعة', 'تمانية', 'تسعة', 'عشرة', 'حداشر', 'اتناشر', 'تلتاشر', 'أربعتاشر', 'خمستاشر', 'ستاشر', 'سبعتاشر', 'تمنتاشر', 'تسعتاشر'];
+const N10 = ['', '', 'عشرين', 'تلاتين', 'أربعين', 'خمسين', 'ستين', 'سبعين', 'تمانين', 'تسعين'], N100 = ['', 'مية', 'متين', 'تلتمية', 'ربعمية', 'خمسمية', 'ستمية', 'سبعمية', 'تمنمية', 'تسعمية'];
+const NK = ['', '', '', 'تلات تلاف', 'أربع تلاف', 'خمس تلاف', 'ست تلاف', 'سبع تلاف', 'تمن تلاف', 'تسع تلاف', 'عشر تلاف'];
+function masri(n) {
+  n = Math.floor(Math.abs(n)); if (n < 20) return N1[n];
+  const o = []; let m = Math.floor(n / 1e6), k = Math.floor(n % 1e6 / 1000), r = n % 1000;
+  if (m) o.push(m === 1 ? 'مليون' : masri(m) + ' مليون');
+  if (k) o.push(k === 1 ? 'ألف' : k === 2 ? 'ألفين' : k <= 10 ? NK[k] : masri(k) + ' ألف');
+  if (r >= 100) { o.push(N100[Math.floor(r / 100)]); r %= 100; }
+  if (r) o.push(r < 20 ? N1[r] : (r % 10 ? N1[r % 10] + ' و' : '') + N10[Math.floor(r / 10)]);
+  return o.join(' و');
+}
+function sayIt(t) {
+  const w = x => masri(Number(x));
+  return t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/(\d)[,٬](?=\d{3})/g, '$1')
+    .replace(/(\d{4})-(\d{1,2})-(\d{1,2})/g, '$3/$2/$1')
+    .replace(/(\d{1,2})\/(\d{1,2})(?:\/\d{2,4})?/g, (_, d, m) => w(d) + ' ' + w(m))
+    .replace(/(\d{1,2}):(\d{2})/g, (_, h, m) => w(h) + (+m === 0 ? '' : +m === 30 ? ' ونص' : +m === 15 ? ' وربع' : ' و' + w(m) + ' دقيقة'))
+    .replace(/([-−])?(\d+)(?:\.(\d+))?\s*(%|٪|جنيه|ج\.م|ج(?=[\s.،]|$))?/g, (all, s, i, f, u) => {
+      if (i.length > 9) return ' ' + i.split('').map(w).join(' ') + ' ';   // باركود أو رقم طويل
+      const money = u && !/[%٪]/.test(u), c = f ? Math.round(Number('0.' + f) * 100) : 0, tail = u ? (money ? ' جنيه' : ' في المية') : '';
+      return ' ' + (s ? 'ناقص ' : '') + w(i) + (money ? tail + (c ? ' و' + w(c) + ' قرش' : '') : (c ? ' و' + (c % 10 ? w(c) : c === 50 ? 'نص' : w(c / 10)) + (c === 50 ? '' : c % 10 ? ' من مية' : ' من عشرة') : '') + tail) + ' ';
+    }).replace(/ج\.م/g, 'جنيه').replace(/[«»()*_#]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+// أقرب صوت للمصري على الجهاز: مصري طبيعي، وبعده أي مصري، وبعده أي عربي
+function arVoice() {
+  const l = speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)), rank = v => (/ar[-_]EG/i.test(v.lang) ? 4 : 0) + (/natural|online|neural/i.test(v.name) ? 2 : 0) + (/shakir|شاكر/i.test(v.name) ? 1 : 0);
+  return l.sort((a, b) => rank(b) - rank(a))[0] || null;
+}
+if (self.speechSynthesis) speechSynthesis.getVoices();   // بيحمّل قايمة الأصوات من بدري
+function speak(t) { if (tts) return tts.speak(t.slice(0, 1900), { language: 'ar' }).catch(() => {}); 
+  const v = arVoice(), end = {}; speechSynthesis.cancel();
+  if (!v && speechSynthesis.getVoices().length) { alertBox('الجهاز ده مفيهوش صوت عربي. افتح الداشبورد من متصفح Edge هتلاقي صوت مصري'); return null; }
+  // جملة جملة، لأن المتصفح بيقطع الكلام الطويل
+  const parts = sayIt(t).match(/[^.!؟?\n،]+[.!؟?\n،]*/g) || [], say = []; parts.forEach(p => { if (say.length && (say[say.length - 1] + p).length < 160) say[say.length - 1] += p; else say.push(p); });
+  say.forEach((p, i) => { const u = new SpeechSynthesisUtterance(p); u.lang = v ? v.lang : 'ar-EG'; if (v) u.voice = v; u.rate = 0.98; if (i === say.length - 1) u.onend = () => end.onend && end.onend(); u.onerror = () => end.onerror && end.onerror(); speechSynthesis.speak(u); });
+  return end; }
+function alertBox(m) { $('tl').hidden = false; $('tl').textContent = m; }
 let quiet = null;
 function hush() { if (self.speechSynthesis) speechSynthesis.cancel(); if (quiet) { quiet(); quiet = null; } }
 
@@ -204,9 +250,15 @@ async function voice() {
   const R = self.SpeechRecognition || self.webkitSpeechRecognition; if (!R || DEMO) return; $('mic').hidden = false;
   // المتصفح بيقفل المايك لوحده مع أي سكتة، فبنشغّله تاني ونكمّل على اللي اتقال. السؤال ما بيتبعتش غير لما المستخدم يدوس «اسأل»
   const phone = /Android|iPhone|iPad/i.test(navigator.userAgent), T = $('t'), join = (a, b) => (a.trim() + ' ' + b.trim()).trim();
-  let on = false, said = '', heard = 0, fails = 0;
-  const put = v => { T.value = v; grow(); T.scrollTop = T.scrollHeight; };
-  const end = msg => { on = false; const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
+  let on = false, said = '', heard = 0, fails = 0, full = '', nice = null, shown = '', wait = 0;
+  // full = اللي اتقال زي ما هو، nice = آخر حتة اتنضّفت منه، والباقي بيتعرض وراها لحد السكتة الجاية
+  const view = () => nice && full.startsWith(nice.raw) ? join(nice.text, full.slice(nice.raw.length)) : full;
+  const paintV = () => { shown = view(); T.value = shown; grow(); T.scrollTop = T.scrollHeight; };
+  const polish = () => { const raw = full; if (!raw || (nice && nice.raw === raw)) return; tidy(raw).then(text => { if (T.value !== shown || !full.startsWith(raw) || (nice && nice.raw.length > raw.length)) return; nice = { raw, text }; paintV(); }); };
+  const put = v => { full = v; paintV(); clearTimeout(wait); wait = setTimeout(polish, 1300); };
+  voiceRaw = () => full && T.value === shown ? full : '';
+  T.addEventListener('input', () => { full = ''; nice = null; });
+  const end = msg => { on = false; clearTimeout(wait); if (!asking && !busy) polish(); const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
   const listen = () => {
     const r = mic = new R(); let now = ''; const t0 = Date.now(); r.lang = 'ar-EG'; r.interimResults = true; r.continuous = !phone;
     r.onresult = e => { if (mic !== r) return; now = [...e.results].map(x => x[0].transcript.trim()).join(' '); heard = Date.now(); fails = 0; put(join(said, now)); };
@@ -227,8 +279,9 @@ async function voice() {
   $('mic').onclick = () => {
     if (on) return end();
     if (busy) return; hush();
-    on = true; said = T.value; heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; listen();
+    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; nice = null; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; listen();
   };
+  voiceDone = () => { full = ''; nice = null; shown = ''; clearTimeout(wait); };
   micOff = () => { if (on) end(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) micOff(); });
 }
