@@ -138,7 +138,8 @@ function paint() {
   else { $('bal').textContent = f2(me.balance); $('balSub').textContent = 'جنيه رصيدك'; w.classList.toggle('low', me.balance <= 1000); }
   if (boss) w.classList.remove('low');
   const b = me.branches.includes('مايو') ? 'مايو' : me.branches[0] || '';
-  $('chips').replaceChildren(...[['الموقف المالي دلوقتي', 'الموقف المالي لفرع ' + b + ' دلوقتي'], ['ليه الموقف اتغير؟', 'ليه الموقف المالي لفرع ' + b + ' اتغير عن امبارح؟'], ['قارنه بأول الشهر', 'قارن الموقف المالي لفرع ' + b + ' بأول الشهر'], ['مجمل ربح الشهر', 'مجمل الربح لفرع ' + b + ' من أول الشهر للنهارده'], ['90% من المبيعات', 'احسب 90% من مبيعات فرع ' + b + ' من أول الشهر'], ['إكسل لكل الفروع', 'ابعت لي إكسل بمبيعات كل الفروع من أول الشهر']].map(([l, q]) => { const x = el('button', '', l); x.type = 'button'; x.onclick = () => ask(q); return x; }));
+  const dr = (me.reports || []).map(x => { const c = el('button', 'go', 'تقريرك اليومي جاهز'); c.type = 'button'; c.onclick = () => { show('side'); pastOpen(x.id); }; return c; });
+  $('chips').replaceChildren(...dr, ...[['الموقف المالي دلوقتي', 'الموقف المالي لفرع ' + b + ' دلوقتي'], ['ليه الموقف اتغير؟', 'ليه الموقف المالي لفرع ' + b + ' اتغير عن امبارح؟'], ['قارنه بأول الشهر', 'قارن الموقف المالي لفرع ' + b + ' بأول الشهر'], ['مجمل ربح الشهر', 'مجمل الربح لفرع ' + b + ' من أول الشهر للنهارده'], ['90% من المبيعات', 'احسب 90% من مبيعات فرع ' + b + ' من أول الشهر'], ['إكسل لكل الفروع', 'ابعت لي إكسل بمبيعات كل الفروع من أول الشهر']].map(([l, q]) => { const x = el('button', '', l); x.type = 'button'; x.onclick = () => ask(q); return x; }));
 }
 async function enter(m) { me = m; paint(); show('chat'); }
 

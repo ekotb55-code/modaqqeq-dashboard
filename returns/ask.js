@@ -52,7 +52,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=16'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=17'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();
