@@ -68,13 +68,14 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 #empty{text-align:center;padding:34px 0}#empty h2{margin:0;font-size:25px}
 #ask{background:var(--bg);padding:8px 16px calc(12px + env(safe-area-inset-bottom))}#ask>*{max-width:820px;margin-inline:auto}
 #chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}#chips button{flex:none;border-radius:99px;font-weight:500;font-size:15px}
-#af{display:flex;gap:8px;background:#fff;border:1px solid #98A2B3;border-radius:16px;padding:7px}#af input{border:0;flex:1}#mic{background:#E6F0FB;border:0;width:48px;padding:0;display:grid;place-items:center;flex:none}#mic.on{background:var(--bad)}#mic.on svg{stroke:#fff}
+#af{display:flex;gap:8px;background:#fff;border:1px solid #98A2B3;border-radius:16px;padding:7px}#af input{border:0;flex:1}#mic{background:#E6F0FB;border:0;width:48px;padding:0;display:grid;place-items:center;flex:none}#mic.on{background:var(--bad)}#mic.on svg{stroke:#fff}#vh{text-align:center;color:var(--bad);font-weight:600;font-size:15px;padding-bottom:8px}#vh[hidden]{display:none}
 .dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--blue);animation:d 1s infinite alternate}.dots i:nth-child(2){animation-delay:.25s}.dots i:nth-child(3){animation-delay:.5s}@keyframes d{to{opacity:.2}}
 </style>
 <main id="chat" hidden>
   <div id="log"><div id="in" aria-live="polite"><div id="empty"><h2>عايز تعرف إيه عن الفروع؟</h2><p class="mute">اكتب أو اتكلم، واطلب أي تقرير إكسل</p></div></div></div>
   <div id="ask">
     <div id="chips"></div>
+    <div id="vh" role="status" hidden>سامعك، خد راحتك في الكلام. لما تخلص دوس «اسأل»</div>
     <form id="af"><button type="button" id="mic" aria-label="اتكلم" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <input id="t" aria-label="سؤالك" placeholder="اكتب سؤالك" maxlength="600" autocomplete="off"><button class="go" id="send">اسأل</button></form>
     <div class="mute" style="text-align:center;font-size:13px;padding-top:6px">ردود ذكاء اصطناعي. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه</div>
@@ -100,7 +101,7 @@ const $ = id => document.getElementById(id), el = (t, c, x) => { const e = docum
 const f2 = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const uid = () => (self.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
 const localDay = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-let me = null, token = '', hist = [], busy = false, mic = null, dl = null, tts = null;
+let micOff = () => {}, me = null, token = '', hist = [], busy = false, mic = null, dl = null, tts = null;
 
 /* ---------- الاتصال ---------- */
 const DEV_KEY = 'mdq-ask-device'; // خاص بالمساعد (الورديات بتستعمل mdq-dev على نفس الموقع)
@@ -122,7 +123,7 @@ async function api(action, d) {
 
 const demo = null;
 /* ---------- التنقل ---------- */
-function show(v) { for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = true; if (v === 'chat') scroll(); }
+function show(v) { micOff(); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = true; if (v === 'chat') scroll(); }
 function paint() {
   const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
   if (boss) { $('bal').textContent = '$' + f2(me.monthUsd); $('balSub').textContent = 'استهلاك الشهر · الإدارة'; }
@@ -156,7 +157,7 @@ function card(c) {
   const x = el('div', 'foot'), e = el('button', '', 'حمّل إكسل'); e.type = 'button'; e.onclick = () => excel(c, e); if (c.excel) e.className = 'go', e.style.color = '#fff'; x.append(e); d.append(x); return d;
 }
 async function ask(q) {
-  q = q.trim(); if (!q || busy) return; busy = true; $('send').disabled = true; $('t').value = ''; $('empty').hidden = true;
+  q = q.trim(); if (!q || busy) return; micOff(); busy = true; $('send').disabled = true; $('t').value = ''; $('empty').hidden = true;
   $('in').append(el('div', 'q', q)); const a = el('div', 'a'), w = el('div', 'dots'); w.setAttribute('aria-label', 'بيجيب الأرقام'); w.append(el('i'), el('i'), el('i')); a.append(w); $('in').append(a); scroll();
   try {
     const r = await api('ask', { text: q, req: uid(), history: hist.slice(-6) });
@@ -174,12 +175,35 @@ function speak(t) { if (tts) return tts.speak(t.slice(0, 1900), { language: 'ar'
 /* ---------- الصوت ---------- */
 async function voice() {
   const R = self.SpeechRecognition || self.webkitSpeechRecognition; if (!R || DEMO) return; $('mic').hidden = false;
-  $('mic').onclick = () => {
-    if (mic) return mic.stop(); mic = new R(); mic.lang = 'ar-EG'; mic.interimResults = true; let t = ''; $('mic').classList.add('on'); $('t').placeholder = 'سامعك…';
-    mic.onresult = e => { t = [...e.results].map(r => r[0].transcript).join(''); $('t').value = t; };
-    mic.onerror = e => { if (e.error === 'not-allowed') $('t').placeholder = 'اسمح بالمايك من إعدادات المتصفح'; };
-    mic.onend = () => { mic = null; $('mic').classList.remove('on'); if ($('t').placeholder === 'سامعك…') $('t').placeholder = 'اكتب سؤالك'; if (t) ask(t); }; mic.start();
+  // المتصفح بيقفل المايك لوحده مع أي سكتة، فبنشغّله تاني ونكمّل على اللي اتقال. السؤال ما بيتبعتش غير لما المستخدم يدوس «اسأل»
+  const phone = /Android|iPhone|iPad/i.test(navigator.userAgent), T = $('t'), join = (a, b) => (a.trim() + ' ' + b.trim()).trim();
+  let on = false, said = '', heard = 0, fails = 0;
+  const put = v => { T.value = v; T.scrollLeft = -T.scrollWidth; };
+  const end = msg => { on = false; const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
+  const listen = () => {
+    const r = mic = new R(); let now = ''; const t0 = Date.now(); r.lang = 'ar-EG'; r.interimResults = true; r.continuous = !phone;
+    r.onresult = e => { if (mic !== r) return; now = [...e.results].map(x => x[0].transcript.trim()).join(' '); heard = Date.now(); fails = 0; put(join(said, now)); };
+    r.onerror = e => {
+      if (mic !== r) return;
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') end('اسمح بالمايك من إعدادات المتصفح');
+      else if (e.error === 'audio-capture') end('مفيش مايك شغال على الجهاز');
+      else if (e.error === 'network') end('الصوت محتاج نت، جرب تاني');
+    };
+    r.onend = () => {
+      if (mic !== r) return; said = join(said, now); mic = null;
+      if (Date.now() - t0 < 400) fails++;
+      if (!on || fails > 4 || Date.now() - heard > 60000) return end();
+      setTimeout(() => { if (on && !mic) listen(); }, 150);
+    };
+    try { r.start(); } catch (e) { end('المايك مش متاح، اكتب سؤالك'); }
   };
+  $('mic').onclick = () => {
+    if (on) return end();
+    if (busy) return; if (self.speechSynthesis) speechSynthesis.cancel();
+    on = true; said = T.value; heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; listen();
+  };
+  micOff = () => { if (on) end(); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) micOff(); });
 }
 
 /* ---------- الإكسل ---------- */
