@@ -104,6 +104,7 @@ let me = null, token = '', hist = [], busy = false, mic = null, dl = null, tts =
 
 /* ---------- الاتصال ---------- */
 const DEV_KEY = 'mdq-ask-device'; // خاص بالمساعد (الورديات بتستعمل mdq-dev على نفس الموقع)
+const who = () => { try { return String(parent !== self && parent.__askWho || '').slice(0, 80); } catch (e) { return ''; } };
 function device() {
   const ok = v => /^[a-z0-9-]{20,80}$/i.test(v || '');
   let d = ''; try { d = localStorage.getItem(DEV_KEY); if (!ok(d)) { d = uid() + '-' + uid().slice(0, 12); localStorage.setItem(DEV_KEY, d); if (localStorage.getItem(DEV_KEY) !== d) d = ''; } } catch (e) { d = ''; }
@@ -130,14 +131,14 @@ function paint() {
   const b = me.branches.includes('مايو') ? 'مايو' : me.branches[0] || '';
   $('chips').replaceChildren(...[['الموقف المالي دلوقتي', 'الموقف المالي لفرع ' + b + ' دلوقتي'], ['قارنه بأول الشهر', 'قارن الموقف المالي لفرع ' + b + ' بأول الشهر'], ['مجمل ربح الشهر', 'مجمل الربح لفرع ' + b + ' من أول الشهر للنهارده'], ['90% من المبيعات', 'احسب 90% من مبيعات فرع ' + b + ' من أول الشهر'], ['إكسل لكل الفروع', 'ابعت لي إكسل بمبيعات كل الفروع من أول الشهر']].map(([l, q]) => { const x = el('button', '', l); x.type = 'button'; x.onclick = () => ask(q); return x; }));
 }
-async function enter(m) { me = m; if (!DEMO) try { localStorage.setItem('mdq-ask', '1'); } catch (e) {} paint(); show('chat'); }
+async function enter(m) { me = m; paint(); show('chat'); }
 
 /* ---------- الدخول ---------- */
 let first = false;
 $('lm').onclick = () => { first = !first; $('lcL').hidden = !first; $('lt').textContent = first ? 'أول دخول' : 'دخول'; $('lnT').textContent = first ? 'اختار رقم سري من 6 أرقام' : 'الرقم السري'; $('lb').textContent = first ? 'فعّل الحساب' : 'دخول'; $('lm').textContent = first ? 'عندي حساب، دخول عادي' : 'أول مرة؟ معايا كود دخول'; $('le').textContent = ''; };
 $('lf').onsubmit = async e => {
   e.preventDefault(); $('le').textContent = ''; $('lb').disabled = true;
-  try { const r = await api(first ? 'activate' : 'login', { phone: $('lp').value, pin: $('ln').value, code: $('lc').value }); token = r.token; hist = []; $('ln').value = $('lc').value = ''; if (first) $('lm').click(); await enter(r.me); }
+  try { const r = await api(first ? 'activate' : 'login', { phone: $('lp').value, pin: $('ln').value, code: $('lc').value, dash: who() }); token = r.token; hist = []; $('ln').value = $('lc').value = ''; if (first) $('lm').click(); await enter(r.me); }
   catch (x) { $('le').textContent = x.message; } finally { $('lb').disabled = false; }
 };
 
@@ -216,12 +217,12 @@ async function admin(msg) {
   const total = r.users.reduce((s, u) => s + u.usd, 0), t = el('section', 'panel'); t.append(el('h2', '', 'الإدارة'), kv([['استهلاك الشهر', '$' + f2(total)], ['الباقي من 100 دولار', '$' + f2(Math.max(0, 100 - total))], ['المستخدمين', r.users.length + ' / ' + r.max]])); if (msg) t.append(el('div', msg.bad ? 'bad' : 'good', msg.text)); if (msg?.code) t.append(el('div', 'mute', 'كود الدخول، صالح 24 ساعة ومرة واحدة. ابعته له بنفسك:'), el('div', 'code n', msg.code)); out.push(t);
   const act = (b, fn) => b.onclick = async () => { b.disabled = true; try { await admin(await fn()); } catch (x) { await admin({ text: x.message, bad: 1 }).catch(() => {}); } };
   r.users.forEach(u => {
-    const p = el('section', 'panel'), h = el('h2', '', u.name + (u.active ? '' : ' (موقوف)')); p.append(h, el('div', 'mute n', u.phone || '-')); p.lastChild.style.justifySelf = 'start'; if (u.alert) p.append(el('div', 'bad', u.alert));
+    const p = el('section', 'panel'), h = el('h2', '', u.name + (u.active ? '' : ' (موقوف)')); p.append(h, el('div', 'mute n', u.phone || '-')); p.lastChild.style.justifySelf = 'start'; if (u.alert) { const w = el('div', 'row'), k = el('button', '', 'تمام، شفتها'); w.append(el('div', 'bad', u.alert), k); if (u.role !== 'manager') act(k, async () => { await api('setUser', { id: u.id, what: 'seen' }); return { text: 'تمام' }; }); else k.hidden = true; p.append(w); }
     if (u.role === 'manager') { p.append(kv([['أسئلة الشهر', String(u.asks)], ['التكلفة', '$' + u.usd.toFixed(3)], ['توكنز', u.tokens.toLocaleString('en-US')]])); return out.push(p); }
     p.append(kv([['الرصيد بالجنيه', f2(u.balance)], ['أسئلة الشهر', String(u.asks)], ['التكلفة عليك', '$' + u.usd.toFixed(3)], ['توكنز', u.tokens.toLocaleString('en-US')]]), el('div', 'mute', 'كل دولار بيخصم ' + f2(u.rate) + ' جنيه · الرصيد بينتهي يوم ' + askShow(r.ends) + (u.ready ? '' : ' · لسه مفعّلش الحساب')));
     const a = el('div', 'row'), [l1, i1] = field('شحن بالجنيه', 5000, 'topEgp'), b1 = el('button', 'go', 'اشحن'), [l2, i2] = field('الحد اليومي بالجنيه', u.daily, 'dayEgp'), b2 = el('button', '', 'احفظ الحد'); a.append(l1, b1, l2, b2); const rq = uid();
     act(b1, async () => { await api('topup', { id: u.id, egp: i1.value, req: rq }); return { text: 'اتشحن ' + f2(i1.value) + ' جنيه لـ ' + u.name }; }); act(b2, async () => { await api('setUser', { id: u.id, what: 'daily', value: i2.value }); return { text: 'الحد اليومي اتحفظ' }; });
-    const c = el('div', 'row'), b3 = el('button', '', u.active ? 'وقّف الحساب' : 'شغّل الحساب'), b4 = el('button', '', 'اسمح بجهاز جديد'); act(b3, async () => { await api('setUser', { id: u.id, what: u.active ? 'stop' : 'start' }); return { text: u.active ? 'الحساب اتوقف' : 'الحساب رجع شغال' }; }); act(b4, async () => ({ text: 'الجهاز القديم اتفصل', code: (await api('setUser', { id: u.id, what: 'device' })).code })); c.append(b3, b4); p.append(a, c); out.push(p);
+    const c = el('div', 'row'), b3 = el('button', '', u.active ? 'وقّف الحساب' : 'شغّل الحساب'), b4 = el('button', '', 'رقم سري جديد'); act(b3, async () => { await api('setUser', { id: u.id, what: u.active ? 'stop' : 'start' }); return { text: u.active ? 'الحساب اتوقف' : 'الحساب رجع شغال' }; }); act(b4, async () => ({ text: 'الرقم السري القديم اتلغى واطلع من كل الأجهزة', code: (await api('setUser', { id: u.id, what: 'device' })).code })); c.append(b3, b4); p.append(a, c); out.push(p);
   });
   if (r.users.length < r.max) { const p = el('section', 'panel'), w = el('div', 'row'), F = [field('الاسم', '', 'nName'), field('الموبايل', '', 'nPhone'), field('الرصيد بالجنيه', 5000, 'nEgp'), field('قصاد كام دولار', 30, 'nUsd'), field('الحد اليومي بالجنيه', 500, 'nDay')], b = el('button', 'go', 'ضيف المستخدم'); F[0][1].inputMode = 'text'; F[0][1].className = ''; F.forEach(x => w.append(x[0])); w.append(b); p.append(el('h2', '', 'المستخدم التاني'), w); act(b, async () => { const [name, phone, egp, usd, daily] = F.map(x => x[1].value); return { text: 'الحساب جاهز', code: (await api('addUser', { name, phone, egp, usd, daily })).code }; }); out.push(p); }
   out.push(mv(m.moves, true)); $('sb').replaceChildren(...out);

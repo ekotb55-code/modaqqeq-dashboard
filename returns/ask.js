@@ -1,37 +1,56 @@
 // ===== 💬 تبويب «مساعد مدقق» جوه إدارة أبو سمرة (25/12/2026) =====
-// مخفي عن الكل. بيظهر بس على الجهاز اللي اتفتح عليه لينك ‎#ask واتعمل عليه دخول للمساعد (المساعد ليه موبايل ورقم سري وجهاز مسجل لوحده).
-// الإخفاء ده للشكل، والمنع الحقيقي على سيرفر المساعد. الملف ده ما بيلمسش أي تبويب تاني.
+// مخفي عن الكل، وبيظهر حسب حساب الداشبورد: اللي ليه حساب في المساعد بيشوفه من أي جهاز.
+// أول مرة بس: يدخل من لينك ‎#ask ويفعّل حسابه بالكود، فسيرفر المساعد بيربطه بحساب الداشبورد بتاعه.
+// الإخفاء ده للشكل، والمنع الحقيقي على سيرفر المساعد (موبايل + رقم سري). الملف ده ما بيلمسش أي تبويب تاني.
 (function () {
-  const seen = () => { try { return localStorage.getItem('mdq-ask') === '1'; } catch (e) { return false; } };
-  if (!seen() && location.hash !== '#ask') return;
-  const tabs = document.querySelector('.tabs'), main = document.querySelector('#app main');
-  if (!tabs || !main) return;
-  const st = document.createElement('style');
-  st.textContent = 'body[data-tab="ask"]{--acc:#0E2A47;--acc-2:#1769C4;--acc-soft:#E6F0FB;--acc-ring:rgba(14,42,71,.18)}' +
-    '#tabAsk.on{background:linear-gradient(135deg,#0E2A47,#1769C4)!important}#askSec iframe{display:block;width:100%;height:max(540px,calc(100vh - 210px));border:1px solid #DDE3EB;border-radius:16px;background:#F4F6F9}' +
-    '@media(max-width:800px){#askSec iframe{height:max(480px,calc(100vh - 170px));border-radius:12px}}';
-  document.head.appendChild(st);
-  const b = document.createElement('button');
-  b.className = 'tab'; b.id = 'tabAsk'; b.textContent = '💬 مساعد مدقق'; b.onclick = () => showTab('ask');
-  tabs.appendChild(b);
-  const sec = document.createElement('div');
-  sec.id = 'askSec'; sec.className = 'hidden'; main.appendChild(sec);
-  const show0 = window.showTab, apply0 = window.dpApply;
+  const ASK_API = 'https://script.google.com/macros/s/AKfycbztDmZOfCxgL151oNAp-XXK9x1R7rZ_bGxaJNtgvZ3UjSahA0s9JATB5s2aCWwHKOtY/exec';
+  const main = document.querySelector('#app main'), tabs = document.querySelector('.tabs');
+  if (!tabs || !main || typeof window.showTab !== 'function' || typeof window.dpApply !== 'function') return;
+  const link = location.hash === '#ask', show0 = window.showTab, apply0 = window.dpApply;
+  let b = null, sec = null, last = '', first = link;
+  const mem = v => { try { if (v === undefined) return localStorage.getItem('mdq-ask-who') || ''; if (v) localStorage.setItem('mdq-ask-who', v); else localStorage.removeItem('mdq-ask-who'); } catch (e) {} return ''; };
+  function add() {
+    if (b) { b.classList.remove('hidden'); return; }
+    const st = document.createElement('style');
+    st.textContent = 'body[data-tab="ask"]{--acc:#0E2A47;--acc-2:#1769C4;--acc-soft:#E6F0FB;--acc-ring:rgba(14,42,71,.18)}#tabAsk.on{background:linear-gradient(135deg,#0E2A47,#1769C4)!important}' +
+      '#askSec iframe{display:block;width:100%;height:max(540px,calc(100vh - 210px));border:1px solid #DDE3EB;border-radius:16px;background:#F4F6F9}' +
+      '@media(max-width:800px){#askSec iframe{height:max(480px,calc(100vh - 170px));border-radius:12px}}';
+    document.head.appendChild(st);
+    b = document.createElement('button'); b.className = 'tab'; b.id = 'tabAsk'; b.textContent = '💬 مساعد مدقق'; b.onclick = () => window.showTab('ask'); tabs.appendChild(b);
+    sec = document.createElement('div'); sec.id = 'askSec'; sec.className = 'hidden'; main.appendChild(sec);
+  }
+  async function check() {
+    const who = String(me || '').trim();
+    if (!who || who === last) return;
+    last = who;
+    if (link || mem() === who) add();
+    try {
+      const j = await (await fetch(ASK_API, { method: 'POST', body: JSON.stringify({ action: 'tab', dash: who }) })).json();
+      if (!j.ok || who !== String(me || '').trim()) return;
+      if (j.show) { mem(who); add(); }
+      else { if (mem() === who) mem(''); if (b && !link) { b.classList.add('hidden'); if (tab === 'ask') { tab = 'ret'; window.dpApply(); window.showTab(tab); } } }
+    } catch (e) { /* السيرفر مش بيرد: نسيب اللي ظاهر زي ما هو */ }
+  }
   window.showTab = function (t) {
+    if (t === 'ask' && !b) t = 'ret';
     show0(t);
+    if (!b) return;
     const on = t === 'ask';
     b.classList.toggle('on', on); sec.classList.toggle('hidden', !on);
     if (!on) return;
     document.querySelector('main > .filters').classList.add('hidden');
     if (!sec.firstChild) {
+      window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=2'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=3'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
   };
   // تحديث الصلاحيات في الخلفية ما يخرجش المستخدم من المساعد
   window.dpApply = function () {
-    const mine = tab === 'ask' || (location.hash === '#ask' && !sec.firstChild);
+    check();
+    const mine = b && (tab === 'ask' || first);
+    first = first && !b;
     apply0();
     if (mine) { $('noPerm').classList.add('hidden'); window.showTab('ask'); }
   };
