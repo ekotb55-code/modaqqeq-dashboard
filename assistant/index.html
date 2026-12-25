@@ -103,11 +103,17 @@ const localDay = d => new Date(d - d.getTimezoneOffset() * 60000).toISOString().
 let me = null, token = '', hist = [], busy = false, mic = null, dl = null, tts = null;
 
 /* ---------- الاتصال ---------- */
-function device() { let d = ''; try { d = localStorage.getItem('mdq-dev') || ''; if (!d) { d = uid() + uid().slice(0, 12); localStorage.setItem('mdq-dev', d); } } catch (e) {} return d; }
+const DEV_KEY = 'mdq-ask-device'; // خاص بالمساعد (الورديات بتستعمل mdq-dev على نفس الموقع)
+function device() {
+  const ok = v => /^[a-z0-9-]{20,80}$/i.test(v || '');
+  let d = ''; try { d = localStorage.getItem(DEV_KEY); if (!ok(d)) { d = uid() + '-' + uid().slice(0, 12); localStorage.setItem(DEV_KEY, d); if (localStorage.getItem(DEV_KEY) !== d) d = ''; } } catch (e) { d = ''; }
+  if (!ok(d)) throw new Error('المتصفح مانع حفظ البيانات. افتح من كروم العادي، مش النافذة المتخفية');
+  return d;
+}
 async function api(action, d) {
   if (DEMO) return demo[action](d || {});
-  let j;
-  try { j = await (await fetch(SERVER, { method: 'POST', body: JSON.stringify({ ...d, action, token, device: device() }) })).json(); }
+  const dev = device(); let j;
+  try { j = await (await fetch(SERVER, { method: 'POST', body: JSON.stringify({ ...d, action, token, device: dev }) })).json(); }
   catch (e) { throw new Error('مفيش اتصال. اتأكد من النت وجرب تاني'); }
   if (!j.ok) { if (j.again && token) { token = ''; me = null; show('login'); } throw new Error(j.error); }
   return j;

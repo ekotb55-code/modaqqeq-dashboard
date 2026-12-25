@@ -25,7 +25,7 @@
     document.querySelector('main > .filters').classList.add('hidden');
     if (!sec.firstChild) {
       const f = document.createElement('iframe');
-      f.src = '../assistant/'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=2'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
   };
