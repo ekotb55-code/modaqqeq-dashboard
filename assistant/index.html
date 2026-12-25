@@ -146,7 +146,7 @@ let first = false;
 $('lm').onclick = () => { first = !first; $('lcL').hidden = !first; $('lt').textContent = first ? 'أول دخول' : 'دخول'; $('lnT').textContent = first ? 'اختار رقم سري من 6 أرقام' : 'الرقم السري'; $('lb').textContent = first ? 'فعّل الحساب' : 'دخول'; $('lm').textContent = first ? 'عندي حساب، دخول عادي' : 'أول مرة؟ معايا كود دخول'; $('le').textContent = ''; };
 $('lf').onsubmit = async e => {
   e.preventDefault(); $('le').textContent = ''; $('lb').disabled = true;
-  try { const r = await api(first ? 'activate' : 'login', { phone: $('lp').value, pin: $('ln').value, code: $('lc').value, dash: who() }); token = r.token; hist = []; $('ln').value = $('lc').value = ''; if (first) $('lm').click(); await enter(r.me); }
+  try { const r = await api(first ? 'activate' : 'login', { phone: $('lp').value, pin: $('ln').value, code: $('lc').value, dash: who() }); token = r.token; hist = []; tables = []; $('ln').value = $('lc').value = ''; if (first) $('lm').click(); await enter(r.me); }
   catch (x) { $('le').textContent = x.message; } finally { $('lb').disabled = false; }
 };
 
@@ -172,6 +172,9 @@ function card(c) {
   if (c.notes.length) d.append(el('div', 'mute', c.notes.join(' · ')));
   const x = el('div', 'foot'), e = el('button', '', 'حمّل إكسل'); e.type = 'button'; const whole = c; e.onclick = () => excel(whole, e); if (c.excel) e.className = 'go', e.style.color = '#fff'; x.append(e); d.append(x); return d;
 }
+// جداول الردود اللي فاتت بتفضل مع المحادثة
+let tables = [];
+function remember(l) { l.forEach(c => { tables = tables.filter(t => t.title !== c.title || t.period !== c.period); tables.push({ title: c.title, period: c.period, cols: c.cols, rows: c.rows }); }); while (tables.length > 8 || tables.reduce((s, t) => s + t.rows.length * t.cols.length, 0) > 150000) tables.shift(); }
 let asking = null;
 // تنضيف الكلام المنطوق على السيرفر: نفس الكلام ما بيتبعتش مرتين
 let voiceRaw = () => '', voiceDone = () => {}, tidied = { raw: '', p: null };
@@ -252,8 +255,8 @@ async function ask(q, raw) {
   const tick = async () => { if (asking !== run || DEMO) return; try { const p = await api('prog', { req: run.req }); if (asking === run && p.step) lab.textContent = p.step + '…'; } catch (e) { return; } setTimeout(tick, 3500); }; setTimeout(tick, 2500);
   try {
     if (raw) { const c = await Promise.race([tidy(raw), new Promise(k => setTimeout(k, 5000))]); if (run.off) return; if (c) { q = c; bub.textContent = c; show1(); } }
-    const r = await api('ask', { text: q, raw: raw || '', pics: sent, files, req: run.req, history: hist.slice(-6) }); if (run.off) return;
-    hist.push({ role: 'user', text: q + (sent.length ? ' (بعت معاه صورة)' : '') }, { role: 'assistant', text: r.answer, cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.remove(); a.append(el('div', 'say', r.answer)); r.cards.forEach(c => a.append(card(c)));
+    const r = await api('ask', { text: q, raw: raw || '', pics: sent, files, req: run.req, history: hist.slice(-14), prev: tables.slice(-8) }); if (run.off) return;
+    hist.push({ role: 'user', text: q + (sent.length ? ' (بعت معاه صورة)' : '') }, { role: 'assistant', text: r.answer + ((r.files || []).length ? '\n(طلع مع الرد ملف: ' + r.files.map(x => x.name).join('، ') + ')' : ''), cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.remove(); a.append(el('div', 'say', r.answer)); (r.files || []).forEach(x => a.append(fileCard(x))); r.cards.forEach(c => a.append(card(c))); remember(r.cards);
     const f = el('div', 'foot mute'); if (me.role !== 'manager') f.append('اتخصم ' + f2(r.charge) + ' جنيه' + (DEMO ? ' (تقديري)' : ''));
     if (tts || self.speechSynthesis) { const s = el('button', '', 'اسمع الرد'); s.type = 'button'; s.onclick = () => { if (s.dataset.on) return hush(); hush(); const u = speak(r.answer), off = () => { delete s.dataset.on; s.textContent = 'اسمع الرد'; }; if (!u) return; s.dataset.on = 1; s.textContent = 'وقّف الصوت'; quiet = off; u.onend = u.onerror = () => { if (quiet === off) { quiet = null; off(); } }; }; f.append(s); } a.append(f);
     const old = me.balance; me.balance = r.balance; me.today = r.today; if (me.role === 'manager') me = (await api('me')).me; paint();
@@ -363,6 +366,36 @@ async function book(c) {
   if (c.notes.length) { ws.addRow([]); c.notes.forEach(n => ws.addRow([txt(n)])); }
   ws.columns.forEach((k, i) => k.width = i ? 19 : 26); return wb.xlsx.writeBuffer();
 }
+// ملف واحد فيه كذا شيت، وكل شيت فيه كذا جدول تحت بعض
+async function bookOf(f) {
+  await lib(); const wb = new ExcelJS.Workbook(), img = wb.addImage({ base64: LOGO, extension: 'png' }), line = { bottom: { style: 'thin', color: { argb: 'FFDDE3EB' } } };
+  f.sheets.forEach(s => {
+    const wide = Math.max(...s.parts.map(p => p.cols.length)), ws = wb.addWorksheet(s.name, { views: [{ rightToLeft: true, state: 'frozen', ySplit: s.parts.length === 1 ? 6 : 3 }], pageSetup: { orientation: wide > 5 ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
+    ws.addImage(img, { tl: { col: 0, row: 0 }, ext: { width: 160, height: 53 } }); ws.getRow(1).height = 44; ws.getCell('A2').value = f.name.replace(/\.xlsx$/, ''); ws.getCell('A2').font = { bold: true, size: 15, color: { argb: 'FF0E2A47' } }; ws.getCell('A3').value = 'اتعمل يوم ' + new Date().toLocaleDateString('en-GB'); let at = 4;
+    s.parts.forEach(p => {
+      ws.getCell(at + 1, 1).value = p.title + (p.period ? ' - ' + p.period : ''); ws.getCell(at + 1, 1).font = { bold: true, size: 12, color: { argb: 'FF1769C4' } };
+      const h = ws.getRow(at + 2); p.cols.forEach((c, i) => { const x = h.getCell(i + 1); x.value = c; x.font = { bold: true, color: { argb: 'FFFFFFFF' } }; x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0E2A47' } }; x.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; }); h.height = 30; at += 3;
+      [...p.rows, ...(p.foot ? [p.foot] : [])].forEach((r, i) => { const w = ws.getRow(at++), last = p.foot && i === p.rows.length; r.forEach((v, k) => { const x = w.getCell(k + 1); x.value = v == null ? '-' : v; x.border = line; if (typeof v === 'number') { x.numFmt = Number.isInteger(v) && Math.abs(v) > 1e9 ? '0' : '#,##0.00'; x.alignment = { horizontal: 'right' }; } if (last) x.font = { bold: true }; }); });
+      (p.notes || []).forEach(n => { ws.getCell(at++, 1).value = n; }); at++;
+    });
+    for (let i = 1; i <= wide; i++) ws.getColumn(i).width = i === 1 ? 28 : 19;
+  });
+  return wb.xlsx.writeBuffer();
+}
+async function save(blob, name) {
+  if (dl) return dl.save({ filename: name, data: blob });
+  const f = new File([blob], name, { type: blob.type });
+  if (navigator.canShare?.({ files: [f] }) && /Android|iPhone|iPad/.test(navigator.userAgent)) { try { return await navigator.share({ files: [f], title: name }); } catch (e) { if (e.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+// كارت الملف الجاهز
+function fileCard(f) {
+  const d = el('section', 'card'), h = el('div'), b = el('button', 'go', 'حمّل الملف'), kb = f.b64 ? Math.max(1, Math.round(f.b64.length * 0.75 / 1024)) : 0, n = f.sheets ? f.sheets.reduce((t, s) => t + s.parts.reduce((x, p) => x + p.rows.length, 0), 0) : 0;
+  h.append(el('h3', '', f.name), el('div', 'mute', f.sheets ? (f.sheets.length === 1 ? 'شيت واحد' : f.sheets.length + ' شيت: ' + f.sheets.map(s => s.name).join('، ').slice(0, 160)) + ' · ' + n.toLocaleString('en-US') + ' سطر' : kb.toLocaleString('en-US') + ' كيلو')); b.type = 'button'; b.style.justifySelf = 'start'; d.append(h);
+  if (/^image\//.test(f.mime || '')) { const m = el('img'); m.src = 'data:' + f.mime + ';base64,' + f.b64; m.alt = f.name; m.style.cssText = 'max-width:100%;border-radius:10px'; d.append(m); }
+  b.onclick = async () => { b.disabled = true; b.textContent = 'بيتجهز…'; try { const blob = f.sheets ? new Blob([await bookOf(f)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }) : new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], { type: f.mime }); await save(blob, f.name); b.textContent = 'حمّل الملف'; } catch (e) { b.textContent = 'مانفعش، جرب تاني'; console.error(e); } b.disabled = false; };
+  d.append(b); return d;
+}
 async function excel(c, b) {
   const t = b.textContent; b.disabled = true; b.textContent = 'بيتجهز…';
   try {
@@ -402,8 +435,8 @@ async function pastOpen(id) {
     const x = await api('pastOne', { id }), again = el('button', 'go', 'اسأله تاني بأرقام دلوقتي'), on = el('button', '', 'كمّل عليه'), w = el('div', 'foot');
     again.type = on.type = 'button'; w.append(again, on);
     again.onclick = () => { paint(); show('chat'); $('t').value = x.q.replace(/ \(معاه (صورة|ملف).*$/, ''); grow(); $('t').focus(); };
-    on.onclick = () => { paint(); show('chat'); $('empty').hidden = true; document.body.classList.add('talk'); const a = el('div', 'a'); a.append(el('div', 'say', x.a), ...x.cards.map(card), el('div', 'mute', 'من السجل، ' + when(x.at))); $('in').append(el('div', 'q', x.q), a); hist = [{ role: 'user', text: x.q }, { role: 'assistant', text: x.a, cards: x.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }]; scroll(); $('t').focus(); };
-    out.replaceChildren(bk, el('div', 'mute', (x.name ? x.name + ' · ' : '') + 'النتيجة دي بأرقام ' + when(x.at)), el('div', 'q', x.q), el('div', 'say', x.a), ...x.cards.map(card), w);
+    on.onclick = () => { paint(); show('chat'); $('empty').hidden = true; document.body.classList.add('talk'); const a = el('div', 'a'); tables = []; remember(x.cards); a.append(el('div', 'say', x.a), ...(x.files || []).map(fileCard), ...x.cards.map(card), el('div', 'mute', 'من السجل، ' + when(x.at))); $('in').append(el('div', 'q', x.q), a); hist = [{ role: 'user', text: x.q }, { role: 'assistant', text: x.a, cards: x.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }]; scroll(); $('t').focus(); };
+    out.replaceChildren(bk, el('div', 'mute', (x.name ? x.name + ' · ' : '') + 'النتيجة دي بأرقام ' + when(x.at)), el('div', 'q', x.q), el('div', 'say', x.a), ...(x.files || []).map(fileCard), ...x.cards.map(card), w);
   } catch (e) { if (me) out.replaceChildren(bk, el('div', 'bad', e.message)); }
 }
 async function wallet() { me = (await api('me')).me; const p = el('section', 'panel'); p.append(el('h2', '', 'رصيدك'), kv([['الرصيد بالجنيه', f2(me.balance)], ['اتصرف النهارده', f2(me.today)], ['حد اليوم', me.daily ? f2(me.daily) : 'مفتوح']]), el('div', 'mute', 'الخصم حسب حجم الطلب. الرصيد شهري وبينتهي يوم ' + askShow(me.ends) + '، واللي باقي مبيترحلش. علشان تشحن تواصل مع مدقق.')); $('sb').replaceChildren(back(), p, mv(me.moves.filter(m => m.type).slice().sort((a, b) => b.at - a.at), false)); }
