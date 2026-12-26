@@ -551,7 +551,7 @@ async function admin(msg) {
   const total = r.total == null ? r.users.reduce((s, u) => s + u.usd, 0) : r.total, t = el('section', 'panel'); t.append(el('h2', '', 'الإدارة'), kv([['استهلاك الشهر', '$' + f2(total)], ['الباقي من 100 دولار', '$' + f2(Math.max(0, 100 - total))], ['المستخدمين', String(r.users.length)]])); if (msg) t.append(el('div', msg.bad ? 'bad' : 'good', msg.text)); if (msg?.code) t.append(el('div', 'mute', 'كود الدخول، صالح 24 ساعة ومرة واحدة. ابعته له بنفسك:'), el('div', 'code n', msg.code)); if (!B) out.push(t);
   const act = (b, fn) => b.onclick = async () => { b.disabled = true; try { await admin(await fn()); } catch (x) { await admin({ text: x.message, bad: 1 }).catch(() => {}); } };
   if (B) { if (msg) { t.replaceChildren(...[...t.children].slice(2)); out.push(t); } out.push(meter(r.api, act), bossTabs(ow.users.length, r.users.filter(u => u.role !== 'manager').length)); $('bal').textContent = usd(r.api.free); $('balSub').textContent = 'متاح للبيع'; } let addBox = null;
-  { const p = el('section', 'panel'), w = el('div', 'row'), F = [field('الاسم', '', 'nName'), field('الموبايل', '', 'nPhone'), field('الرصيد بالجنيه', 5000, 'nEgp'), field('قصاد كام دولار', 30, 'nUsd'), field('الحد اليومي بالجنيه', 500, 'nDay')], b = el('button', 'go', 'ضيف المستخدم'); F[0][1].inputMode = 'text'; F[0][1].className = ''; F.forEach(x => w.append(x[0])); w.append(b); p.append(el('h2', '', 'ضيف مستخدم'), w); act(b, async () => { const [name, phone, egp, usd, daily] = F.map(x => x[1].value); return { text: 'الحساب جاهز', code: (await api('addUser', { name, phone, egp, usd, daily })).code }; }); if (B) addBox = p; else out.push(p); }
+  { const p = el('section', 'panel'), w = el('div', 'row'), F = [field('الاسم', '', 'nName'), field('الموبايل', '', 'nPhone')], [pr, price] = priceRow('الرصيد بالجنيه', 5000, ['nEgp', 'nDay']), b = el('button', 'go', 'ضيف المستخدم'); F[0][1].inputMode = 'text'; F[0][1].className = ''; F.forEach(x => w.append(x[0])); b.style.justifySelf = 'start'; p.append(el('h2', '', 'ضيف مستخدم'), w, pr, b); act(b, async () => { const [name, phone] = F.map(x => x[1].value), dig = x => i2nTel(x), x = await openAcc('addUser', { name, phone, ...price() }, false, u => dig(u.phone) === dig(phone)); return { text: 'الحساب جاهز' + (x.warn || ''), code: x.code }; }); if (B) addBox = p; else out.push(p); }
   if (B) r.users.sort((a, b) => (a.role === 'manager') - (b.role === 'manager'));
   r.users.forEach(u => {
     const p = el('section', 'panel'), h = el('h2', '', u.name + (u.active ? '' : ' (موقوف)')); p.append(h, el('div', 'mute n', u.phone || '-')); p.lastChild.style.justifySelf = 'start'; if (u.alert) { const w = el('div', 'row'), k = el('button', '', 'تمام، شفتها'); w.append(el('div', 'bad', u.alert), k); if (u.role !== 'manager') act(k, async () => { await api('setUser', { id: u.id, what: 'seen' }); return { text: 'تمام' }; }); else k.hidden = true; p.append(w); }
@@ -567,6 +567,23 @@ async function admin(msg) {
 // الرصيد الشهري لأي حساب: القيمة، التجديد بزرار، أو لوحده أول كل شهر
 function autoBox(on) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = on; c.style.cssText = 'width:22px;height:22px;flex:none;margin:0'; l.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer'; l.append(c, 'يتجدد لوحده أول كل شهر'); return [l, c]; }
 const i2n = v => { const t = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،\s]/g, ''); if (!t || isNaN(t)) throw new Error('اكتب رقم صحيح'); return +t; };
+// البيع بالجنيه بس: الدولار بنسبة ثابتة (5,000 جنيه = 30 دولار)، والحد اليومي عُشر المبلغ لحد ما المدير يكتب غيره
+const EGP_USD = 30 / 5000;
+function priceRow(label, egp, ids) {
+  const w = el('div', 'row'), [l1, i1] = field(label, egp, ids[0]), [l2, i2] = field('الحد اليومي بالجنيه', '', ids[1]), h = el('div', 'mute'); let mine = false;
+  const val = i => { try { return i2n(i.value); } catch (e) { return 0; } }, sync = () => { const e = val(i1); if (!mine) i2.value = e > 0 ? askR(e / 10) : ''; h.textContent = e > 0 ? 'قيمته $' + f2(e * EGP_USD) + ' · الحد اليومي عُشر المبلغ، وتقدر تغيّره' : 'اكتب المبلغ بالجنيه'; };
+  i1.addEventListener('input', sync); i2.addEventListener('input', () => { mine = i2.value.trim() !== ''; }); i2.addEventListener('blur', () => { if (!mine) sync(); }); h.style.flex = '1 0 100%'; w.append(l1, l2, h); sync();
+  return [w, () => { const e = i2n(i1.value), d = i2n(i2.value); if (e < 1 || e > 100000) throw new Error('المبلغ لازم بين 1 و 100,000 جنيه'); return { egp: askR(e), daily: d }; }];
+}
+// السيرفر بيفتح الحساب من 1 لـ 100 دولار بس. برة كده بيتفتح بـ 200 جنيه بنفس السعر، وبعدها رصيده يتظبط على المبلغ المطلوب
+async function openAcc(action, d, auto, find) {
+  const usd = d.egp * EGP_USD, ok = usd >= 1 && usd <= 100, r = await api(action, { ...d, auto, ...(ok ? { usd: askR(usd) } : { egp: 200, usd: 1.2 }) });
+  if (!ok) try {
+    const u = (await api('users', action === 'addOwner' ? { own: true } : {})).users.find(find); if (!u) throw new Error('مش لاقيه في القايمة');
+    await api('setUser', { id: u.id, what: 'balance', value: d.egp }); await api('setUser', { id: u.id, what: 'plan', monthly: d.egp, auto });
+  } catch (x) { return { ...r, warn: '. بس رصيده ممكن يكون 200 جنيه (' + x.message + '). راجعه وعدّله من «الرصيد الحالي» و«الرصيد الشهري»' }; }
+  return r;
+}
 function planBox(u, act) {
   const d = el('div'), w = el('div', 'row'), P = u.plan, [l, i] = field('الرصيد الشهري بالجنيه', P.monthly || 0, 'mEgp'), b = el('button', '', 'احفظ'), [al, ac] = autoBox(P.auto), n = el('button', 'go', 'جدّد رصيد الشهر');
   d.style.cssText = 'border-top:1px solid var(--line);padding-top:12px;display:grid;gap:8px'; if (u.role === 'owner') l.append(el('div', 'mute', 'صفر = المساعد يتقفل عنده')); w.append(l, b);
@@ -575,6 +592,7 @@ function planBox(u, act) {
   act(b, async () => { await api('setUser', { id: u.id, what: 'plan', monthly: i.value, auto: ac.checked }); return { text: u.role === 'owner' && !+i.value ? 'المساعد اتقفل عند ' + u.name : 'الرصيد الشهري اتحفظ لـ ' + u.name }; });
   if (!P.paid && P.monthly) { n.style.justifySelf = 'start'; act(n, async () => { await api('setUser', { id: u.id, what: 'renew' }); return { text: 'اتجدد ' + f2(P.monthly) + ' جنيه لـ ' + u.name }; }); d.append(n); } return d;
 }
+const i2nTel = v => String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, '').replace(/^0+/, '');
 const usd = n => (n < 0 ? '-$' : '$') + f2(Math.abs(n));
 // عداد الرصيد: اتصرف / موزّع على الناس / متاح للبيع
 function meter(A, act) {
@@ -609,9 +627,9 @@ async function bosses(msg) {
   const q = el('section', 'panel'), f = el('label', '', 'الباقي رصيدهم صفر (المساعد مقفول عندهم). دوّر بالاسم أو الفرع'), fi = el('input'), box = el('div'); fi.id = 'ofind'; fi.value = ownFind; f.append(fi); box.style.cssText = 'display:grid;gap:8px'; q.append(f, box); out.push(q);
   const nz = x => askN(x), draw = () => {
     ownFind = fi.value; const k = nz(ownFind), L = l.owners.filter(o => !o.id && (!k || nz(o.name + ' ' + o.shops.map(s => s.name).join(' ')).includes(k))); box.replaceChildren(...L.slice(0, 30).map(o => {
-      const g = el('details'), gs = el('summary'), F = [field('الرصيد الشهري بالجنيه', 500, 'oEgp'), field('قصاد كام دولار', 3, 'oUsd'), field('الحد اليومي بالجنيه', 100, 'oDay')], w = el('div', 'row'), [lk, get] = links(o), b = el('button', 'go', 'شغّله لـ ' + (o.name || 'الحساب ده')); g.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:4px 14px'; gs.style.cssText = 'cursor:pointer;padding:10px 0'; gs.append(el('b', '', o.name || 'من غير اسم'), el('span', 'mute', ' · ' + o.role + ' · ' + o.shops.map(s => s.name).join('، ') + ' · 0 جنيه'));
-      F.forEach(x => w.append(x[0])); const [al, ac] = autoBox(false), go = el('div'); go.style.cssText = 'display:grid;gap:12px;padding-bottom:12px'; go.append(el('div', 'mute', 'راجع إن كل محل مربوط بالسيستم بتاعه هو، لأن ' + (o.name || 'الشخص ده') + ' هيشوف كل أرقامه (المبيعات والأرباح والموقف المالي)'), lk, w, al, b); g.append(gs, go);
-      act(b, async () => { const [egp, usd, daily] = F.map(x => x[1].value); await api('addOwner', { uid: o.uid, links: get(), egp, usd, daily, auto: ac.checked }); return { text: 'اشتغل عند ' + o.name + '. هيلاقي زرار «مساعد مدقق» في تطبيق مدقق Owners' }; }); return g;
+      const g = el('details'), gs = el('summary'), [w, price] = priceRow('الرصيد الشهري بالجنيه', 500, ['oEgp', 'oDay']), [lk, get] = links(o), b = el('button', 'go', 'شغّله لـ ' + (o.name || 'الحساب ده')); g.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:4px 14px'; gs.style.cssText = 'cursor:pointer;padding:10px 0'; gs.append(el('b', '', o.name || 'من غير اسم'), el('span', 'mute', ' · ' + o.role + ' · ' + o.shops.map(s => s.name).join('، ') + ' · 0 جنيه'));
+      const [al, ac] = autoBox(false), go = el('div'); go.style.cssText = 'display:grid;gap:12px;padding-bottom:12px'; go.append(el('div', 'mute', 'راجع إن كل محل مربوط بالسيستم بتاعه هو، لأن ' + (o.name || 'الشخص ده') + ' هيشوف كل أرقامه (المبيعات والأرباح والموقف المالي)'), lk, w, al, b); g.append(gs, go);
+      act(b, async () => { const x = await openAcc('addOwner', { uid: o.uid, links: get(), ...price() }, ac.checked, u => u.links && u.links.uid === o.uid); return { text: 'اشتغل عند ' + o.name + (x.warn || '. هيلاقي زرار «مساعد مدقق» في تطبيق مدقق Owners') }; }); return g;
     }), ...(L.length > 30 ? [el('div', 'mute', 'في ' + num(L.length - 30) + ' كمان. اكتب الاسم علشان يظهر')] : L.length ? [] : [el('div', l.err ? 'bad' : 'mute', l.err ? 'قايمة المديرين والأونرز مش متاحة دلوقتي: ' + l.err : 'مفيش حد بالاسم ده')]));
   }; fi.oninput = draw; draw();
   out.push(mv(m.moves, true)); $('sb').replaceChildren(...out); if (msg) $('side').scrollTop = 0;
