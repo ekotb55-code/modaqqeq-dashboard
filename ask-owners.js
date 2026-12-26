@@ -21,7 +21,7 @@
     if (!b) return;
     const on = p === 'ask' && boss(); box.classList.toggle('hidden', !on); box.style.display = on ? 'block' : 'none'; b.classList.toggle('on', on);
     if (!on) return;
-    if (!box.firstChild) { const f = document.createElement('iframe'); f.src = 'assistant/?owners=1&v=25'; f.title = 'مساعد مدقق لأصحاب المحلات'; f.style.cssText = 'width:100%;border:0;border-radius:16px;display:block;background:#F4F6F9'; box.append(f); }
+    if (!box.firstChild) { const f = document.createElement('iframe'); f.src = 'assistant/?owners=1&v=26'; f.title = 'مساعد مدقق لأصحاب المحلات'; f.style.cssText = 'width:100%;border:0;border-radius:16px;display:block;background:#F4F6F9'; box.append(f); }
     size();
   };
   window.addEventListener('resize', size);
