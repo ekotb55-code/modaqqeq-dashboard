@@ -7169,11 +7169,11 @@ function igAll(prog) {
   const n = igI.groups.reduce((a, g) => a + g.from.length, 0), Q = igI.queue || [];
   if (Q.length && !prog) igTimer = setInterval(igAllPoll, 15000);
   const rows = igI.branches.map(b => {
-    const s = igI.sum[b], c = (s && s.n) || {}, q = Q.indexOf(b);
+    const s = igI.sum[b], c = (s && s.n) || {}, q = Q.indexOf(b), run = igI.busy ? igI.busy.indexOf(b) >= 0 : q === 0;
     const p = [['مستني', '⏳ جاهزة', '#1460A8'], ['اتعمل ✓', '✅ اتعملت', '#2E7D32'], ['محتاجة حل', '⛔ محتاجة حل', '#B26A00'], ['فشل', '❌ فشلت', '#C62828'], ['اترجع ↩️', '↩️ رجعت', '#6A1B9A'], ['شغال', '🔄 شغالة', '#B26A00']]
       .filter(x => c[x[0]]).map(x => '<b style="color:' + x[2] + '">' + x[1] + ' ' + c[x[0]] + '</b>').join(' • ');
-    return '<tr' + (prog === b || q === 0 ? ' style="background:#FFF4D6"' : '') + '><td style="width:34px"><input type="checkbox" style="width:auto" data-b="' + esc(b) + '" ' + (igOn(b) ? 'checked ' : '') + (prog || q >= 0 ? 'disabled ' : '') + 'onchange="igMark(this)"></td><td><b>' + esc(b) + '</b>' + (b === igI.wh ? '<div class="bc" style="direction:rtl">الكميات ما بتتلمسش هنا</div>' : '') + '</td><td>' +
-      (prog === b ? '⏳ بيتعمله معاينة... <b id="igTime" style="direction:ltr;display:inline-block"></b>' + (igP ? ' <span style="color:var(--muted)">(محل ' + igP.i + ' من ' + igP.n + ')</span>' : '') : q >= 0 ? '⏳ ' + (q ? 'مستني دوره في التنفيذ' : 'بيتنفذ: خلص <b>' + (c['اتعمل ✓'] || 0) + '</b> من ' + ((c['اتعمل ✓'] || 0) + (c['مستني'] || 0) + (c['شغال'] || 0) + (c['فشل'] || 0)) + ' مجموعة') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
+    return '<tr' + (prog === b || run ? ' style="background:#FFF4D6"' : '') + '><td style="width:34px"><input type="checkbox" style="width:auto" data-b="' + esc(b) + '" ' + (igOn(b) ? 'checked ' : '') + (prog || q >= 0 ? 'disabled ' : '') + 'onchange="igMark(this)"></td><td><b>' + esc(b) + '</b>' + (b === igI.wh ? '<div class="bc" style="direction:rtl">الكميات ما بتتلمسش هنا</div>' : '') + '</td><td>' +
+      (prog === b ? '⏳ بيتعمله معاينة... <b id="igTime" style="direction:ltr;display:inline-block"></b>' + (igP ? ' <span style="color:var(--muted)">(محل ' + igP.i + ' من ' + igP.n + ')</span>' : '') : q >= 0 ? '⏳ ' + (!run ? 'مستني دوره في التنفيذ' : 'بيتنفذ: خلص <b>' + (c['اتعمل ✓'] || 0) + '</b> من ' + ((c['اتعمل ✓'] || 0) + (c['مستني'] || 0) + (c['شغال'] || 0) + (c['فشل'] || 0)) + ' مجموعة') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
       '</td><td><button class="btn soft" style="padding:4px 10px;font-size:12px" data-b="' + esc(b) + '" onclick="igOpen(this.dataset.b)">افتح</button></td></tr>';
   }).join('');
   box.innerHTML = '<div class="mfsres" style="background:#EEF4FB">📄 المجموعات المحفوظة: <b>' + igI.groups.length + '</b> مجموعة فيها <b>' + n + '</b> صنف قديم. ' +
@@ -7259,7 +7259,7 @@ function igPaint() {
   clearInterval(igTimer); if (r.running) igTimer = setInterval(igPoll, 10000);
   const wh = r.branch === r.wh, num = v => v === undefined || v === null ? '—' : esc(String(v));
   const ch = (a, b) => b === undefined || b === null || a === b ? num(a) : num(a) + ' ← <b style="color:#1460A8">' + num(b) + '</b>';
-  let h = r.running ? '<p class="mfswait">⏳ ' + (r.queue[0] === r.branch ? 'التنفيذ شغال' : 'مستني دوره') + ' - تقدر تقفل الشاشة، السيرفر بيكمّل لوحده.</p>' : '';
+  let h = r.running ? '<p class="mfswait">⏳ ' + ((r.busy === undefined ? r.queue[0] === r.branch : r.busy) ? 'التنفيذ شغال' : 'مستني دوره') + ' - تقدر تقفل الشاشة، السيرفر بيكمّل لوحده.</p>' : '';
   if (r.err) h += '<p class="mfsres" style="background:#FDECEA">⚠️ ' + esc(r.err) + '</p>';
   if (!r.rows.length) h += '<p class="mfsmeta">الفرع ده لسه ما اتعملوش معاينة. المعاينة مش بتغيّر حاجة في السيستم.</p>';
   r.rows.forEach(x => {
