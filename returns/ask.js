@@ -21,7 +21,7 @@
   function size() {
     const f = sec && sec.firstChild;
     if (!f || !need || sec.classList.contains('hidden')) return;
-    const room = (window.innerHeight - (f.getBoundingClientRect().top + window.scrollY) - 12) / (window.lkZoom || 1);
+    const room = window.innerHeight - (f.getBoundingClientRect().top + window.scrollY) - 12;
     f.style.height = Math.min(need + 2, Math.max(400, Math.floor(room))) + 'px';
   }
   window.__askFit = h => { if (h > 150) { need = Math.ceil(h); size(); } };
@@ -46,7 +46,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=22'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=23'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();
