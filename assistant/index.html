@@ -567,8 +567,8 @@ async function admin(msg) {
 // الرصيد الشهري لأي حساب: القيمة، التجديد بزرار، أو لوحده أول كل شهر
 function autoBox(on) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = on; c.style.cssText = 'width:22px;height:22px;flex:none;margin:0'; l.style.cssText = 'display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer'; l.append(c, 'يتجدد لوحده أول كل شهر'); return [l, c]; }
 const i2n = v => { const t = String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[,،\s]/g, ''); if (!t || isNaN(t)) throw new Error('اكتب رقم صحيح'); return +t; };
-// البيع بالجنيه بس: الدولار بنسبة ثابتة (5,000 جنيه = 30 دولار)، والحد اليومي عُشر المبلغ لحد ما المدير يكتب غيره
-const EGP_USD = 30 / 5000;
+// البيع بالجنيه بس: الدولار بنسبة ثابتة (5,000 جنيه = 25 دولار)، والحد اليومي عُشر المبلغ لحد ما المدير يكتب غيره
+const EGP_USD = 25 / 5000;
 function priceRow(label, egp, ids) {
   const w = el('div', 'row'), [l1, i1] = field(label, egp, ids[0]), [l2, i2] = field('الحد اليومي بالجنيه', '', ids[1]), h = el('div', 'mute'); let mine = false;
   const val = i => { try { return i2n(i.value); } catch (e) { return 0; } }, sync = () => { const e = val(i1); if (!mine) i2.value = e > 0 ? askR(e / 10) : ''; h.textContent = e > 0 ? 'قيمته $' + f2(e * EGP_USD) + ' · الحد اليومي عُشر المبلغ، وتقدر تغيّره' : 'اكتب المبلغ بالجنيه'; };
@@ -577,7 +577,7 @@ function priceRow(label, egp, ids) {
 }
 // السيرفر بيفتح الحساب من 1 لـ 100 دولار بس. برة كده بيتفتح بـ 200 جنيه بنفس السعر، وبعدها رصيده يتظبط على المبلغ المطلوب
 async function openAcc(action, d, auto, find) {
-  const usd = d.egp * EGP_USD, ok = usd >= 1 && usd <= 100, r = await api(action, { ...d, auto, ...(ok ? { usd: askR(usd) } : { egp: 200, usd: 1.2 }) });
+  const usd = d.egp * EGP_USD, ok = usd >= 1 && usd <= 100, r = await api(action, { ...d, auto, ...(ok ? { usd: askR(usd) } : { egp: 200, usd: 1 }) });
   if (!ok) try {
     const u = (await api('users', action === 'addOwner' ? { own: true } : {})).users.find(find); if (!u) throw new Error('مش لاقيه في القايمة');
     await api('setUser', { id: u.id, what: 'balance', value: d.egp }); await api('setUser', { id: u.id, what: 'plan', monthly: d.egp, auto });
