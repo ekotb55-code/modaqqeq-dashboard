@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مدقق Owners</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0E2A47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="مدقق Owners">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0E2A47;--blue:#1769C4;--bg:#F1F4F8;--line:#E1E7EE;--mute:#526072;--good:#0F7B4F;--bad:#B42318;--warn:#8A5A00}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--navy);font:16px/1.55 'IBM Plex Sans Arabic',system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:46px;border-radius:14px;border:1px solid var(--line);background:#fff;padding:0 16px;font-weight:600}button:disabled{opacity:.55}
+button.go{background:var(--blue);border-color:var(--blue);color:#fff}[hidden]{display:none!important}:focus-visible{outline:3px solid #7DB4F0;outline-offset:2px}
+input,select{height:48px;width:100%;border:1px solid #98A2B3;border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
+.n{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}.mute{color:var(--mute);font-size:14px}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+#top{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px;flex:none}
+#top h1{margin:0;font-size:19px;line-height:1.3;flex:1}#top button{background:transparent;border-color:#4A6483;color:#fff;width:46px;padding:0;display:grid;place-items:center;flex:none}
+#top select{width:auto;max-width:46%;height:40px;background:#1C3E62;border-color:#4A6483;color:#fff;font-size:15px}
+#view{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 24px}#view>div{max-width:760px;margin:auto;display:grid;gap:12px}
+#nav{flex:none;display:flex;background:#fff;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+#nav button{flex:1;border:0;background:none;border-radius:12px;padding:4px 0;min-height:52px;font-size:12px;font-weight:500;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px}#nav button.on{color:var(--blue);font-weight:700}
+.c{background:#fff;border-radius:18px;padding:16px;display:grid;gap:8px;text-align:start;width:100%;font-weight:400}button.c{border:0;min-height:0}
+.hero{background:var(--navy);color:#fff}.hero .mute{color:#C9D6E5}.big{font-size:30px;font-weight:700;line-height:1.25}h2{margin:0;font-size:20px;line-height:1.4}h3{margin:0;font-size:16px}
+.r{display:flex;gap:10px;align-items:baseline;justify-content:space-between}.r>:first-child{flex:1}.r b{font-weight:600}.ln{border-top:1px solid var(--line);padding-top:8px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.g3>div{background:var(--bg);border-radius:12px;padding:8px 10px}.g3 b{display:block;font-size:16px}
+.st{font-size:13px;font-weight:600;border-radius:99px;padding:3px 10px;background:#E8EDF3;color:#344054;white-space:nowrap}.st.o{background:#DDF3E6;color:var(--good)}.st.w{background:#FFF0CF;color:var(--warn)}.st.b{background:#E2EEFC;color:#0E4F99}.st.x{background:#FDE4E1;color:var(--bad)}
+.tile b.v{font-size:22px;line-height:1.3}.f{display:flex;gap:8px}.sub{font-size:13px;color:var(--mute);white-space:pre-line}.note{background:#FFF4DC;color:#6B4300;border-radius:14px;padding:12px 14px;font-size:15px}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px;list-style:none}details>summary::-webkit-details-marker{display:none}details>summary::before{content:'';width:8px;height:8px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);flex:none}details[open]>summary::before{transform:rotate(225deg)}summary>span:first-child{flex:1}
+#login{flex:1;overflow:auto;display:grid;place-items:center;padding:24px 20px}#login form{width:100%;max-width:400px;display:grid;gap:14px}#login label{display:grid;gap:4px;font-weight:500}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<header id="top" hidden><button id="bk" type="button" aria-label="رجوع" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button><h1 id="ti">مدقق Owners</h1><select id="shop" aria-label="الفرع" hidden></select><button id="rf" type="button" aria-label="حدّث"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.300 6.300M20 5v6h-6"/></svg></button></header>
+<main id="login" hidden><form id="lf">
+  <img src="icon-192.png" alt="" width="84" height="84" style="justify-self:center;border-radius:20px">
+  <div style="text-align:center"><h2>مدقق Owners</h2><div class="mute">ادخل بنفس الإيميل والباسورد بتوع تطبيق الورديات</div></div>
+  <div id="ins" class="note" hidden>علشان يبقى تطبيق على موبايلك: دوس زرار المشاركة تحت في Safari، واختار «إضافة إلى الشاشة الرئيسية»، وبعدها افتحه من الأيقونة وادخل.</div>
+  <label>الإيميل أو اسم المستخدم<input id="lu" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="120"></label>
+  <label>الباسورد أو الرقم السري<input id="lp" type="password" autocomplete="current-password" maxlength="100"></label>
+  <div id="le" class="bad" role="alert"></div><button class="go" id="lb">دخول</button>
+</form></main>
+<main id="view" hidden><div id="v" aria-live="polite"></div></main>
+<nav id="nav" hidden></nav>
+<script>
+{
+// الحسابات: نفس Home.kt / src/lib.js في مشروع الورديات، من غير أي تعديل في الأرقام
+const WALLET = { insta: 'انستاباي', insta2: 'انستاباي شخصي', insta3: 'انستاباي فرعي', vf: 'فودافون كاش', vf2: 'فودافون كاش شخصي', vf3: 'فودافون كاش فرعي', nbe: 'الأهلي فون كاش' };
+const N = v => typeof v === 'number' && isFinite(v) ? v : 0;
+const money = v => Number(v || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const walletName = k => WALLET[k] || k || '';
+const val = v => { if (!v) return null; if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return Number(v.doubleValue); if ('booleanValue' in v) return v.booleanValue; if ('timestampValue' in v) return Date.parse(v.timestampValue) || 0; if ('mapValue' in v) return fields(v.mapValue); if ('arrayValue' in v) return (v.arrayValue.values || []).map(val); return null; };
+const fields = d => Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, val(v)]));
+function entryTitle(e) {
+  const j = (...p) => p.filter(x => x && String(x).trim()).join(' · ');
+  switch (e.type) {
+    case 'expense': return j(e.kindLabel || 'مصروف', e.sub, e.kind === 'supplier' ? (e.invoice === 'invoice' ? '(فاتورة)' : '(توريد بدون فاتورة)') : '', e.note);
+    case 'income': return j('إيراد', e.reason, e.note);
+    case 'transfer': return j('تحويل ' + walletName(e.wallet), e.smsName, e.invoiceNo ? 'فاتورة ' + e.invoiceNo : '', e.smsRejected ? '❌ صاحب المحل رفضه' : e.smsId ? '✓ برسالة البنك' : '');
+    case 'topup': return j(e.credit ? 'شحن آجل (دين للمندوب)' : 'شحن رصيد', e.machine);
+    case 'repPay': return j('سداد لمندوب', e.machine);
+    case 'move': return (e.to || 'side') === 'side' ? 'نقل من الدرج للجانبي' : 'نقل من الجانبي للدرج';
+    case 'withdraw': return j('سحب لصاحب المحل', e.note);
+    case 'liquidate': return j('تسييل/تحويل ' + (e.fromLabel || '') + ' ← ' + (e.toLabel || ''), e.note);
+    case 'xfer_out': return j('فلوس لـ ' + (e.toName || 'كاشير تاني'), e.note);
+    case 'xfer_in': return j('استلام من ' + (e.fromName || 'كاشير تاني'), e.sentAmount != null && e.diffFromSent ? '(اتبعت ' + money(e.sentAmount) + ')' : '');
+    default: return e.type || '';
+  }
+}
+// الفلوس في كل خزنة
+function safes(shift, entries, shop) {
+  const rcv = shift.receive || {}, key = m => 'm:' + (m.machine || '') + '|' + (m.account || ''), L = new Map(), modes = shop.walletModes || {}, rm = rcv.machines || [], sm = shop.machines || [];
+  const add = (k, label, open) => { if (!L.has(k)) L.set(k, { key: k, label, open: N(open), inn: 0, out: 0, lines: [] }); };
+  add('drawer', 'درج الكاشير', rcv.drawerTotal); if (!shop.noSide) add('side', 'الدرج الجانبي', rcv.side);
+  (shop.vaults || []).filter(v => v && v.active !== false && v.name).forEach(v => add('vault:' + v.id, v.name, (rcv.vaults || {})[v.id]));
+  [...rm, ...sm].filter(Boolean).forEach(m => add(key(m), (m.machine || '') + ' · ' + (m.account || ''), (rm.find(x => x && key(x) === key(m)) || {}).value));
+  (shop.wallets || ['insta', 'vf']).forEach(w => add(w, walletName(w), modes[w] === 'owner' ? 0 : (rcv.wallets || {})[w]));
+  const move = (k, t, a) => { const s = L.get(k); if (!s) return; s.lines.push([t, a]); if (a >= 0) s.inn += a; else s.out -= a; };
+  const acc = n => { const m = sm.find(x => x && x.machine === n); return m ? key(m) : 'm:' + n + '|الرصيد'; };
+  entries.filter(e => !(e.type === 'transfer' && e.smsRejected)).forEach(e => {
+    const a = N(e.amount), src = e.src || ''; let f = [];
+    if (e.type === 'expense') f = [[src, 'out', a]]; else if (e.type === 'income') f = [['in', src, a]]; else if (e.type === 'transfer') f = [['in', e.wallet, a]];
+    else if (e.type === 'topup') f = [[e.credit ? 'in' : src, e.machineKey || acc(e.machine), a]]; else if (e.type === 'repPay' || e.type === 'withdraw') f = [[src, 'out', a]];
+    else if (e.type === 'move') { const to = e.to || 'side'; f = [[src || (to === 'side' ? 'drawer' : 'side'), to, a]]; }
+    else if (e.type === 'liquidate') { const fee = N(e.fee); f = fee > 0 ? [[src, e.to, a - fee], [src, 'out', fee]] : [[src, e.to, a]]; }
+    else if (e.type === 'xfer_out') f = [[src || 'drawer', 'out', a]]; else if (e.type === 'xfer_in') f = [['in', src || 'drawer', a]];
+    const t = entryTitle(e); f.forEach(([x, y, z]) => { move(x, t, -z); move(y, t, z); });
+  });
+  return [...L.values()];
+}
+const cairo = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' });
+const dayKey = ms => cairo.format(new Date(ms));
+const sum = (l, f) => l.reduce((s, x) => s + N(f(x)), 0);
+const group = (l, f) => { const m = new Map(); l.forEach(x => { const k = f(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }); return [...m]; };
+
+const KEY = 'AIzaSyCRCvSveuol7K9eQdDVTPEFundBVD8HtWs', FS = 'https://firestore.googleapis.com/v1/projects/modaqqeq-shifts/databases/(default)/documents';
+const POS = 'https://script.google.com/macros/s/AKfycbyR23Yqm3vSyiGTD-d4Nn3CQ2NBM-N7xNxKlBIYqfsyVlI7bWVf9NvSAFrr2GxEiCCs/exec', ASK = 'https://script.google.com/macros/s/AKfycbzTfKQPcQkHgpQlkRgPOdIWmkCazyErXBTdJATuekjzhsiiA4NmHvEXXec8KTjEvw_Wlw/exec';
+const $ = id => document.getElementById(id), el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; e.append(...k.filter(x => x != null && x !== '')); return e; };
+const num = (v, c) => el('span', 'n ' + (c || ''), v), egp = (v, c) => el('b', c || '', num(money(v)), ' ج'), DAY = 864e5;
+const ls = { get: k => { try { return JSON.parse(localStorage.getItem('own.' + k)); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem('own.' + k, JSON.stringify(v)); } catch (e) { /* المساحة خلصت أو مقفولة */ } }, clear: () => { try { Object.keys(localStorage).filter(k => k.startsWith('own.')).forEach(k => localStorage.removeItem(k)); } catch (e) { /* مفيش تخزين */ } } };
+const fail = m => { const e = new Error(m); e.ar = true; return e; }, NET = 'مفيش اتصال. اتأكد من النت وجرّب تاني';
+
+/* ---------- الدخول (نفس أكونت الورديات) ---------- */
+let S = ls.get('s'), tk = null, gen = 0;
+const mail = u => { if (u.includes('@')) return u.trim(); const x = u.trim().toLowerCase().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ''); return (/^[a-z0-9._-]+$/.test(x) ? x : 'ar-' + [...new TextEncoder().encode(x)].map(b => b.toString(16).padStart(2, '0')).join('')) + '@cashier.modaqqeq.app'; };
+async function token() {
+  if (tk && Date.now() < tk.exp) return tk.id; if (!S) throw fail('LOGIN');
+  let r; try { r = await fetch('https://securetoken.googleapis.com/v1/token?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(S.r) }); } catch (e) { throw fail(NET); }
+  const j = await r.json().catch(() => ({})); if (!j.id_token) throw fail(r.status >= 500 || r.status === 429 ? NET : 'LOGIN');
+  if (!S) throw fail('LOGIN'); S.r = j.refresh_token || S.r; ls.set('s', S); tk = { id: j.id_token, exp: Date.now() + 50 * 60e3 }; return tk.id;
+}
+function out(msg) { S = tk = D = null; gen++; hist = {}; exps = {}; fin = {}; ls.clear(); stack = []; page = 'home'; $('top').hidden = $('nav').hidden = $('view').hidden = true; $('login').hidden = false; $('le').textContent = msg || ''; $('lp').value = ''; $('ins').hidden = !(/iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone); }
+$('lf').onsubmit = async e => {
+  e.preventDefault(); const u = $('lu').value.trim(), p = $('lp').value; $('le').textContent = ''; if (!u || !p) return void ($('le').textContent = 'اكتب الإيميل والباسورد'); $('lb').disabled = true;
+  try {
+    let j; try { j = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + KEY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: mail(u), password: u.includes('@') ? p : 'mdq-' + p.trim() + '-shift', returnSecureToken: true }) })).json(); } catch (x) { throw fail(NET); }
+    if (!j.idToken) { const m = j.error?.message || ''; throw fail(/TOO_MANY/.test(m) ? 'محاولات كتير. استنى شوية وجرّب تاني' : /DISABLED/.test(m) ? 'الأكونت ده متوقف' : 'الإيميل أو الباسورد غلط'); }
+    S = { r: j.refreshToken, uid: j.localId }; tk = { id: j.idToken, exp: Date.now() + 50 * 60e3 }; const me = await doc('users/' + S.uid);
+    if (!me || !['owner', 'manager'].includes(me.role)) throw fail('الأكونت ده مش أونر ولا مدير فرع. التطبيق ده لصاحب المحل والمدير بس');
+    if (me.disabled) throw fail('الأكونت ده متوقف'); ls.set('s', S); start();
+  } catch (x) { S = tk = null; $('le').textContent = x.ar ? x.message : 'حصلت مشكلة، جرّب تاني'; } finally { $('lb').disabled = false; }
+};
+
+/* ---------- القراية من مدقق ---------- */
+async function fs(path, body) {
+  let r; try { r = await fetch(FS + path, { method: body ? 'POST' : 'GET', headers: { Authorization: 'Bearer ' + await token(), ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body && JSON.stringify(body) }); } catch (e) { throw e.ar ? e : fail(NET); }
+  if (r.status === 404) return null; if (r.status === 401) { tk = null; throw fail('LOGIN'); } if (!r.ok) throw fail('مقدرناش نجيب الأرقام. جرّب تاني'); return r.json();
+}
+const doc = async p => { const d = await fs('/' + p); return d && fields(d); };
+const EQ = (f, v) => ({ fieldFilter: { field: { fieldPath: f }, op: 'EQUAL', value: { stringValue: v } } }), IN = (f, l) => ({ fieldFilter: { field: { fieldPath: f }, op: 'IN', value: { arrayValue: { values: l.map(v => ({ stringValue: v })) } } } });
+async function q(parent, coll, ...w) {
+  const j = await fs((parent ? '/' + parent : '') + ':runQuery', { structuredQuery: { from: [{ collectionId: coll }], ...(w.length ? { where: w.length === 1 ? w[0] : { compositeFilter: { op: 'AND', filters: w } } } : {}), limit: 1000 } });
+  return (j || []).filter(x => x.document).map(x => ({ ...fields(x.document), _id: x.document.name.split('/').pop() }));
+}
+async function pool(list, fn, k = 8) { const o = []; let i = 0; await Promise.all(Array.from({ length: Math.min(k, list.length) }, async () => { while (i < list.length) { const n = i++; o[n] = await fn(list[n]); } })); return o; }
+const expOf = async (sid, sh, s) => (await q('shifts/' + sid, 'entries', EQ('type', 'expense'))).filter(e => !e.deleted).map(e => ({ amount: N(e.amount), title: entryTitle(e), kind: e.kindLabel || 'مصروف', at: N(e.createdAt), cashier: sh.cashierName || '', sid, day: sh.day, shopId: s.id, shop: s.name }));
+let D = null, hist = {}, exps = {}, fin = {}, busy = {}, errs = {};
+async function loadHome() {
+  const me = await doc('users/' + S.uid); if (!me) throw fail('مقدرناش نقرا الأكونت'); if (me.disabled || !['owner', 'manager'].includes(me.role)) throw fail('STOPPED');
+  const now = Date.now(), today = dayKey(now), month = today.slice(0, 7), shops = (await pool(me.shopIds || [], async id => { const s = await doc('shops/' + id); return s && !s.disabled ? { ...s, id } : null; })).filter(Boolean);
+  const res = await Promise.all(shops.map(async s => {
+    const [rv, lg, op, td] = await Promise.all([q('', 'reviews', EQ('shopId', s.id), EQ('day', today)), q('', 'ledger', EQ('shopId', s.id), EQ('month', month)), q('', 'shifts', EQ('shopId', s.id), EQ('status', 'open')), q('', 'shifts', EQ('shopId', s.id), EQ('day', today))]);
+    const list = td.concat(op.filter(o => !td.some(t => t._id === o._id))), R = Object.fromEntries(rv.map(x => [x._id, x])), G = Object.fromEntries(lg.map(x => [x._id, x]));
+    const sh = await pool(list, async x => ({ ...row(x, R[x._id], G[x._id], s), exp: await expOf(x._id, x, s) }));
+    sh.forEach(x => { x.expenses = sum(x.exp, e => e.amount); });
+    return { id: s.id, name: s.name || 'محل', shifts: sh, sales: rv.filter(x => typeof x.sales === 'number').map(x => x.sales), ledger: lg.map(x => ({ id: x._id, kind: x.kind, amount: N(x.amount), day: x.day || '', cashier: x.cashierName || '', acked: !!x.acknowledged, at: N(x.createdAt), shopId: s.id, shop: s.name })), open: op.map(x => ({ cashier: x.cashierName || '', at: N(x.openedAt) || Date.parse(x.openedAtLocal) || 0 })) };
+  }));
+  return { at: now, today, yest: dayKey(now - DAY), name: me.name || '', role: me.role, shops: res };
+}
+const row = (x, r, g, s) => ({ id: x._id, shopId: s.id, shop: s.name, day: x.day || '', cashier: x.cashierName || 'كاشير', status: x.status || '', reg: x.registerName || '', open: N(x.openedAt) || Date.parse(x.openedAtLocal) || 0, sent: N(x.submittedAt), closed: N(x.closedAt), by: (r && r.accountantName) || x.closedBy || '', sales: r && typeof r.sales === 'number' ? r.sales : null, expenses: r && r.totals && typeof r.totals.expenses === 'number' ? r.totals.expenses : null, kind: (g && g.kind) || '', diff: N(g && g.amount), acked: !!(g && g.acknowledged) });
+async function loadHist(n) {
+  const days = Array.from({ length: n }, (_, i) => dayKey(Date.now() - i * DAY)), o = [];
+  await Promise.all(D.shops.map(async s => {
+    const [sh, rv, lg] = await Promise.all(['shifts', 'reviews', 'ledger'].map(c => q('', c, EQ('shopId', s.id), IN('day', days)))), R = Object.fromEntries(rv.map(x => [x._id, x])), G = Object.fromEntries(lg.map(x => [x._id, x]));
+    o.push(...await pool(sh, async x => { const y = row(x, R[x._id], G[x._id], s); if (y.expenses == null) y.expenses = sum(await expOf(x._id, x, s), e => e.amount); return y; }));
+  })); return { at: Date.now(), list: o };
+}
+async function loadExp(r) {
+  const days = r === 'y' ? [dayKey(Date.now() - DAY)] : Array.from({ length: 7 }, (_, i) => dayKey(Date.now() - i * DAY)), o = [];
+  await Promise.all(D.shops.map(async s => { (await pool(await q('', 'shifts', EQ('shopId', s.id), IN('day', days)), x => expOf(x._id, x, s))).forEach(l => o.push(...l)); })); return { at: Date.now(), list: o };
+}
+async function post(url, d) { let j; try { j = await (await fetch(url, { method: 'POST', body: JSON.stringify(d) })).json(); } catch (e) { throw e.ar ? e : fail(NET); } return j; }
+const FERR = { login: 'ادخل بأكونتك تاني', role: 'الأكونت ده مش أونر ولا مدير', shop: 'المحل ده مش من محلاتك', noconn: 'المحل ده مش مربوط بسيستم البيع. كلم مدقق', nosheet: 'سيرفر مدقق مش واصل لبيانات الربط', poslogin: 'أكونت السيستم بتاع المحل مش بيدخل. كلم مدقق', notyet: 'صورة الموقف المالي لليوم ده لسه ما اتاخدتش (بتتاخد 4 الفجر)', nosnap: 'مفيش موقف مالي متسجّل لليوم ده في السيستم', future: 'اليوم ده لسه مجاش' };
+const finErr = j => fail(FERR[j.error] || 'مقدرناش نجيب الموقف المالي. جرّب تاني');
+async function loadFin(sid, day, fresh) {
+  const j = await post(POS, { action: 'finPos', idToken: await token(), shopId: sid, day, fresh: !!fresh }); if (!j.ok) throw finErr(j); j._at = Date.now(); return j;
+}
+async function loadPrices(sid, day, tick) { for (let i = 0; i < 20; i++) { const j = await post(POS, { action: 'finPrices', idToken: await token(), shopId: sid, day, fresh: false }); if (!j.ok) throw finErr(j); if (j.done) return j; tick(j.progress, j.of); } throw fail('الحسبة طوّلت. جرّب تاني'); }
+
+/* ---------- التنقل ---------- */
+let page = 'home', arg = null, stack = [], shopSel = ls.get('shop') || '', hd = 7, hc = '', er = 't', ds = 'new', fd = '';
+const TI = { home: 'مدقق Owners', shifts: 'ورديات النهارده', history: 'سجل الورديات', shift: 'تفاصيل الوردية', expenses: 'المصروفات', diffs: 'العجز والزيادة', fin: 'الموقف المالي', me: 'حسابي' };
+const IC = { home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', shifts: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', expenses: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', diffs: 'M12 4v16M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z', fin: 'M4 20V10M10 20V4M16 20v-8M21 20H3' };
+const go = (p, a, back) => { if (!back) stack.push([page, arg, $('view').scrollTop]); page = p; arg = a; draw(); $('view').scrollTop = 0; };
+const tab = p => { stack = []; page = p; arg = null; draw(); $('view').scrollTop = 0; };
+$('bk').onclick = () => { const b = stack.pop() || ['home', null, 0]; page = b[0]; arg = b[1]; draw(); $('view').scrollTop = b[2]; };
+$('shop').onchange = e => { shopSel = e.target.value; ls.set('shop', shopSel); draw(); };
+$('rf').onclick = () => refresh(true);
+const shops = () => { const l = D ? D.shops : []; return l.some(s => s.id === shopSel) ? l.filter(s => s.id === shopSel) : l; }, multi = () => shops().length > 1;
+// تحميل حاجة مرة واحدة: مفيش طلبين لنفس الحاجة، والنتيجة اللي جاية بعد الخروج بتتساب
+async function run(k, fn, ok) {
+  if (busy[k]) return; busy[k] = true; delete errs[k]; const g = gen; draw();
+  try { const r = await fn(); if (g !== gen) return; ok(r); } catch (e) { if (g !== gen) return; if (e.message === 'LOGIN') return out('ادخل تاني بأكونتك'); if (e.message === 'STOPPED') return out('الأكونت ده اتوقف'); if (!e.ar) console.error(e); errs[k] = e.ar ? e.message : 'حصلت مشكلة، جرّب تاني'; } finally { delete busy[k]; if (g === gen) draw(); }
+}
+const home = () => run('home', loadHome, r => { D = r; ls.set('d', r); });
+function refresh(hand) {
+  if (page === 'history') { delete hist[hd]; draw(); } else if (page === 'expenses' && er !== 't') { delete exps[er]; draw(); } else if (page === 'fin' && hand) { const k = finKey(); if (k) run('fin' + k.id, () => loadFin(k.s, k.d, true), r => { fin[k.id] = r; }); } else if (page === 'shift') { arg = { ...arg, full: null }; draw(); } else home();
+}
+
+/* ---------- الشاشات ---------- */
+const T = (ms, d) => ms ? new Date(ms).toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', ...(d ? { weekday: 'short', day: 'numeric', month: 'numeric' } : {}), hour: 'numeric', minute: '2-digit' }) : '';
+const dName = k => { const d = new Date(k + 'T12:00:00Z').toLocaleDateString('ar-EG-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'numeric', timeZone: 'UTC' }), n = Date.now(); return k === dayKey(n) ? 'النهارده، ' + d : k === dayKey(n - DAY) ? 'امبارح، ' + d : d; };
+const ago = ms => { const m = Math.max(0, Math.floor((Date.now() - ms) / 6e4)); return m < 60 ? m + ' دقيقة' : Math.floor(m / 60) + ' ساعة'; };
+const card = (...k) => el('section', 'c', ...k), btn = (t, f, c) => { const b = el('button', c || '', t); b.type = 'button'; b.onclick = f; return b; }, tap = (f, ...k) => { const b = el('button', 'c', ...k); b.type = 'button'; b.onclick = f; return b; };
+const R = (a, b, c) => el('div', 'r ' + (c || ''), typeof a === 'string' ? el('span', '', a) : a, b);
+const sel = (opts, v, f, lab) => { const s = el('select'); s.setAttribute('aria-label', lab); opts.forEach(([k, t]) => { const o = el('option', '', t); o.value = k; s.append(o); }); s.value = v; s.onchange = () => f(s.value); return s; };
+const wait = (k, t, again) => errs[k] ? card(el('div', 'bad', errs[k]), btn('جرّب تاني', again)) : card(el('div', 'mute', t));
+const ST = { open: ['مفتوحة', 'o'], submitted: ['مستنية المحاسب', 'w'], reviewing: ['المحاسب بيراجعها', 'b'], reopened: ['اتفتحت تاني', 'b'], disputed: ['الكاشير اعترض', 'x'], closed: ['اتقفلت', ''] };
+const stat = s => el('span', 'st ' + ((ST[s] || [])[1] || ''), (ST[s] || [s])[0]);
+const diffBox = x => el('div', '', el('span', 'mute', x.kind === 'overage' ? 'زيادة' : 'عجز'), el('b', x.kind === 'overage' ? 'good' : x.kind === 'shortage' ? 'bad' : '', num(!x.kind || !x.diff ? (x.status === 'closed' ? '0' : '—') : money(x.diff))));
+const shiftCard = x => tap(() => go('shift', { id: x.id, shopId: x.shopId, shop: x.shop }), el('div', 'r', el('h3', '', x.cashier), stat(x.status)), el('div', 'sub', [x.open ? 'من ' + T(x.open) : '', x.sent ? 'سلّم ' + T(x.sent) : '', x.status === 'closed' && x.by ? 'قفلها ' + x.by : '', multi() ? x.shop : ''].filter(Boolean).join(' · ')),
+  el('div', 'g3', el('div', '', el('span', 'mute', 'المبيعات'), el('b', '', num(x.sales == null ? '—' : money(x.sales)))), el('div', '', el('span', 'mute', 'المصروفات'), el('b', '', num(money(x.expenses)))), diffBox(x)));
+const P = {
+  home() {
+    const s = shops(), o = [], sales = s.flatMap(x => x.sales), sh = s.flatMap(x => x.shifts), ex = sh.flatMap(x => x.exp), lg = s.flatMap(x => x.ledger), op = s.flatMap(x => x.open), h = Number(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' })), tag = x => multi() ? ' · ' + x : '';
+    const top = card(el('h2', '', (h < 12 ? 'صباح الفل' : 'مساء الفل') + (D.name ? ' يا ' + D.name.trim().split(/\s+/)[0] : '')), el('div', 'mute', dName(D.today) + (busy.home ? ' · بيتحدّث…' : ' · آخر تحديث ' + T(D.at))), el('div', 'mute', 'مبيعات النهارده'), el('div', 'big', num(sales.length ? money(sum(sales, x => x)) : '—'), sales.length ? ' ج' : ''), el('div', 'mute', sales.length ? (sales.length === 1 ? 'من وردية واحدة اتراجعت' : sales.length === 2 ? 'من ورديتين اتراجعوا' : 'من ' + sales.length + (sales.length < 11 ? ' ورديات اتراجعت' : ' وردية اتراجعت')) : 'بتظهر لما المحاسب يراجع أول وردية')); top.classList.add('hero'); o.push(top);
+    if (errs.home) o.push(el('div', 'note', errs.home));
+    if (ask.on) { const b = tap(openAsk, el('h3', '', 'مساعد مدقق'), el('div', '', busy.ask ? 'بيفتح…' : 'اسأل بالصوت أو بالكتابة عن محلاتك')); b.style.cssText = 'background:#1769C4;color:#fff'; b.disabled = !!busy.ask; o.push(b); if (errs.ask) o.push(el('div', 'note', errs.ask)); }
+    const al = [...s.flatMap(x => x.ledger.filter(l => l.kind === 'shortage' && l.amount >= 50 && [D.today, D.yest].includes(l.day)).map(l => 'عجز ' + money(l.amount) + ' ج في وردية ' + l.cashier + (l.day === D.yest ? ' (امبارح)' : '') + tag(x.name))), ...s.flatMap(x => x.open.filter(p => p.at && Date.now() - p.at > 12 * 36e5).map(p => 'وردية ' + p.cashier + ' مفتوحة من ' + ago(p.at) + tag(x.name)))];
+    if (al.length) o.push(el('section', 'note', el('h3', '', 'تنبيهات (' + al.length + ')'), ...al.map(a => el('div', '', a))));
+    const tile = (t, v, sub, f) => { const b = tap(f, el('span', 'mute', t), el('b', 'v', ...[].concat(v)), el('span', 'sub', sub)); b.classList.add('tile'); return b; }, short = lg.filter(l => l.kind === 'shortage'), over = lg.filter(l => l.kind === 'overage');
+    const w = sh.filter(x => ['submitted', 'reviewing', 'disputed', 'reopened'].includes(x.status)).length, c = sh.filter(x => x.status === 'closed').length;
+    o.push(el('div', 'g2', tile('الورديات', op.length + ' مفتوحة', [w ? w + ' مستنية المحاسب' : '', c ? c + ' اتقفلت' : ''].filter(Boolean).join('\n') || op.slice(0, 2).map(x => x.cashier).join('، ') || 'مفيش ورديات النهارده', () => tab('shifts')),
+      tile('مصروفات النهارده', [num(money(sum(ex, x => x.amount))), ' ج'], ex.length ? ex.length + ' مصروف' : 'لسه مفيش مصروفات', () => { er = 't'; tab('expenses'); }),
+      tile('عجز الشهر ده', [num(money(sum(short, x => x.amount))), ' ج'], 'زيادة ' + money(sum(over, x => x.amount)) + ' ج', () => tab('diffs')), tile('الموقف المالي', 'شوفه', 'الصافي زاد أو قل ليه، يوم بيوم', () => tab('fin'))));
+    o.push(btn('حسابي والخروج', () => go('me'))); return o;
+  },
+  me() { return [card(el('h2', '', D.name || 'حسابي'), el('div', 'mute', D.role === 'manager' ? 'مدير فرع' : 'أونر'), el('div', '', D.shops.map(s => s.name).join('، ') || 'مفيش محلات')), card(el('div', 'mute', 'الخروج بيمسح الأرقام المحفوظة على الموبايل ده.'), btn('اخرج من الأكونت', () => out()))]; },
+  shifts() { const l = shops().flatMap(s => s.shifts).sort((a, b) => b.open - a.open); return [btn('سجل الأيام اللي فاتت', () => go('history'), 'go'), ...(l.length ? l.map(shiftCard) : [card(el('div', 'mute', 'مفيش ورديات النهارده'))])]; },
+  history() {
+    const k = 'hist' + hd, ids = shops().map(s => s.id), f = el('div', 'f', sel([[7, 'آخر 7 أيام'], [14, 'آخر أسبوعين'], [30, 'آخر 30 يوم']], hd, v => { hd = +v; draw(); }, 'الفترة')), n = hd;
+    if (!hist[n]) { if (!busy[k] && !errs[k]) later(() => run(k, () => loadHist(n), r => { hist[n] = r; })); return [f, wait(k, 'بنجيب سجل الورديات…', () => run(k, () => loadHist(n), r => { hist[n] = r; }))]; }
+    const all = hist[n].list.filter(x => ids.includes(x.shopId)), who = [...new Set(all.map(x => x.cashier))].sort(); if (!who.includes(hc)) hc = ''; f.append(sel([['', 'كل الكاشيرية'], ...who.map(x => [x, x])], hc, v => { hc = v; draw(); }, 'الكاشير'));
+    const l = all.filter(x => !hc || x.cashier === hc); if (!l.length) return [f, card(el('div', 'mute', 'مفيش ورديات في الفترة دي'))];
+    const top = card(el('div', 'mute', l.length + ' وردية في ' + new Set(l.map(x => x.day)).size + ' يوم'), el('div', 'big', num(money(sum(l, x => x.sales))), ' ج'), el('div', '', 'مصروفات ' + money(sum(l, x => x.expenses)) + ' · عجز ' + money(sum(l.filter(x => x.kind === 'shortage'), x => x.diff)) + ' · زيادة ' + money(sum(l.filter(x => x.kind === 'overage'), x => x.diff)))); top.classList.add('hero');
+    return [f, top, ...group(l.sort((a, b) => a.day < b.day ? 1 : a.day > b.day ? -1 : b.open - a.open), x => x.day).flatMap(([d, g]) => [R(el('h3', '', dName(d)), el('span', 'mute', g.length + ' وردية · ', num(money(sum(g, x => x.sales))), ' ج')), ...g.map(shiftCard)])];
+  },
+  shift() {
+    const a = arg, k = 'sh' + a.id, load = () => run(k, async () => { const [x, shop, es] = await Promise.all([doc('shifts/' + a.id), doc('shops/' + a.shopId), q('shifts/' + a.id, 'entries')]); if (!x) throw fail('الوردية دي مش موجودة'); return { x, shop: shop || {}, es: es.filter(e => !e.deleted).sort((p, r) => N(p.createdAt) - N(r.createdAt)) }; }, r => { a.full = r; if (arg && arg.id === a.id) arg = a; });
+    if (!a.full) { if (!busy[k] && !errs[k]) later(load); return [wait(k, 'بنجيب الوردية…', load)]; }
+    const { x, shop, es } = a.full, h = x.handover, m = shop.walletModes || {}, o = [], top = card(el('div', 'r', el('h2', '', x.cashierName || 'كاشير'), stat(x.status)), el('div', 'mute', [a.shop, x.registerName].filter(Boolean).join(' · ')), el('div', '', 'فتح ' + (T(N(x.openedAt) || Date.parse(x.openedAtLocal), true) || '-')), N(x.submittedAt) ? el('div', '', 'سلّم ' + T(x.submittedAt)) : null, N(x.closedAt) ? el('div', '', 'اتقفلت ' + T(x.closedAt) + (x.closedBy ? ' · ' + x.closedBy : '')) : null); top.classList.add('hero'); o.push(top);
+    if (typeof x.diff === 'number' && x.status === 'closed') o.push(card(el('h2', x.diff < 0 ? 'bad' : 'good', x.diff ? (x.diff < 0 ? 'عجز ' : 'زيادة ') + money(Math.abs(x.diff)) + ' ج' : 'مضبوطة'), x.shortageState ? el('div', 'mute', { acked: 'الكاشير أقرّ بالعجز', disputed: 'الكاشير اعترض' }[x.shortageState] || '') : null));
+    const box = card(el('h3', '', 'الفلوس في الوردية')); safes(x, es, shop).filter(s => s.open || s.inn || s.out).forEach(s => {
+      const wl = s.key in WALLET, ow = wl && m[s.key] === 'owner', p = [ow ? '' : 'استلم ' + money(s.open), s.inn ? (ow ? 'اتحوّل عليها ' : 'دخل ') + money(s.inn) : '', s.out ? 'طلع ' + money(s.out) : ''].filter(Boolean).join(' · ');
+      const c = el('div', 'ln', R(el('b', '', s.label), s.key !== 'drawer' && !ow ? egp(s.open + s.inn - s.out) : ''), el('div', 'sub', p)); if (s.key === 'drawer') c.append(el('div', 'sub' + (h ? ' good' : ''), h ? 'سلّم في الدرج ' + money(h.drawerTotal) + ' ج' : 'رصيد الدرج الحقيقي بيبان مع التسليم')); if (s.key === 'side' && h) c.append(el('div', 'sub good', 'سلّم في الجانبي ' + money(h.side) + ' ج'));
+      if (s.key !== 'drawer' && !wl) s.lines.forEach(([t, v]) => c.append(R(el('span', 'sub', t), num((v >= 0 ? '+' : '-') + money(Math.abs(v)), v >= 0 ? 'good' : 'bad')))); box.append(c);
+    }); o.push(box);
+    const NM = { expense: 'المصروفات', income: 'الإيرادات', transfer: 'تحويلات المحافظ', topup: 'شحن رصيد', repPay: 'سداد مندوبين', withdraw: 'سحب لصاحب المحل', move: 'نقل بين الدرجين', liquidate: 'تسييل', xfer_out: 'فلوس لكاشير تاني', xfer_in: 'استلام من كاشير' };
+    if (!es.length) o.push(card(el('div', 'mute', 'مفيش عمليات في الوردية دي'))); group(es, e => e.type).map(([t, l]) => [t, l, sum(l, e => e.amount)]).sort((p, r) => r[2] - p[2]).forEach(([t, l, v]) => o.push(card(R(el('h3', '', (NM[t] || t) + ' (' + l.length + ')'), egp(v)), ...l.map(e => R(el('div', '', entryTitle(e), el('div', 'sub', T(N(e.createdAt)))), el('b', '', num(money(e.amount))), 'ln')))));
+    return o;
+  },
+  expenses() {
+    const L = { t: 'النهارده', y: 'امبارح', 7: 'آخر 7 أيام' }, f = el('div', 'f', sel(Object.entries(L), er, v => { er = v; draw(); }, 'الفترة')), r = er, k = 'exp' + r, ids = shops().map(s => s.id), load = () => run(k, () => loadExp(r), x => { exps[r] = x; }); let l;
+    if (r === 't') l = shops().flatMap(s => s.shifts.flatMap(x => x.exp)); else { if (!exps[r]) { if (!busy[k] && !errs[k]) later(load); return [f, wait(k, 'بنجيب المصروفات…', load)]; } l = exps[r].list.filter(x => ids.includes(x.shopId)); }
+    if (!l.length) return [f, card(el('div', 'mute', 'مفيش مصروفات ' + L[r]))]; l = l.slice().sort((a, b) => b.at - a.at); const t = sum(l, x => x.amount), top = card(el('div', 'mute', 'مصروفات ' + L[r]), el('div', 'big', num(money(t)), ' ج'), el('div', 'mute', l.length + ' مصروف' + (r === '7' ? ' · متوسط اليوم ' + money(t / 7) + ' ج' : ''))); top.classList.add('hero');
+    const by = (h, fn) => { const g = group(l, fn).map(([n, x]) => [n || '؟', x.length, sum(x, y => y.amount)]).sort((a, b) => b[2] - a[2]); return g.length > 1 ? card(el('h3', '', h), ...g.map(([n, c, v]) => R(el('span', '', n + ' ', el('span', 'mute', '(' + c + ')')), egp(v), 'ln'))) : null; };
+    return [f, top, by('حسب النوع', x => x.kind), multi() ? by('كل فرع', x => x.shop) : null, by('كل كاشير', x => x.cashier), ...group(l, x => x.day).map(([d, g]) => card(R(el('h3', '', r === '7' ? dName(d) : 'كل المصروفات'), egp(sum(g, x => x.amount))), ...g.map(x => { const b = R(el('div', '', x.title, el('div', 'sub', [T(x.at), x.cashier, multi() ? x.shop : ''].filter(Boolean).join(' · '))), el('b', '', num(money(x.amount))), 'ln'); b.onclick = () => go('shift', { id: x.sid, shopId: x.shopId, shop: x.shop }); return b; })))].filter(Boolean);
+  },
+  diffs() {
+    const l = shops().flatMap(s => s.ledger); if (!l.length) return [card(el('div', 'good', 'مفيش عجز ولا زيادة الشهر ده'))]; const a = l.filter(x => x.kind === 'shortage'), b = l.filter(x => x.kind === 'overage'), v = x => sum(x, y => y.amount);
+    return [el('div', 'g2', card(el('span', 'mute', 'عجز الشهر ده'), el('b', 'big bad', num(money(v(a)))), el('span', 'mute', a.length + ' وردية')), card(el('span', 'mute', 'زيادة الشهر ده'), el('b', 'big good', num(money(v(b)))), el('span', 'mute', b.length + ' وردية'))),
+      card(el('h3', '', 'كل كاشير'), ...group(l, x => x.cashier).map(([n, g]) => [n, v(g.filter(x => x.kind === 'shortage')), v(g.filter(x => x.kind === 'overage'))]).sort((p, q) => q[1] - p[1]).map(([n, x, y]) => R(el('b', '', n || '-'), el('span', '', el('span', 'bad', 'عجز ', num(money(x))), '  ', el('span', 'good', 'زيادة ', num(money(y)))), 'ln'))),
+      sel([['new', 'الأحدث الأول'], ['big', 'الأكبر الأول']], ds, x => { ds = x; draw(); }, 'الترتيب'), ...l.slice().sort((p, q) => ds === 'big' ? q.amount - p.amount : q.day < p.day ? -1 : q.day > p.day ? 1 : q.at - p.at).map(x => tap(() => go('shift', { id: x.id, shopId: x.shopId, shop: x.shop }), R(el('div', '', el('b', '', x.cashier || 'كاشير'), el('div', 'sub', [dName(x.day), multi() ? x.shop : '', x.kind === 'shortage' && x.acked ? 'الكاشير أقرّ' : ''].filter(Boolean).join(' · '))), el('b', x.kind === 'shortage' ? 'bad' : 'good', x.kind === 'shortage' ? 'عجز ' : 'زيادة ', num(money(x.amount))))))];
+  },
+  fin() { return finPage(); }
+};
+/* ---------- الموقف المالي (نفس حسبة finPage في أندرويد) ---------- */
+let prog = '';
+const lastDay = () => dayKey(Date.now() - (Number(new Date().toLocaleString('en-US', { timeZone: 'Africa/Cairo', hour: 'numeric', hourCycle: 'h23' })) < 5 ? 2 : 1) * DAY);
+const finDays = () => { const l = lastDay(); return [...new Set(Array.from({ length: 21 }, (_, i) => dayKey(Date.now() - i * DAY)))].filter(d => d <= l).slice(0, 14); };
+let finShop = ls.get('fs') || '';
+function finKey() { if (!D || !D.shops.length) return null; const s = D.shops.some(x => x.id === finShop) ? finShop : D.shops.some(x => x.id === shopSel) ? shopSel : D.shops[0].id, d = finDays().includes(fd) ? fd : lastDay(); return { s, d, id: s + d }; }
+const sg = v => (v > 0.004 ? '+' : v < -0.004 ? '-' : '') + money(Math.abs(v)), tone = v => v >= 0 ? 'good' : 'bad';
+function finPage() {
+  const K = finKey(), k = 'fin' + K.id, pk = 'prc' + K.id, load = () => run(k, () => loadFin(K.s, K.d), r => { fin[K.id] = r; }), price = () => run(pk, () => loadPrices(K.s, K.d, (a, b) => { prog = a + ' من ' + b + ' صنف'; if (page === 'fin') draw(); }), r => { fin[K.id].prc = r; });
+  const f = el('div', 'f', D.shops.length > 1 ? sel(D.shops.map(s => [s.id, s.name]), K.s, v => { finShop = v; ls.set('fs', v); draw(); }, 'الفرع') : null, sel(finDays().map(d => [d, dName(d)]), K.d, v => { fd = v; draw(); }, 'اليوم')), d = fin[K.id];
+  if (!d) { if (!busy[k] && !errs[k]) later(load); return [f, wait(k, 'بنحسب الموقف المالي من السيستم. ممكن ياخد نص دقيقة…', load)]; }
+  const pur = d.purchases || [], backs = d.backs || [], edL = d.edits || [], ch = d.change || {}, pr = d.profit || {}, sales = d.sales || {}, res = d.residual || {}, A = (d.snap || {}).from || {}, B = (d.snap || {}).to || {}, net = N(ch.net), prc = d.prc, pv = N(prc && prc.total);
+  if (pur.length && !prc && !busy[pk] && !errs[pk]) later(price);
+  const add = !!pr.addInExp, gross = N(pr.gross), income = N(pr.income) - (add ? N(pr.addInc) : 0), disc = N(pr.purDisc) + N(pr.supDisc), exp = N(pr.expenses) - (add ? N(pr.addExp) : 0), perish = N(pr.perish), cli = N(pr.cliDisc), edV = N(pr.edits), unk = N(pr.editUnknown), addPur = N(pr.addPur), addBack = N(pr.addBack), should = N(pr.should) + pv;
+  const pct = l => { const i = sum(l, x => x.items), e = sum(l, x => x.extra); return i > 0.01 ? ' (' + Number((e * 100 / i).toFixed(1)) + '%)' : ''; }, addSub = l => l.filter(x => Math.abs(N(x.extra)) >= 0.01).map(x => 'فاتورة ' + (x.no || '') + ': الأصناف ' + money(x.items) + ' والفاتورة ' + money(x.total)).join(' · ');
+  const top = card(el('div', 'mute', (d.shopName || '') + ' · شغل ' + dName(d.day)), el('div', 'big', (net >= 0 ? 'الصافي زاد ' : 'الصافي قلّ '), num(money(Math.abs(net))), ' ج'), el('div', 'mute', 'من ' + money(A.net) + ' لـ ' + money(B.net) + ' ج · من 4 الفجر لـ 4 الفجر')); top.classList.add('hero');
+  const box = card(el('h2', '', 'ليه؟')), line = (t, v, c, s) => box.append(R(el('div', '', t, s ? el('div', 'sub', s) : ''), el('b', c || '', num(v), ' ج')));
+  const edS = edL.length + ' تعديل، بسعر الشراء' + (unk ? ' · ' + unk + ' صنف سعره مش ظاهر ومتحسبش' : ''), prS = prc ? N(prc.changed) + ' صنف سعره اتغيّر في فاتورة ' + (prc.invoices || []).map(x => x.no).join(' و') + ' · على البضاعة اللي كانت عندك قبلها' : '';
+  const sd = x => { const p = String(x || '').split('-'); return p.length === 3 ? +p[2] + '/' + +p[1] : x; }, iB = (d.night || {}).incBefore, iA = (d.night || {}).incAfter, incS = [iB && N(iB.sum) > 0.004 ? money(iB.sum) + ' ج اتسجلت قبل 4 الفجر يوم ' + sd(d.day) + ' (' + [...new Set((iB.items || []).map(x => x.item).filter(Boolean))].join('، ') + ')، محسوبة على اليوم اللي قبله' : '', iA && N(iA.sum) > 0.004 ? 'فيها ' + money(iA.sum) + ' ج اتسجلت قبل 4 الفجر يوم ' + sd(d.next) + '، تبع اليوم ده' : ''].filter(Boolean).join('\n');
+  box.append(el('h3', 'good', 'كسبت من البيع')); line('مجمل الربح', '+' + money(gross), 'good', 'بعت بـ ' + money(sales.net) + ' ج، وتمنها عليك ' + money(sales.cogs) + ' ج');
+  if (income > 0.004 || incS) line('إيرادات', '+' + money(income), 'good', incS); if (disc > 0.004) line('خصم من الموردين', '+' + money(disc), 'good'); if (edV > 0.004) line('تعديل مباشر زوّد كميات', '+' + money(edV), 'good', edS); if (pv > 0.004) line('أسعار الشراء غليت', '+' + money(pv), 'good', prS); if (addBack > 0.004) line('نسبة المخزن على المرتجعات' + pct(backs), '+' + money(addBack), 'good', addSub(backs));
+  const G = group((d.expenses || []).filter(x => x.kind !== 'add'), x => x.item || 'مصروف').map(([n, l]) => [n, sum(l, x => x.amount), l]).sort((a, b) => b[1] - a[1]), minus = exp + perish + cli + Math.max(-edV, 0) + Math.max(-pv, 0) + Math.max(addPur, 0), earned = gross + income + disc + Math.max(edV, 0) + Math.max(pv, 0) + Math.max(addBack, 0);
+  if (minus > 0.004) { box.append(el('h3', 'bad', 'واتخصم منه')); G.forEach(([n, v, l]) => line(n, '-' + money(v), 'bad', l.length > 1 ? l.length + ' مرات' : String(l[0].note || '').slice(0, 50))); if (perish > 0.004) line('توالف', '-' + money(perish), 'bad'); if (cli > 0.004) line('رصيد عميل معدوم', '-' + money(cli), 'bad'); if (edV < -0.004) line('تعديل مباشر نقّص كميات', '-' + money(-edV), 'bad', edS); if (pv < -0.004) line('أسعار الشراء رخصت', '-' + money(-pv), 'bad', prS); if (addPur > 0.004) line('نسبة المخزن' + pct(pur), '-' + money(addPur), 'bad', addSub(pur)); }
+  box.append(R(el('b', '', 'كان المفروض الصافي ' + (should >= 0 ? 'يزيد' : 'يقل')), egp(Math.abs(should)), 'ln'), R(el('b', '', (net >= 0 ? 'زاد' : 'قلّ') + ' فعلًا'), egp(Math.abs(net), tone(net))));
+  const cuts = [exp > 0.004 ? 'المصروفات ' + money(exp) + ' ج (' + G.slice(0, 3).map(x => x[0]).join('، ') + (G.length > 3 ? '…' : '') + ')' : '', perish > 0.004 ? 'التوالف ' + money(perish) + ' ج' : '', cli > 0.004 ? 'رصيد عميل معدوم ' + money(cli) + ' ج' : '', edV < -0.004 ? 'تعديل مباشر نقّص كميات ' + money(-edV) + ' ج' : '', pv < -0.004 ? 'أسعار الشراء رخصت ' + money(-pv) + ' ج' : '', addPur > 0.004 ? 'نسبة المخزن ' + money(addPur) + ' ج' : ''].filter(Boolean);
+  const st = el('div', '', 'كسبت ' + money(earned) + ' ج' + (cuts.length ? '، واتخصم منهم: ' + cuts.join(' + ') + ' = ' + money(minus) + ' ج' : '') + '، فالمفروض الصافي ' + (should >= 0 ? 'يزيد ' : 'يقل ') + money(Math.abs(should)) + ' ج · و' + (net >= 0 ? 'زاد' : 'قلّ') + ' فعلًا ' + money(Math.abs(net)) + ' ج.'); st.style.cssText = 'background:var(--bg);border-radius:12px;padding:10px 12px;font-size:15px'; box.append(st);
+  if (pur.length && !prc) box.append(errs[pk] ? el('div', 'warn', 'أثر تغيير أسعار الشراء متحسبش: ' + errs[pk] + ' ', btn('جرّب تاني', price)) : el('div', 'mute', 'بنحسب أثر تغيير أسعار الشراء صنف صنف… ' + prog));
+  const diff = N(res.net) - pv, parts = [['s', N(res.stock) - pv], ['v', -N(res.sup)], ['k', N(res.cash)]].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0][0];
+  const hint = parts === 's' ? (pur.length && !prc ? 'أغلبه في قيمة المخزون: غالبًا أسعار الشراء في فاتورة ' + pur.map(x => x.no + ' من ' + x.supplier).join(' و') + ' مختلفة عن الأسعار القديمة، فقيمة البضاعة اللي كانت عندك اتغيرت معاها.' : pur.length ? 'أغلبه في قيمة المخزون، ومش من أسعار فاتورة المشتريات (اتحسبت فوق). محتاج مراجعة على السيستم.' : unk ? 'أغلبه في المخزون: فيه ' + unk + ' صنف اتعدّلت كميته مباشرة وسعر شرائه مش ظاهر، فمتحسبش.' : 'أغلبه في قيمة المخزون: غالبًا تعديل سعر شراء صنف، أو تسوية جرد، أو مرتجع بسعر غير سعر الصنف.') : parts === 'v' ? 'أغلبه في حساب الموردين: غالبًا فاتورة أو مرتجع اتسجّل قبل 4 الفجر بتاريخ يوم تاني، أو فاتورة قديمة اتعدّلت.' : 'أغلبه في الخزن والعملاء: غالبًا عجز أو زيادة في درج، أو فلوس اتحركت من غير سند.';
+  box.append(Math.abs(diff) >= 1 ? el('div', 'note', el('b', '', 'فرق محتاج مراجعة: '), 'الصافي ' + (diff > 0 ? 'زاد ' : 'قلّ ') + money(Math.abs(diff)) + ' ج ' + (diff > 0 ? 'أكتر' : 'أقل') + ' من المفروض، ومفيش حركة في السيستم تفسّره. ' + hint) : el('b', 'good', 'كل الفرق متفسّر بحركات السيستم'));
+  // حركات ما أثّرتش على الصافي
+  const sv = d.supV || [], cv = d.cliV || [], mv = [], out1 = l => sum(l, x => N(x.out) - N(x.inn));
+  group(sv, x => x.name).forEach(([n, l]) => { const v = out1(l); if (v >= 1) mv.push(['دفعت للمورد ' + n, v, 'الخزنة نقصت، واللي عليك للمورد نقص بنفس المبلغ']); else if (v <= -1) mv.push(['قبضت من المورد ' + n, -v, 'الخزنة زادت، واللي عليك للمورد زاد بنفس المبلغ']); });
+  pur.forEach(x => mv.push(['مشتريات من ' + x.supplier + ' · فاتورة ' + x.no, N(x.total), Math.abs(N(x.extra)) >= 0.01 ? 'البضاعة زادت ' + money(x.items) + ' ج، واللي عليك للمورد زاد ' + money(x.total) + ' ج' : 'البضاعة زادت، واللي عليك للمورد زاد بنفس المبلغ'])); backs.forEach(x => mv.push(['مرتجع لـ' + x.supplier + ' · فاتورة ' + x.no, N(x.total), Math.abs(N(x.extra)) >= 0.01 ? 'البضاعة نقصت ' + money(x.items) + ' ج، واللي عليك للمورد نقص ' + money(x.total) + ' ج' : 'البضاعة نقصت، واللي عليك للمورد نقص بنفس المبلغ']));
+  group(cv, x => x.name).forEach(([n, l]) => { const v = out1(l); if (v >= 1) mv.push(['صرفت لحساب ' + n, v, 'الخزنة نقصت، وحسابه عندك اتحرك بنفس المبلغ (' + l.length + ' سند)']); else if (v <= -1) mv.push(['قبضت من ' + n, -v, 'الخزنة زادت، وحسابه عندك اتحرك بنفس المبلغ (' + l.length + ' سند)']); });
+  const M = mv.length ? card(el('h3', '', 'حركات ما أثّرتش على الصافي'), el('div', 'mute', 'فلوس اتنقلت من مكان لمكان: حاجة زادت وحاجة نقصت بنفس المبلغ'), ...mv.map(([t, v, s]) => R(el('div', '', t, el('div', 'sub', s)), egp(v), 'ln'))) : null;
+  // البنود الأربعة
+  const so = sum(sv, x => x.out), si = sum(sv, x => x.inn), co = sum(cv, x => x.out), ci = sum(cv, x => x.inn), pt = sum(pur, x => x.total), bt = sum(backs, x => x.total), it = x => x.items == null ? x.total : x.items, Q = card(el('h3', '', 'فين الفرق بالظبط؟'), el('div', 'mute', 'دوس على أي بند يفتحلك اللي عمله'));
+  const bk = (key, name, v, L, rest, note) => { const x = el('details', 'ln'), r = v - sum(L, y => y[1]); x.dataset.k = key; x.append(el('summary', '', el('span', '', el('b', '', name)), el('b', tone(v), num(sg(v)))), ...L.filter(y => Math.abs(y[1]) >= 0.01).map(([t, a]) => R(t, num(sg(a)))), R(rest, num(Math.abs(r) < 1 ? '0' : sg(r), Math.abs(r) < 1 ? 'good' : 'warn')), note ? el('div', 'sub', note) : ''); Q.append(x); };
+  bk('k', 'الخزن', N(ch.khazn), [['صافي البيع', N(sales.net)], ['إيرادات', income], ['مصروفات', -exp], ['دفع للموردين', -so], ['قبض من موردين', si], ['صرف لحسابات عملاء', -co], ['قبض من عملاء', ci]], 'الباقي (غالبًا بيع آجل أو فروق)', 'البيع الآجل بيروح على حساب العميل مش الخزنة، فبيبان هنا ناقص وعند العملاء زايد بنفس المبلغ.');
+  bk('c', 'أرصدة العملاء', N(ch.clients), [['صرف لحساباتهم', co], ['قبض منهم', -ci], ['رصيد معدوم', -cli]], 'الباقي (غالبًا بيع آجل)');
+  bk('s', 'المخزون بسعر الشراء', N(ch.stock), [['مشتريات (الأصناف)', sum(pur, it)], ['مرتجع للموردين (الأصناف)', -sum(backs, it)], ['تمن البضاعة اللي اتباعت', -N(sales.cogs)], ['توالف', -perish], ['تعديل مباشر على الكميات', edV], ['تغيير أسعار الشراء', pv]], 'الباقي (فرق مش متفسّر)');
+  bk('v', 'اللي عليك للموردين', N(ch.sup), [['مشتريات', pt], ['مرتجع', -bt], ['دفعت', -so], ['قبضت', si], ['خصم', -disc]], 'الباقي (فرق مش متفسّر)', 'الرقم ده عليك: لو زاد، الصافي بيقل.');
+  if (edL.length) { const x = el('details', 'ln'); x.dataset.k = 'e'; x.append(el('summary', '', el('span', '', el('b', '', 'تعديل مباشر على الكميات (' + edL.length + ')')), el('b', tone(edV), num(sg(edV)))), ...edL.slice(0, 40).map(e => R(el('div', '', e.item || '', el('div', 'sub', 'من ' + money(e.before) + ' لـ ' + money(e.after) + ' · ' + [e.by, String(e.at || '').slice(-5)].filter(Boolean).join(' '))), e.value == null ? el('span', 'mute', 'سعره مش ظاهر') : num(sg(N(e.value)))))); Q.append(x); }
+  if (prc && N(prc.changed) > 0) { const x = el('details', 'ln'); x.dataset.k = 'p'; x.append(el('summary', '', el('span', '', el('b', '', 'أسعار الشراء اتغيرت في ' + prc.changed + ' صنف')), el('b', tone(pv), num(sg(pv)))), ...(prc.up || []).concat(prc.down || []).sort((a, b) => Math.abs(N(b.value)) - Math.abs(N(a.value))).slice(0, 30).map(p => R(el('div', '', p.n || '', el('div', 'sub', 'من ' + money(p.old) + ' لـ ' + money(p.neu) + ' × ' + money(p.before))), num(sg(N(p.value)))))); Q.append(x); }
+  const nb = (d.night || {}).before, na = (d.night || {}).after;
+  return [f, errs[k] ? el('div', 'note', errs[k]) : null, top, box, M, Q, el('div', 'mute', 'الموقف المالي بيتصوّر كل يوم 4 الفجر، فشغل اليوم من 4 الفجر لـ 4 الفجر اللي بعده.' + (na && na.n ? ' ' + na.n + ' فاتورة بيع بعد 12 بالليل (' + money(na.net) + ' ج) اتحسبوا في اليوم ده.' : '') + (nb && nb.n ? ' ' + nb.n + ' فاتورة قبل 4 الفجر (' + money(nb.net) + ' ج) تبع الليلة اللي قبله.' : '') + (d.pos ? ' الأرقام من سيستم المحل (' + d.pos + ').' : ''))].filter(Boolean);
+}
+
+/* ---------- المساعد ---------- */
+let ask = { on: !!ls.get('ask') };
+async function checkAsk() { try { const g = gen, j = await post(ASK, { action: 'ownerHas', uid: S.uid }); if (g === gen && j.ok && ask.on !== j.on) { ask.on = j.on; ls.set('ask', j.on); draw(); } } catch (e) { /* الزرار يفضل زي ما هو */ } }
+function openAsk() { run('ask', async () => { const j = await post(ASK, { action: 'ownerTicket', idToken: await token() }); if (!j.ok) throw fail(j.error || 'المساعد مش بيرد دلوقتي'); return j.ticket; }, t => { location.href = '../assistant/?o=1#t=' + t; }); }
+
+/* ---------- الرسم ---------- */
+const later = f => setTimeout(f, 0);
+function draw() {
+  if (!S) return; $('login').hidden = true; $('top').hidden = $('nav').hidden = $('view').hidden = false; const inner = stack.length > 0; $('bk').hidden = !inner; $('ti').textContent = TI[page]; $('rf').disabled = Object.keys(busy).length > 0; $('rf').hidden = page === 'me';
+  const sp = $('shop'), show = D && D.shops.length > 1 && !['shift', 'me', 'fin'].includes(page); sp.hidden = !show; if (show) { sp.replaceChildren(...[['', 'كل الفروع'], ...D.shops.map(s => [s.id, s.name])].map(([k, t]) => { const o = el('option', '', t); o.value = k; return o; })); sp.value = D.shops.some(s => s.id === shopSel) ? shopSel : ''; }
+  $('nav').replaceChildren(...[['home', 'الرئيسية'], ['shifts', 'الورديات'], ['expenses', 'المصروفات'], ['diffs', 'العجز'], ['fin', 'الموقف']].map(([k, t]) => { const cur = (stack[0] || [page])[0] === k, b = el('button', cur ? 'on' : ''); b.type = 'button'; if (cur) b.setAttribute('aria-current', 'page'); b.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + IC[k] + '"/></svg>'; b.append(t); b.onclick = () => tab(k); return b; }));
+  const y = $('view').scrollTop, open = [...document.querySelectorAll('#v details[open]')].map(d => d.dataset.k);
+  $('v').replaceChildren(...(!D ? [wait('home', 'بنجيب أرقام محلاتك…', home)] : !D.shops.length && page !== 'me' ? [card(el('div', '', 'مفيش محلات على الأكونت ده. كلم مدقق')), btn('حسابي والخروج', () => go('me'))] : P[page]())); open.forEach(k => { const d = document.querySelector('#v details[data-k="' + k + '"]'); if (d) d.open = true; }); $('view').scrollTop = y;
+}
+function start() { D = ls.get('d'); page = 'home'; stack = []; draw(); home(); checkAsk(); }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && D && Date.now() - D.at > 12e4) { home(); checkAsk(); } });
+if (S) start(); else out();
+}
+</script>
+</body>
+</html>
