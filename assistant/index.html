@@ -32,12 +32,13 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 #top h1{margin:0;font-size:19px;line-height:1.3;flex:1}#top h1 small{display:block;font-weight:400;font-size:13px;color:#C9D6E5}
 #wallet{background:#fff;color:var(--navy);display:flex;flex-direction:column;align-items:flex-start;line-height:1.25;padding:5px 14px;border:0}#wallet b{font-size:18px}#wallet span{font-size:13px;font-weight:400;color:var(--mute)}
 #wallet.low b{color:var(--bad)}
-#past{background:transparent;border-color:#4A6483;color:#fff;display:flex;align-items:center;gap:6px;padding:0 12px;flex:none}@media(max-width:480px){#top{gap:8px;padding:10px 12px}#past{padding:0 10px}#past span{display:none}#top h1 small{display:none}}
+#past,#fresh{background:transparent;border-color:#4A6483;color:#fff;display:flex;align-items:center;gap:6px;padding:0 12px;flex:none}#fresh{background:var(--blue);border-color:var(--blue)}@media(max-width:480px){#top{gap:8px;padding:10px 12px}#top .mark{display:none}#top h1{font-size:17px}#past,#fresh{padding:0 10px}#past span,#fresh span{display:none}#top h1 small{display:none}}
 </style>
 <div id="demo" hidden><span id="demoText">نسخة تجربة: الأرقام كلها وهمية</span><button id="swap" type="button">شوف شاشة المدير</button></div>
 <header id="top">
   <span class="mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="m7.8 10.6 1.9 1.9 3.6-3.8" stroke="#0F7B4F"/></svg></span>
   <h1>مساعد مدقق<small id="who">مساعد ذكاء اصطناعي لفروع أبو سمرة</small></h1>
+  <button id="fresh" type="button" hidden aria-label="سؤال جديد"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>سؤال جديد</span></button>
   <button id="past" type="button" hidden aria-label="سجل الأسئلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500"/><path d="M3.500 3.500v5h5M12 7.500V12l3 2"/></svg><span>السجل</span></button>
   <button id="wallet" type="button" hidden aria-label="الرصيد والحركات"><b class="n" id="bal"></b><span id="balSub"></span></button>
 </header>
@@ -71,9 +72,9 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 @media(max-width:480px){.card{padding:16px 12px}th,td{padding:9px 6px}}
 .foot{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.foot button{border-color:#A7C8EE;color:#0E4F99}
 #empty{text-align:center;padding:34px 0}#empty h2{margin:0;font-size:25px}#empty p{margin:4px 0 0}.boxed #empty{padding:4px 0}.boxed #empty h2{font-size:21px}.boxed #log{padding-block:14px}.boxed.talk #chips{display:none}
-#ask{background:var(--bg);padding:8px 16px calc(12px + env(safe-area-inset-bottom))}#ask>*{max-width:820px;margin-inline:auto}
+#ask{flex:none;background:var(--bg);padding:8px 16px calc(12px + env(safe-area-inset-bottom))}#ask>*{max-width:820px;margin-inline:auto}
 #chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}#chips button{flex:none;border-radius:99px;font-weight:500;font-size:15px}
-#af{display:flex;gap:8px;background:#fff;border:1px solid #98A2B3;border-radius:16px;padding:7px}#af{align-items:flex-end}#t{border:0;flex:1;min-width:0;font:inherit;font-size:17px;line-height:1.55;color:inherit;background:none;padding:8px 10px;resize:none;height:70px;max-height:min(230px,38vh);overflow-y:auto;border-radius:10px}#pic{background:#E6F0FB;border:0;width:48px;min-height:48px;padding:0;display:grid;place-items:center;flex:none}#pv{display:flex;gap:8px;padding-bottom:8px}#pv[hidden]{display:none}#pv span{position:relative}#pv img,.q img{display:block;height:64px;border-radius:10px;border:1px solid var(--line)}.q img{height:auto;max-height:180px;max-width:100%;margin-bottom:6px}.fl{display:grid;align-content:center;height:64px;min-width:90px;max-width:210px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px;line-height:1.35}.fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl small{font-weight:400}#pv{flex-wrap:wrap;padding-top:8px}#pv button{position:absolute;top:-8px;inset-inline-start:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--navy);color:#fff;border:0;font-size:14px;line-height:1}#mic,#send{min-height:48px}#send{min-width:72px}@media(max-width:480px){#af{flex-wrap:wrap}#t{order:-1;flex:1 0 100%}#send{margin-inline-start:auto;min-width:96px}}#send.stop{background:var(--bad);border-color:var(--bad)}#mic{background:#E6F0FB;border:0;width:48px;padding:0;display:grid;place-items:center;flex:none}#mic.on{background:var(--bad)}#mic.on svg{stroke:#fff}#vh{text-align:center;color:var(--bad);font-weight:600;font-size:15px;padding-bottom:8px}#vh[hidden]{display:none}
+#af{display:flex;gap:8px;background:#fff;border:1px solid #98A2B3;border-radius:16px;padding:7px}#af{align-items:flex-end}#t{border:0;flex:1;min-width:0;font:inherit;font-size:17px;line-height:1.55;color:inherit;background:none;padding:8px 10px;resize:none;height:70px;max-height:148px;overflow-y:auto;border-radius:10px}#pic{background:#E6F0FB;border:0;width:48px;min-height:48px;padding:0;display:grid;place-items:center;flex:none}#pv{display:flex;gap:8px;padding-bottom:8px}#pv[hidden]{display:none}#pv span{position:relative}#pv img,.q img{display:block;height:64px;border-radius:10px;border:1px solid var(--line)}.q img{height:auto;max-height:180px;max-width:100%;margin-bottom:6px}.fl{display:grid;align-content:center;height:64px;min-width:90px;max-width:210px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px;line-height:1.35}.fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl small{font-weight:400}#pv{flex-wrap:wrap;padding-top:8px}#pv button{position:absolute;top:-8px;inset-inline-start:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--navy);color:#fff;border:0;font-size:14px;line-height:1}#mic,#send{min-height:48px}#send{min-width:72px}@media(max-width:480px){#t{max-height:98px}.typing #chips,.typing #note{display:none}#af{flex-wrap:wrap}#t{order:-1;flex:1 0 100%}#send{margin-inline-start:auto;min-width:96px}}#send.stop{background:var(--bad);border-color:var(--bad)}#mic{background:#E6F0FB;border:0;width:48px;padding:0;display:grid;place-items:center;flex:none}#mic.on{background:var(--bad)}#mic.on svg{stroke:#fff}#vh{text-align:center;color:var(--bad);font-weight:600;font-size:15px;padding-bottom:8px}#vh[hidden]{display:none}
 .dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--blue);animation:d 1s infinite alternate}.dots .step{margin-inline-start:8px;color:var(--mute);font-size:15px}.dots i:nth-child(2){animation-delay:.25s}.dots i:nth-child(3){animation-delay:.5s}@keyframes d{to{opacity:.2}}
 </style>
 <main id="chat" hidden>
@@ -85,7 +86,7 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
     <div id="pv" hidden></div>
     <form id="af"><input type="file" id="pf" accept="image/*,.xlsx,.csv,.pdf" multiple hidden><button type="button" id="pic" aria-label="ارفق صورة أو ملف"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11.500-8.300 8.300a5.200 5.200 0 0 1-7.400-7.400l8.600-8.600a3.500 3.500 0 0 1 4.900 4.900l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500l7.600-7.500"/></svg></button><button type="button" id="mic" aria-label="اتكلم" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <textarea id="t" rows="2" aria-label="سؤالك" placeholder="اكتب سؤالك" maxlength="1000" autocomplete="off" enterkeyhint="send"></textarea><button class="go" id="send">اسأل</button></form>
-    <div class="mute" style="text-align:center;font-size:13px;padding-top:6px">ردود ذكاء اصطناعي. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه</div>
+    <div id="note" class="mute" style="text-align:center;font-size:13px;padding-top:6px">ردود ذكاء اصطناعي. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه</div>
   </div>
 </main>
 
@@ -132,9 +133,9 @@ async function api(action, d) {
 
 const demo = null;
 /* ---------- التنقل ---------- */
-function show(v) { micOff(); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = $('past').hidden = true; if (v === 'chat') scroll(); }
+function show(v) { micOff(); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = $('past').hidden = $('fresh').hidden = true; if (v === 'chat') scroll(); }
 function paint() {
-  $('pic').hidden = !me.pics; $('past').hidden = !me.past; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
+  $('pic').hidden = !me.pics; $('past').hidden = !me.past; $('fresh').hidden = false; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
   if (boss) { $('bal').textContent = '$' + f2(me.monthUsd); $('balSub').textContent = 'استهلاك الشهر · الإدارة'; }
   else { $('bal').textContent = f2(me.balance); $('balSub').textContent = 'جنيه رصيدك'; w.classList.toggle('low', me.balance <= 1000); }
   if (boss) w.classList.remove('low');
@@ -187,6 +188,16 @@ function tidy(raw) {
   if (tidied.raw !== raw) tidied = { raw, p: api('clean', { text: raw }).then(r => r.text || raw).catch(() => raw) };
   return tidied.p;
 }
+// سؤال جديد: محادثة فاضية من غير الكلام والجداول والملفات اللي قبلها. القديم بيفضل في السجل
+function fresh() {
+  if (asking) stopAsk(); micOff(); hush(); voiceDone(); hist = []; tables = []; files = []; pics = []; drawPics(); $('tl').hidden = true;
+  [...$('in').children].forEach(x => { if (x.id !== 'empty') x.remove(); }); $('empty').hidden = false; document.body.classList.remove('talk'); $('t').value = ''; grow(); paint(); show('chat'); typing(false);
+  if (matchMedia('(pointer:fine)').matches) $('t').focus(); else $('t').blur();
+}
+$('fresh').onclick = fresh;
+// الخانة وزرار «اسأل» يفضلوا ظاهرين وقت الكتابة والكلام
+const typing = on => { document.body.classList.toggle('typing', on); if (on && boxed) try { parent.__askSee(); } catch (e) {} };
+$('t').addEventListener('focus', () => typing(true)); $('t').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('t') && !$('t').value && !$('mic').classList.contains('on')) typing(false); }, 200));
 function idle() { busy = false; asking = null; $('send').textContent = 'اسأل'; $('send').classList.remove('stop'); }
 // بيوقف السؤال فورًا على الشاشة، وبيبلّغ السيرفر يقف قبل الخطوة الجاية. السؤال بيرجع للخانة علشان يتعدّل
 function stopAsk() {
@@ -268,7 +279,7 @@ async function ask(q, raw) {
   } catch (x) { if (run.off) return; w.remove(); a.append(el('div', 'say bad', x.message)); if (!$('t').value) { $('t').value = q; grow(); } if (!pics.length) { pics = sent; drawPics(); } }
   idle(); const l = $('log'); requestAnimationFrame(() => l.scrollTop = Math.max(0, a.previousSibling.offsetTop - 12));
 }
-// الخانة بتكبر مع الكلام لحد 7 سطور تقريبًا، وبعدها بتتحرك جواها
+// الخانة بتكبر مع الكلام لحد 5 سطور (3 على الموبايل)، وبعدها بتتحرك جواها
 function grow() { const t = $('t'); t.style.height = '70px'; t.style.height = Math.max(70, t.scrollHeight) + 'px'; }
 $('t').oninput = grow;
 $('t').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('af').requestSubmit(); } };
@@ -332,7 +343,7 @@ async function voice() {
   const end = msg => { on = false; clearTimeout(wait); if (!asking && !busy) polish(); const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
   const listen = () => {
     const r = mic = new R(); let now = ''; const t0 = Date.now(); r.lang = 'ar-EG'; r.interimResults = true; r.continuous = !phone;
-    r.onresult = e => { if (mic !== r) return; now = [...e.results].map(x => x[0].transcript.trim()).join(' '); heard = Date.now(); fails = 0; put(join(said, now)); };
+    r.onresult = e => { if (mic !== r) return; now = [...e.results].map(x => x[0].transcript.trim().replace(/\s+/g, ' ')).reduce((a, x) => a && (x + ' ').startsWith(a + ' ') ? x : join(a, x), ''); heard = Date.now(); fails = 0; put(join(said, now)); };
     r.onerror = e => {
       if (mic !== r) return;
       if (e.error === 'not-allowed' || e.error === 'service-not-allowed') end('اسمح بالمايك من إعدادات المتصفح');
@@ -350,7 +361,7 @@ async function voice() {
   $('mic').onclick = () => {
     if (on) return end();
     if (busy) return; hush();
-    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; nice = null; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; listen();
+    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; nice = null; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; typing(true); listen();
   };
   voiceDone = () => { full = ''; nice = null; shown = ''; clearTimeout(wait); };
   micOff = () => { if (on) end(); };

@@ -1,5 +1,5 @@
 // ===== 💬 تبويب «مساعد مدقق» جوه إدارة أبو سمرة (25/12/2026) =====
-// ظاهر لكل اللي داخل الداشبورد (طلب صاحب الشغل 26/12)، والدخول نفسه بموبايل + رقم سري على سيرفر المساعد: حسابين بس.
+// ظاهر لكل اللي داخل الداشبورد (طلب صاحب الشغل 26/12)، والدخول نفسه بموبايل + رقم سري على سيرفر المساعد.
 // لينك ‎#ask بيفتح عليه على طول. الملف ده ما بيلمسش أي تبويب تاني.
 (function () {
   const main = document.querySelector('#app main'), tabs = document.querySelector('.tabs');
@@ -25,6 +25,8 @@
     f.style.height = Math.min(need + 2, Math.max(400, Math.floor(room))) + 'px';
   }
   window.__askFit = h => { if (h > 150) { need = Math.ceil(h); size(); } };
+  // وقت الكتابة والكلام: آخر شاشة المساعد (زرار «اسأل») يبقى باين
+  window.__askSee = () => { const f = sec && sec.firstChild; if (!f) return; const go = () => { if (f.getBoundingClientRect().bottom > window.innerHeight) f.scrollIntoView({ block: 'end' }); }; go(); setTimeout(go, 400); };
   window.addEventListener('resize', size);
   // التبويب ظاهر لكل اللي داخل الداشبورد. لو الحساب اتغيّر، شاشة المساعد بتتفتح من الأول
   function check() {
@@ -44,7 +46,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=21'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=22'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();
