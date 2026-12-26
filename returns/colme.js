@@ -58,6 +58,15 @@
   body.colmode .mbox { max-height: calc(92vh / var(--z, 1)); }
   body.colmode .crf .crb2 { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 16px; background: var(--card); box-shadow: 0 -8px 16px rgba(0,0,0,.07); z-index: 2; }
   body.colmode .crf .crb2 .btn { padding: 14px 10px; }
+  /* 🎓 الجولة التعريفية (على <html> علشان zoom ما يأثرش) */
+  .cmtr-ov { position: fixed; inset: 0; z-index: 90; background: transparent; }
+  .cmtr-hl { position: fixed; z-index: 91; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(8,16,30,.66); outline: 3px solid var(--tm, #D9480F); outline-offset: 2px; pointer-events: none; transition: all .3s ease; }
+  .cmtr-b { position: fixed; z-index: 92; background: #fff; color: #17212E; border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 14px 40px rgba(0,0,0,.3); direction: rtl; font-family: "Cairo", "Segoe UI", Tahoma, sans-serif; border-top: 5px solid var(--tm, #D9480F); max-width: 520px; margin: 0 auto; transition: top .3s ease; }
+  .cmtr-b .h { font-size: 18px; font-weight: 800; margin-bottom: 6px; color: var(--tm, #D9480F); } .cmtr-b .x { font-size: 15px; line-height: 1.85; font-weight: 600; }
+  .cmtr-b .f { display: flex; align-items: center; gap: 8px; margin-top: 12px; } .cmtr-b .c { font-size: 13px; color: #6B7785; font-weight: 700; }
+  .cmtr-b button { border: 0; border-radius: 12px; padding: 10px 16px; font-size: 15px; font-weight: 800; font-family: inherit; cursor: pointer; }
+  .cmtr-b .nx { background: var(--tm, #D9480F); color: #fff; } .cmtr-b .bk { background: #EEF2F7; color: #17212E; } .cmtr-b .sk { background: none; color: #6B7785; padding: 10px 6px; text-decoration: underline; }
+  .cmtr-b .sk2 { display: block; margin: 4px auto 0; font-size: 13px; padding: 4px; }
   /* 📱 ادّي الموبايل للكاشير */
   .cmho { text-align: center; padding: 6px 0; } .cmho .ic { font-size: 44px; line-height: 1.2; margin: 6px 0 4px; direction: ltr; white-space: nowrap; }
   .cmho h3 { font-size: 22px !important; margin: 6px 0 !important; } .cmho p { margin: 4px 0 12px; line-height: 1.8; font-weight: 600; } .cmho .v { font-size: 28px; font-weight: 800; color: var(--main-2); }
@@ -225,6 +234,7 @@
       row('stPad', '🔢', 'كيبورد الأرقام بتاع التطبيق', 'لكتابة مبلغ التحصيل بدل كيبورد الموبايل', '<span class="cm-tg' + (padOn() ? ' on' : '') + '" id="tgPad"></span>') +
       (bioOk ? row('stBio', '👆', 'الدخول بالبصمة', bio ? 'متفعّلة على الموبايل ده' : 'تفتح التطبيق بصباعك بدل كلمة السر', '<span class="cm-tg' + (bio ? ' on' : '') + '"></span>') : '') +
       (acc ? row('stPass', '🔑', 'تغيير كلمة السر') : '') +
+      row('stTour', '🎓', 'الجولة التعريفية', 'شرح الشاشة خطوة خطوة') +
       row('stShare', '🔗', 'مشاركة التطبيق', 'اللينك وصورة QR') + (inst ? row('stInst', '📲', 'حمّل التطبيق على الموبايل') : '') +
       row('stOut', '🚪', '<span style="color:var(--red)">خروج</span>') +
       '<button class="btn ghost" data-v="" style="margin-top:10px">قفل</button>', el => {
@@ -237,8 +247,9 @@
       });
       el.querySelector('#stPad').onclick = () => { ls('col_pad', padOn() ? '0' : '1'); el.querySelector('#tgPad').classList.toggle('on', padOn()); };
       const go = (id, val) => { const b = el.querySelector('#' + id); if (b) b.onclick = () => shClose(val); };
-      go('stShare', 'share'); go('stInst', 'inst'); go('stOut', 'out'); go('stBio', 'bio'); go('stPass', 'pass'); if (acc) go('stAv', 'photo');
+      go('stTour', 'tour'); go('stShare', 'share'); go('stInst', 'inst'); go('stOut', 'out'); go('stBio', 'bio'); go('stPass', 'pass'); if (acc) go('stAv', 'photo');
     });
+    if (v === 'tour') return setTimeout(tour, 250);
     if (v === 'share') return shareApp();
     if (v === 'inst') return install();
     if (v === 'photo') return photo();
@@ -581,6 +592,81 @@
     if (typeof colLoad === 'function' && !colLoad.cm) { const l0 = colLoad; window.colLoad = function () { if (colOn()) calOpen(false); return l0.apply(this, arguments); }; window.colLoad.cm = 1; }
   }
 
+  // ---------- 🎓 الجولة التعريفية (26/12): الشاشة بتغمّق وجزء واحد بينوّر وجنبه شرح ----------
+  // لوحدها أول مرة لكل محصّل على الموبايل (col_tour_[الاسم])، وبعد كده من ⚙️ ← «🎓 الجولة التعريفية». «تخطي» = ما تظهرش لوحدها تاني.
+  const TOUR = [
+    { t: 'أهلًا يا {n} 👋', x: 'الجولة دي هتعرّفك التطبيق في دقيقة. دوس «التالي» علشان نبدأ.' },
+    { s: ['#cmHi .av'], t: 'صورتك والإعدادات ⚙️', x: 'دوس على صورتك (أو الترس) علشان تفتح الإعدادات: حجم الشاشة، والثيم، وصورتك، والبصمة، وكلمة السر، والخروج.' },
+    { s: ['#cmHi .dt'], t: '📅 يوم الحساب', x: 'ده اليوم اللي بتحصّل عنه (افتراضيًا امبارح). دوس عليه علشان تختار يوم تاني أو فترة من النتيجة، وبعدين «عرض».' },
+    { s: ['#cmHi .ch'], t: 'الأرقام المهمة', x: '👛 «معاك دلوقتي» = الفلوس اللي لسه ما سلّمتهاش للمخزن.<br>✅ «حصّلت» = اللي حصّلته النهارده.<br>🏪 «فاضل» = الفروع اللي لسه.<br>🔄 «المديونية» = دوس عليها تحدّث مديونية الفروع.' },
+    { s: ['#colSec > .clsearch'], t: '🔍 دوّر على فرع', x: 'اكتب جزء من اسم الفرع، والكروت بتتفلتر وانت بتكتب.' },
+    { s: ['.clc.cc.ctot'], t: 'الإجمالي', x: 'المفروض يتحصّل والباقي على كل فروعك، وتحتهم كام فرع خلص وكام جزء وكام لسه.' },
+    { s: ['.clc.cc:not(.ctot)'], t: 'كارت الفرع', x: 'فوق: مديونية الفرع. وتحت: صافي المبيعات، والمفروض، واللي اتحصّل، والباقي.<br>لون الباقي: <b style="color:#C92A2A">أحمر لسه</b> · <b style="color:#B35C00">برتقاني جزء</b> · <b style="color:#1F7A35">أخضر خلص</b>.' },
+    { s: ['.clc.cc:not(.ctot) .btn.green'], t: '💰 تحصيل', x: '<ol style="margin:4px 0;padding-inline-start:20px;line-height:1.9"><li>اكتب المبلغ بالكيبورد.</li><li>دوس «✅ تأكيد».</li><li>ادّي الموبايل للكاشير.</li><li>الكاشير يكتب اسمه وكلمة المرور.</li><li>الإيصال بيتسجل في المخزن الرئيسي 💸</li></ol>' },
+    { s: ['#crBox'], t: '💰 التحصيلات النهارده', x: 'تحت خالص: كل إيصالاتك. لو فيه عملية «مش مؤكدة» دوس «اتأكد» قبل ما تحصّل تاني من نفس الفرع.' },
+    { s: ['#crBox .crhn', '#crBox'], t: '👛 تسليم الفلوس', x: 'لما توصل المخزن، سلّم الفلوس اللي معاك، وبتاع الخزنة يعدّها ويدوس «استلمت الفلوس» من عنده.' },
+    { t: 'خلصنا ✅', x: 'تقدر تعيد الجولة في أي وقت من ⚙️ ← «🎓 الجولة التعريفية». بالتوفيق يا {n} 💪' }
+  ];
+  const tourK = () => 'col_tour_' + me;
+  let tr = null;
+  const tq = st => { for (const q of st.s || []) { const e = document.querySelector(q); if (e && e.offsetParent !== null) return e; } return null; };
+  function tourEnd(done) {
+    if (!tr) return;
+    if (done) ls(tourK(), '1');
+    ['ov', 'hl', 'b'].forEach(k => tr[k] && tr[k].remove());
+    window.removeEventListener('resize', tr.re); tr = null;
+  }
+  function tourShow() {
+    if (!tr) return;
+    let st = TOUR[tr.i], el = st.s ? tq(st) : null;
+    while (st.s && !el && tr.i < TOUR.length - 1) { tr.i += tr.dir; if (tr.i < 0) { tr.i = 0; tr.dir = 1; } st = TOUR[tr.i]; el = st.s ? tq(st) : null; }
+    const place = () => {
+      if (!tr) return;
+      const b = tr.b, hl = tr.hl, W = innerWidth, H = innerHeight;
+      const n = TOUR.filter(x => !x.s || tq(x)).length, k = TOUR.slice(0, tr.i + 1).filter(x => !x.s || tq(x)).length;
+      b.innerHTML = '<div class="h">' + st.t.replace('{n}', esc(first(me))) + '</div><div class="x">' + st.x.replace('{n}', esc(first(me))) + '</div>' +
+        '<div class="f"><span class="c">' + k + ' من ' + n + '</span><span style="flex:1"></span>' +
+        (tr.i > 0 ? '<button type="button" class="bk">رجوع</button>' : '<button type="button" class="sk">تخطي الجولة</button>') +
+        '<button type="button" class="nx">' + (tr.i === TOUR.length - 1 ? 'تمام ✅' : 'التالي ←') + '</button></div>' +
+        (tr.i > 0 && tr.i < TOUR.length - 1 ? '<button type="button" class="sk sk2">تخطي الجولة</button>' : '');
+      b.querySelector('.nx').onclick = () => { if (tr.i >= TOUR.length - 1) return tourEnd(true); tr.i++; tr.dir = 1; tourShow(); };
+      const bk = b.querySelector('.bk'); if (bk) bk.onclick = () => { tr.i--; tr.dir = -1; tourShow(); };
+      b.querySelectorAll('.sk').forEach(x => { x.onclick = () => tourEnd(true); });
+      if (!el) { hl.style.cssText = 'left:50%;top:45%;width:0;height:0'; b.style.cssText = 'left:16px;right:16px;top:50%;transform:translateY(-50%)'; return; }
+      const r = el.getBoundingClientRect(), pad = 6;
+      hl.style.cssText = 'left:' + (r.left - pad) + 'px;top:' + (r.top - pad) + 'px;width:' + (r.width + pad * 2) + 'px;height:' + (Math.min(r.height, H * .6) + pad * 2) + 'px';
+      const bh = b.offsetHeight, below = r.top + Math.min(r.height, H * .6) + pad + 12, above = r.top - pad - 12 - bh;
+      b.style.cssText = 'left:12px;right:12px;top:' + (below + bh < H - 8 ? below : above > 8 ? above : Math.max(8, H - bh - 8)) + 'px';
+    };
+    if (el) { el.scrollIntoView({ behavior: 'smooth', block: el.offsetHeight > innerHeight * .5 ? 'start' : 'center' }); setTimeout(place, 420); } else place();
+    place();
+  }
+  function tour() {
+    if (tr || !colOn()) return;
+    calOpen(false); if (sh) shClose();
+    const cs = getComputedStyle(document.body), root = document.documentElement;
+    tr = { i: 0, dir: 1, ov: document.createElement('div'), hl: document.createElement('div'), b: document.createElement('div') };
+    tr.ov.className = 'cmtr-ov'; tr.hl.className = 'cmtr-hl'; tr.b.className = 'cmtr-b';
+    tr.b.style.setProperty('--tm', cs.getPropertyValue('--main').trim() || '#D9480F');
+    root.style.setProperty('--tm', cs.getPropertyValue('--main').trim() || '#D9480F');
+    root.append(tr.ov, tr.hl, tr.b);
+    tr.re = () => tourShow(); window.addEventListener('resize', tr.re);
+    tourShow();
+  }
+  window.cmTour = tour;
+  // أول مرة: بعد الانترو والبيانات ما تتحمّل، ومن غير ما يقاطع نافذة مفتوحة (البصمة مثلًا)
+  function tourAuto() {
+    if (ls(tourK())) return;
+    let n = 0, quiet = 0; // لازم 3 ثواني من غير أي نافذة (عرض البصمة بيطلع بعد الانترو بشوية)
+    const t = setInterval(() => {
+      n++;
+      const busy = document.querySelector('.cmintro, .rp-ov, #modal:not(.hidden), .cmlock');
+      quiet = !busy && document.querySelector('.clc.cc') ? quiet + 1 : 0;
+      if (quiet >= 3) { clearInterval(t); if (!ls(tourK())) tour(); }
+      else if (n > 120) clearInterval(t);
+    }, 1000);
+  }
+
   // ---------- البداية ----------
   let armed = false;
   // fromLoad = جلسة محفوظة (التطبيق لسه فاتح) ← لو البصمة متفعّلة لازم يفتح بيها. من غير fromLoad = لسه داخل بكلمة السر أو البصمة
@@ -593,6 +679,7 @@
     intro(!!fromLoad);
     layout();
     paintAv(); cacheShow(); hello(); loadMe();
+    tourAuto();
   };
   // نفس الأدوات لشاشة المندوب (rep.js)
   window.cmKit = { greet, first, avHtml, GEAR, bioAvail, bioMine, bioOn, bioOff, bioRenew, intro };
