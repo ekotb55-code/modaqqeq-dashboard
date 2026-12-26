@@ -21,7 +21,7 @@
   function size() {
     const f = sec && sec.firstChild;
     if (!f || !need || sec.classList.contains('hidden')) return;
-    const room = window.innerHeight - (f.getBoundingClientRect().top + window.scrollY) - 12;
+    const room = (window.innerHeight - (f.getBoundingClientRect().top + window.scrollY) - 12) / (window.lkZoom || 1);
     f.style.height = Math.min(need + 2, Math.max(400, Math.floor(room))) + 'px';
   }
   window.__askFit = h => { if (h > 150) { need = Math.ceil(h); size(); } };

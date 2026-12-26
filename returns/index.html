@@ -561,7 +561,7 @@
       <button class="install hidden" id="instH" onclick="install()" title="حمّل التطبيق على الجهاز">📲<span class="lbl"> حمّل التطبيق</span></button>
       <button class="install shareb" id="shareH" onclick="shareApp()" title="ابعت رابط التطبيق لحد">🔗<span class="lbl"> شارك / QR</span></button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
-      <button class="btn ghost" onclick="logout()">خروج</button>
+      <button class="btn ghost" id="hOut" onclick="logout()">خروج</button>
     </div>
     <div class="savbar hidden" id="savBar" onclick="this.classList.toggle('open')" title="دوس عشان تفتح/تقفل التفاصيل"></div>
   </header>
@@ -879,6 +879,7 @@ function start() {
     if (window.cmStartUI) window.cmStartUI(); // ⚙️ إعدادات المحصّل (colme.js) - لو لسه بيتحمّل بيبدأ لوحده
     return;
   }
+  if (window.lkStart) window.lkStart(); // ⚙️ حجم الشاشة والثيم (look.js) - لو لسه بيتحمّل بيبدأ لوحده
   const now = new Date(), from = new Date(now.getTime() - 6 * 864e5);
   if (!$('fFrom').value) $('fFrom').value = day(from);
   if (!$('fTo').value) $('fTo').value = day(now);
@@ -2932,7 +2933,7 @@ function fitInner(el) {
   return el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
 }
 function fitTables() {
-  const small = window.innerWidth <= 800;
+  const small = window.innerWidth <= 800 || (window.lkZoom || 1) > 1;
   document.querySelectorAll('main table, #modal table').forEach(t => {
     if (t.parentElement && t.parentElement.closest('table')) return; // جدول جوه جدول: الكبير بس
     t.style.zoom = '';
@@ -3402,6 +3403,7 @@ async function psPdf(id) {
 <script src="perms.js?v=3"></script>
 <script src="staff.js?v=1"></script>
 <script src="colme.js?v=6"></script>
-<script src="ask.js?v=22"></script>
+<script src="ask.js?v=23"></script>
+<script src="look.js?v=1"></script>
 </body>
 </html>
