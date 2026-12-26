@@ -7173,7 +7173,7 @@ function igAll(prog) {
     const p = [['مستني', '⏳ جاهزة', '#1460A8'], ['اتعمل ✓', '✅ اتعملت', '#2E7D32'], ['محتاجة حل', '⛔ محتاجة حل', '#B26A00'], ['فشل', '❌ فشلت', '#C62828'], ['اترجع ↩️', '↩️ رجعت', '#6A1B9A'], ['شغال', '🔄 شغالة', '#B26A00']]
       .filter(x => c[x[0]]).map(x => '<b style="color:' + x[2] + '">' + x[1] + ' ' + c[x[0]] + '</b>').join(' • ');
     return '<tr' + (prog === b || q === 0 ? ' style="background:#FFF4D6"' : '') + '><td style="width:34px"><input type="checkbox" style="width:auto" data-b="' + esc(b) + '" ' + (igOn(b) ? 'checked ' : '') + (prog || q >= 0 ? 'disabled ' : '') + 'onchange="igMark(this)"></td><td><b>' + esc(b) + '</b>' + (b === igI.wh ? '<div class="bc" style="direction:rtl">الكميات ما بتتلمسش هنا</div>' : '') + '</td><td>' +
-      (prog === b ? '⏳ بيتعمله معاينة...' : q >= 0 ? '⏳ ' + (q ? 'مستني دوره' : 'بيتنفذ') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
+      (prog === b ? '⏳ بيتعمله معاينة... <b id="igTime" style="direction:ltr;display:inline-block"></b>' + (igP ? ' <span style="color:var(--muted)">(محل ' + igP.i + ' من ' + igP.n + ')</span>' : '') : q >= 0 ? '⏳ ' + (q ? 'مستني دوره في التنفيذ' : 'بيتنفذ: خلص <b>' + (c['اتعمل ✓'] || 0) + '</b> من ' + ((c['اتعمل ✓'] || 0) + (c['مستني'] || 0) + (c['شغال'] || 0) + (c['فشل'] || 0)) + ' مجموعة') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
       '</td><td><button class="btn soft" style="padding:4px 10px;font-size:12px" data-b="' + esc(b) + '" onclick="igOpen(this.dataset.b)">افتح</button></td></tr>';
   }).join('');
   box.innerHTML = '<div class="mfsres" style="background:#EEF4FB">📄 المجموعات المحفوظة: <b>' + igI.groups.length + '</b> مجموعة فيها <b>' + n + '</b> صنف قديم. ' +
@@ -7183,7 +7183,7 @@ function igAll(prog) {
     '<div class="mfsmeta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">المتعلّم عليه: <b id="igCnt"></b>' + (prog ? '' :
       '<button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="igMarkAll(true)">علّم الكل</button><button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="igMarkAll(false)">شيل الكل</button>') + '<span>المحل اللي خلص علامته بتتشال لوحدها.</span></div>' +
     '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th></th><th>الفرع</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
-  igAllBtns();
+  igAllBtns(); igClock();
   if (prog) igActs('<button class="btn" style="background:#C62828" onclick="igHalt=true">⏹ وقّف المعاينة</button>');
 }
 async function igAllPoll() {
@@ -7207,17 +7207,30 @@ async function igUpload(inp) {
   } catch (e) { toast(msg(e)); }
 }
 const igPrice = () => $('igPrice') && $('igPrice').checked ? 'max' : '';
+let igP = null; // تقدم المعاينة: { b, i, n, t }
+function igClock() {
+  const e = $('igTime'); if (!e || !igP) return;
+  const x = Math.floor((Date.now() - igP.t) / 1000);
+  e.textContent = Math.floor(x / 60) + ':' + String(x % 60).padStart(2, '0');
+}
+// محل علّق أكتر من 4 دقايق: نسيبه ونكمّل اللي بعده
+const igLimit = (p, ms) => Promise.race([p, new Promise((r, j) => setTimeout(() => j(new Error('السيستم بتاعه اتأخر أكتر من 4 دقايق - اتخطيناه، جرّبه تاني لوحده')), ms))]);
+async function igFresh() { // أخبار التنفيذ والمعاينة شغالة
+  if (!igP) return;
+  try { const n = await arApi('igInfo', { token }); if (igP && $('igBr') && !$('igBr').value) { igI = n; igAll(igP.b); } } catch (e) { /* المرة الجاية */ }
+}
 async function igScanAll() {
   const L = igPicked(); if (igBusy || !L.length) return;
   igBusy = true; igHalt = false; const bad = [], price = igPrice();
+  const t1 = setInterval(igClock, 1000), t2 = setInterval(igFresh, 20000);
   for (const b of L) {
     if (igHalt || !$('igBr')) break;
     if (igBusyBr(b)) continue;
-    igAll(b);
-    try { const r = await arApi('igScan', { token, branch: b, price }); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at }; delete igMan[b]; }
+    igP = { b, i: L.indexOf(b) + 1, n: L.length, t: Date.now() }; igAll(b);
+    try { const r = await igLimit(arApi('igScan', { token, branch: b, price }), window.IG_MAX || 240000); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at }; delete igMan[b]; }
     catch (e) { bad.push(b + ': ' + msg(e)); }
   }
-  igBusy = false;
+  clearInterval(t1); clearInterval(t2); igP = null; igBusy = false;
   if ($('igBr') && !$('igBr').value) { igAll(); if (bad.length) $('amBox').insertAdjacentHTML('afterbegin', '<p class="mfsres" style="background:#FDECEA">⚠️ ' + bad.map(esc).join('<br>') + '</p>'); }
   toast(igHalt ? 'المعاينة اتوقفت ⏹' : 'المعاينة خلصت ✅ - ما اتغيرش حاجة في السيستم');
 }
