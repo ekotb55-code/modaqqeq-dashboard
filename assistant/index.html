@@ -202,19 +202,15 @@ function card(c) {
   const line = (r, i) => { const w = el('tr'); r.forEach((v, k) => w.append(el('td', k && (typeof v === 'number' || v == null || /^[\d\s:.,\-\/]+$/.test(v)) ? 'n' + (typeof v === 'number' && v < 0 ? ' bad' : '') : '', cell(v)))); return w; };
   const tb = el('tbody'); c.rows.slice(0, 250).forEach(r => tb.append(line(r))); t.append(tb); if (c.rows.length > 250) c = { ...c, notes: ['ظاهر أول 250 سطر، والإكسل فيه الـ ' + c.rows.length.toLocaleString('en-US') + ' كلهم', ...c.notes] }; if (c.foot) { const tf = el('tfoot'); tf.append(line(c.foot)); t.append(tf); } s.append(t); d.append(s);
   if (c.notes.length) d.append(el('div', 'mute', c.notes.join(' · ')));
+  if (!c.excel) return d;   // زراير الملف للي طلبه بس
   const x = el('div', 'foot'), e = el('button', '', 'حمّل إكسل'); e.type = 'button'; const whole = c; e.onclick = () => excel(whole, e); if (c.excel) e.className = 'go', e.style.color = '#fff'; const pr = el('button', '', 'اطبع أو PDF'); pr.type = 'button'; pr.onclick = () => { if (!printCard(c0)) pr.textContent = 'المتصفح مانع النافذة'; }; x.append(e, pr); d.append(x); return d;
 }
 // جداول الردود اللي فاتت بتفضل مع المحادثة
 let tables = [];
 function remember(l) { l.forEach(c => { tables = tables.filter(t => t.title !== c.title || t.period !== c.period); tables.push({ title: c.title, period: c.period, cols: c.cols, rows: c.rows, foot: c.foot, notes: c.notes }); }); while (tables.length > 8 || tables.reduce((s, t) => s + t.rows.length * t.cols.length, 0) > 150000) tables.shift(); }
 let asking = null;
-// تنضيف الكلام المنطوق على السيرفر: نفس الكلام ما بيتبعتش مرتين
-let voiceRaw = () => '', voiceDone = () => {}, tidied = { raw: '', p: null };
-function tidy(raw) {
-  if (DEMO || raw.trim().split(/\s+/).length < 3) return Promise.resolve(raw);
-  if (tidied.raw !== raw) tidied = { raw, p: api('clean', { text: raw }).then(r => r.text || raw).catch(() => raw) };
-  return tidied.p;
-}
+// الكلام المنطوق بيتبعت زي ما اتسمع بالظبط، من غير أي تعديل
+let voiceRaw = () => '', voiceDone = () => {};
 // سؤال جديد: محادثة فاضية من غير الكلام والجداول والملفات اللي قبلها. القديم بيفضل في السجل
 function fresh() {
   if (asking) stopAsk(); micOff(); hush(); voiceDone(); hist = []; tables = []; files = []; pics = []; drawPics(); $('tl').hidden = true;
@@ -296,8 +292,7 @@ async function ask(q, raw) {
   // بيعمل إيه دلوقتي
   const tick = async () => { if (asking !== run || DEMO) return; try { const p = await api('prog', { req: run.req }); if (asking === run && p.step) lab.textContent = p.step + '…'; } catch (e) { return; } setTimeout(tick, 3500); }; setTimeout(tick, 2500);
   try {
-    if (raw) { const c = await Promise.race([tidy(raw), new Promise(k => setTimeout(k, 5000))]); if (run.off) return; if (c) { q = c; bub.textContent = c; show1(); } }
-    const r = await api('ask', { text: q, raw: raw || '', pics: sent, files, req: run.req, history: hist.slice(-14), prev: tables.slice(-8) }); if (run.off) return;
+    const r = await api('ask', { text: q, voice: !!raw, pics: sent, files, req: run.req, history: hist.slice(-14), prev: tables.slice(-8) }); if (run.off) return;
     hist.push({ role: 'user', text: q + (sent.length ? ' (بعت معاه صورة)' : '') }, { role: 'assistant', text: r.answer + ((r.files || []).some(x => x.kind !== 'links') ? '\n(طلع مع الرد ملف: ' + r.files.filter(x => x.kind !== 'links').map(x => x.name).join('، ') + ')' : ''), cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.remove(); a.append(el('div', 'say', r.answer)); (r.files || []).forEach(x => a.append(fileCard(x))); r.cards.forEach(c => a.append(card(c))); remember(r.cards);
     const f = el('div', 'foot mute'); if (me.role !== 'manager') f.append('اتخصم ' + f2(r.charge) + ' جنيه' + (DEMO ? ' (تقديري)' : ''));
     if (tts || self.speechSynthesis) { const s = el('button', '', 'اسمع الرد'); s.type = 'button'; s.onclick = () => { if (s.dataset.on) return hush(); hush(); const u = speak(r.answer), off = () => { delete s.dataset.on; s.textContent = 'اسمع الرد'; }; if (!u) return; s.dataset.on = 1; s.textContent = 'وقّف الصوت'; quiet = off; u.onend = u.onerror = () => { if (quiet === off) { quiet = null; off(); } }; }; f.append(s); } a.append(f);
@@ -359,15 +354,13 @@ async function voice() {
   const R = self.SpeechRecognition || self.webkitSpeechRecognition; if (!R || DEMO) return; $('mic').hidden = false;
   // المتصفح بيقفل المايك لوحده مع أي سكتة، فبنشغّله تاني ونكمّل على اللي اتقال. السؤال ما بيتبعتش غير لما المستخدم يدوس «اسأل»
   const phone = /Android|iPhone|iPad/i.test(navigator.userAgent), T = $('t'), join = (a, b) => (a.trim() + ' ' + b.trim()).trim();
-  let on = false, said = '', heard = 0, fails = 0, full = '', nice = null, shown = '', wait = 0;
-  // full = اللي اتقال زي ما هو، nice = آخر حتة اتنضّفت منه، والباقي بيتعرض وراها لحد السكتة الجاية
-  const view = () => nice && full.startsWith(nice.raw) ? join(nice.text, full.slice(nice.raw.length)) : full;
-  const paintV = () => { shown = view(); T.value = shown; grow(); T.scrollTop = T.scrollHeight; };
-  const polish = () => { const raw = full; if (!raw || (nice && nice.raw === raw)) return; tidy(raw).then(text => { if (!on && document.activeElement === T) return; if (T.value !== shown || !full.startsWith(raw) || (nice && nice.raw.length > raw.length)) return; nice = { raw, text }; paintV(); }); };
-  const put = v => { full = v; paintV(); clearTimeout(wait); wait = setTimeout(polish, 1300); };
+  let on = false, said = '', heard = 0, fails = 0, full = '', shown = '';
+  const paintV = () => { shown = full; T.value = shown; grow(); T.scrollTop = T.scrollHeight; };
+  const put = v => { full = v; paintV(); };
   voiceRaw = () => full && T.value === shown ? full : '';
-  T.addEventListener('input', () => { full = ''; nice = null; });
-  const end = msg => { on = false; clearTimeout(wait); if (!asking && !busy) polish(); const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
+  T.addEventListener('input', () => { full = ''; });
+  T.addEventListener('pointerdown', () => { if (on) end(); });   // دوسة على الكلام = وقّف المايك وعدّل بإيدك
+  const end = msg => { on = false; const r = mic; mic = null; if (r) try { r.abort(); } catch (e) {} $('mic').classList.remove('on'); $('mic').setAttribute('aria-label', 'اتكلم'); $('vh').hidden = true; T.readOnly = false; T.placeholder = msg || 'اكتب سؤالك'; };
   const listen = () => {
     const r = mic = new R(); let now = ''; const t0 = Date.now(); r.lang = 'ar-EG'; r.interimResults = true; r.continuous = !phone;
     r.onresult = e => { if (mic !== r) return; now = [...e.results].map(x => x[0].transcript.trim().replace(/\s+/g, ' ')).reduce((a, x) => a && (x + ' ').startsWith(a + ' ') ? x : join(a, x), ''); heard = Date.now(); fails = 0; put(join(said, now)); };
@@ -381,16 +374,16 @@ async function voice() {
       if (mic !== r) return; said = join(said, now); mic = null;
       if (Date.now() - t0 < 400) fails++;
       if (!on || fails > 4 || Date.now() - heard > 60000) return end();
-      setTimeout(() => { if (on && !mic) listen(); }, 150);
+      setTimeout(() => { if (on && !mic) listen(); }, 20);
     };
     try { r.start(); } catch (e) { end('المايك مش متاح، اكتب سؤالك'); }
   };
   $('mic').onclick = () => {
     if (on) return end();
     if (busy) return; hush();
-    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; nice = null; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; typing(true); listen();
+    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; typing(true); listen();
   };
-  voiceDone = () => { full = ''; nice = null; shown = ''; clearTimeout(wait); };
+  voiceDone = () => { full = ''; shown = ''; };
   micOff = () => { if (on) end(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) micOff(); });
 }
@@ -566,10 +559,10 @@ async function bosses(msg) {
   const act = (b, fn) => b.onclick = async () => { const t0 = b.textContent; b.disabled = true; b.textContent = 'لحظة…'; try { await bosses(await fn()); } catch (x) { await bosses({ text: x.message, bad: 1 }).catch(() => { b.disabled = false; b.textContent = t0; }); } };
   const t = el('section', 'panel'), mine = r.users.reduce((s, u) => s + u.usd, 0); t.append(el('h2', '', 'مساعد مدقق للمديرين والأونرز'), kv([['شغال عندهم', num(r.users.filter(u => u.active).length) + ' / ' + num(l.owners.length)], ['استهلاكهم الشهر ده', '$' + f2(mine)], ['استهلاك المساعد كله', '$' + f2(r.total)], ['محتاج تجديد', num(r.users.filter(u => u.active && !u.plan.paid).length)]])); out.splice(0, 0, meter(r.api, act), bossTabs(r.users.length, st.users.filter(u => u.role !== 'manager').length)); $('bal').textContent = usd(r.api.free); $('balSub').textContent = 'متاح للبيع'; out.push(t); if (msg) { const n = el('div', 'panel ' + (msg.bad ? 'bad' : 'good'), msg.text); out.unshift(n); }
   // ربط كل محل بسيستم البيع بتاعه: المدير بيوافق بإيده
-  const links = (o, cur) => { const w = el('div'), S = {}; w.style.cssText = 'display:grid;gap:10px'; o.shops.forEach(s => { const a = el('label', '', s.name), i = el('select'); i.style.cssText = 'height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding:0 10px;background:#fff;font:inherit'; [['', 'مش مربوط بسيستم'], ...l.choices.map(c => [c, c])].forEach(([v, x]) => { const p = el('option', '', x); p.value = v; i.append(p); }); i.value = cur ? cur[s.id] || '' : s.guess; S[s.id] = i; a.append(i); w.append(a); }); return [w, () => Object.fromEntries(Object.entries(S).map(([k, i]) => [k, i.value]))]; };
+  const links = (o, cur) => { const w = el('div'), S = {}; w.style.cssText = 'display:grid;gap:10px'; o.shops.forEach(s => { const a = el('label', '', s.name), i = el('select'); i.style.cssText = 'height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding:0 10px;background:#fff;font:inherit'; [['', 'مش مربوط بسيستم'], ['-', 'مخفي من المساعد'], ...l.choices.map(c => [c, c])].forEach(([v, x]) => { const p = el('option', '', x); p.value = v; i.append(p); }); i.value = cur ? cur[s.id] || '' : s.guess; S[s.id] = i; a.append(i); w.append(a); }); return [w, () => Object.fromEntries(Object.entries(S).map(([k, i]) => [k, i.value]))]; };
   const by = Object.fromEntries(l.owners.map(o => [o.uid, o]));
   r.users.forEach(u => {
-    const p = el('section', 'panel'), o = by[u.links.uid], rq = uid(); p.append(el('h2', '', u.name + (u.active ? '' : ' (موقوف)')), el('div', 'mute', o ? o.role + ' · ' + o.shops.map(s => s.name + (u.links.links[s.id] ? '' : ' (من غير سيستم)')).join('، ') : l.err ? '' : 'الأكونت ده مبقاش شغال في تطبيق الورديات'));
+    const p = el('section', 'panel'), o = by[u.links.uid], rq = uid(); p.append(el('h2', '', u.name + (u.active ? '' : ' (موقوف)')), el('div', 'mute', o ? o.role + ' · ' + o.shops.map(s => s.name + (u.links.links[s.id] === '-' ? ' (مخفي)' : u.links.links[s.id] ? '' : ' (من غير سيستم)')).join('، ') : l.err ? '' : 'الأكونت ده مبقاش شغال في تطبيق الورديات'));
     p.append(kv([['الرصيد بالجنيه', f2(u.balance)], ['أسئلة الشهر', num(u.asks)], ['التكلفة عليك', '$' + u.usd.toFixed(3)]]), el('div', 'mute', 'كل دولار بيخصم ' + f2(u.rate) + ' جنيه · الرصيد بينتهي يوم ' + askShow(r.ends)));
     const a = el('div', 'row'), [l1, i1] = field('زوّد على رصيده بالجنيه', u.plan.monthly || '', 'topEgp'), b1 = el('button', 'go', 'اشحن'), [l2, i2] = field('الحد اليومي بالجنيه', u.daily, 'dayEgp'), b2 = el('button', '', 'احفظ الحد'); a.append(l1, b1, l2, b2);
     act(b1, async () => { await api('topup', { id: u.id, egp: i1.value, req: rq }); return { text: 'اتشحن ' + f2(i1.value) + ' جنيه لـ ' + u.name }; }); act(b2, async () => { await api('setUser', { id: u.id, what: 'daily', value: i2.value }); return { text: 'الحد اليومي اتحفظ' }; });
