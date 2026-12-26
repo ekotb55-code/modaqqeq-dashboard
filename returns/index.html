@@ -3003,6 +3003,14 @@ function colDraw() {
 }
 
 // 💰 شاشة المحصّل: كارت لكل فرع (المفروض / المديونية) - من غير نسب تتعدّل
+// خانة صغيرة في كارت المحصّل
+function g4(l, v, c) { return '<div class="' + (c || '') + '"><small>' + l + '</small><b class="num">' + v + '</b></div>'; }
+// «اتحصّل» و«الباقي» (من التحصيلات اللي في collect.js)
+function g4Paid(s, t) {
+  if (typeof crPaidSeen !== 'function' || typeof CR === 'undefined' || !CR || !CR.paid) return g4('اتحصّل', '…') + g4('الباقي', '…', 'lf');
+  const p = crPaidSeen(s), st = crState(s, t);
+  return g4(crPaidLbl() + crPayDays(), p === null ? '…' : money(p)) + g4('الباقي', crLeftTxt(crLeft(s, t.exp)), 'lf ' + st);
+}
 function colDrawCards() {
   const days = colDaysSel, multi = days.length > 1, q = colQ();
   const T = { net: 0, exp: 0, n: 0 }, debt = colDebtSum(colStores);
@@ -3017,18 +3025,17 @@ function colDrawCards() {
         (d.notyet ? '⏳ لسه ما اتقفلش' : d.err ? '✗ ' + esc(d.err) : 'بيحمّل…') + '</div>' + crC(s, true) + '</div>';
       return;
     }
-    cards += '<div class="clc ' + crC(s, 'cls', t) + '"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span>' + crC(s, 'btn') + '</div>' +
-      rw('صافي المبيعات', '<b class="num">' + money(t.net) + '</b>') +
-      rw('المفروض يتحصّل (' + num(t.pct) + '%)', '<b class="num">' + money(t.exp) + '</b>') +
-      crC(s, true, t) +
-      rw('مديونية الفرع', '<div>' + colDebtCell(t.debt) + '</div>', ' df') +
+    // (26/12) كارت صغير: الاسم + مديونية الفرع + «تحصيل» في سطر، وتحتهم 4 خانات
+    cards += '<div class="clc cc ' + crC(s, 'cls', t) + '"><div class="hd"><span class="nm">' + esc(sn(s)) + '</span><div class="dbx"><small>مديونية الفرع</small>' + colDebtCell(t.debt) + '</div>' + crC(s, 'btn') + '</div>' +
+      '<div class="g4">' + g4('صافي المبيعات', money(t.net)) + g4('المفروض (' + num(t.pct) + '%)', money(t.exp)) + g4Paid(s, t) + '</div>' +
       (multi ? '<details><summary>كل يوم لوحده</summary><div class="dl"><b>اليوم</b><b>صافي المبيعات</b><b>المفروض</b>' +
         d.rows.map(x => '<span>' + clDayHead(x.date) + '</span><span class="num">' + money(x.net) + '</span><span class="num">' + money(x.net * t.pct / 100) + '</span>').join('') +
         '</div></details>' : '') + '</div>';
   });
-  const tot = T.n ? '<div class="clc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span></div>' +
-    rw('المفروض يتحصّل', '<b class="num">' + money(T.exp) + '</b>') +
-    rw('إجمالي المديونية', '<b class="num">' + (debt === null ? '—' : money(debt)) + '</b>', ' df') + crC('', 'totc', colStores) + '</div>' : '';
+  const tr = typeof crTot === 'function' && typeof CR !== 'undefined' && CR && CR.paid ? crTot(colStores) : null;
+  const tot = T.n ? '<div class="clc cc ctot"><div class="hd"><span class="nm">الإجمالي (' + T.n + ' فرع)</span><div class="dbx"><small>إجمالي المديونية</small><b class="num">' + (debt === null ? '—' : money(debt)) + '</b></div></div>' +
+    '<div class="g4">' + g4('المفروض يتحصّل', money(T.exp)) + g4('الباقي', tr ? (tr.wait ? '…' : money(tr.left)) : '…', 'lf') + '</div>' +
+    (tr ? '<div class="crm" style="font-weight:700;margin-top:6px"><span style="color:#1F7A35">✅ خلص ' + tr.ok + '</span> · <span style="color:#C25E00">جزء ' + tr.mid + '</span> · <span style="color:var(--red)">لسه ' + tr.bad + '</span></div>' : '') + '</div>' : '';
   $('clList').innerHTML = (cards || tot) ? '<div class="clcards">' + (q ? '' : tot) + (cards || '<div class="empty">مفيش فرع بالاسم ده</div>') + '</div>'
     : '<div class="empty">مفيش بيانات</div>';
   const per = !colRng ? '' : colRng.from === colRng.to ? colRng.from : clDayHead(colRng.from) + ' ← ' + clDayHead(colRng.to);
@@ -3402,7 +3409,7 @@ async function psPdf(id) {
 <script src="collect.js?v=12"></script>
 <script src="perms.js?v=3"></script>
 <script src="staff.js?v=1"></script>
-<script src="colme.js?v=7"></script>
+<script src="colme.js?v=8"></script>
 <script src="ask.js?v=28"></script>
 <script src="look.js?v=1"></script>
 </body>

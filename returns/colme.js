@@ -13,7 +13,7 @@
   body.colmode { zoom: var(--z, 1); }
   body.colmode header { display: none !important; } /* (24/12) من غير هيدر: الترحيب هو أول حاجة فوق */
   body.colmode main { padding-top: 12px; }
-  body.colmode #clStats { display: none !important; } /* (26/12) الأيام و«حصّلت» بقوا فوق في كارت الترحيب */
+  body.colmode #clStats, body.colmode #clDebt { display: none !important; } /* (26/12) المديونية بقت شريحة فوق */ /* (26/12) الأيام و«حصّلت» بقوا فوق في كارت الترحيب */
   body.colmode header .hbar { flex-wrap: nowrap; gap: 10px; padding: 8px 12px; } body.colmode header .hbar img { height: 36px; }
   body.colmode header .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cm-gear { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--soft); color: var(--main-2); display: grid; place-items: center; overflow: hidden; flex: none; border: 2px solid var(--line); font-size: 18px; font-weight: 800; }
@@ -33,6 +33,16 @@
   .cmcalbg { position: fixed; inset: 0; z-index: 65; background: rgba(10,20,35,.45); }
   .cmcalh { display: none; } body.colmode .clwrap.cmpop .cmcalh { display: flex; flex: 1 1 100%; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px; color: var(--navy); }
   .cmcalh button { width: 40px; height: 40px; border-radius: 50%; padding: 0; background: var(--soft); color: var(--text); font-size: 18px; }
+  .cmhi .ch .dbt { background: rgba(255,255,255,.2); color: #fff; border: 1.5px dashed rgba(255,255,255,.6); border-radius: 20px; padding: 3px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; font-family: inherit; }
+  /* 🗂️ كارت الفرع الصغير */
+  .clc.cc { padding: 10px 12px; } .clc.cc .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .clc.cc .nm { max-width: 38%; font-size: 16px; line-height: 1.3; } .clc.cc .dbx { flex: 1; text-align: center; line-height: 1.35; } .clc.cc .dbx small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .clc.cc .dbx b { font-size: 15px; } .clc.cc .dbx .chip { font-size: 10.5px; padding: 1px 6px; }
+  .clc.cc .g4 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .clc.cc .g4 > div { background: var(--bg); border-radius: 12px; padding: 6px 9px; line-height: 1.35; }
+  .clc.cc .g4 small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 700; } .clc.cc .g4 b { font-size: 15px; }
+  .clc.cc .g4 .lf.bad { background: #FDECEC; color: #C92A2A; } .clc.cc .g4 .lf.mid { background: #FFF2E0; color: #B35C00; } .clc.cc .g4 .lf.ok { background: #E8F7EC; color: #1F7A35; }
+  .clc.cc details { margin-top: 6px; }
+  body.colmode.cmdark .clc.cc .g4 > div { background: var(--soft); } body.colmode.cmdark .clc.cc .g4 .lf.bad { background: #4A1F22; color: #FFB4B4; } body.colmode.cmdark .clc.cc .g4 .lf.mid { background: #3A2A14; color: #FFD29A; } body.colmode.cmdark .clc.cc .g4 .lf.ok { background: #173A25; color: #8EE0A6; }
   .cmhi .d { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
   .cmhi .dt { background: #fff; color: var(--main-2); border: 0; border-radius: 20px; padding: 5px 12px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   .cmcalt { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); color: var(--navy); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; margin: 16px 0 10px; font-size: 16px; box-shadow: var(--shadow); text-align: right; }
@@ -86,9 +96,14 @@
     ['sunset', '🌅 غروب', '#F2643B', '#D6336C', '#FFF5EF', '#FFE6DA', '#FFFFFF', '#3A1F1A', '#8A6A62', 0], ['lavender', '💜 لافندر', '#7C5CD6', '#4E3AA6', '#F6F2FF', '#EAE2FF', '#FFFFFF', '#261D3D', '#746A8C', 0],
     ['night', '🌙 ليل أزرق', '#1E88E5', '#0A2A4F', '#0D1726', '#20385A', '#172A44', '#EAF2FF', '#8FA6C4', 1], ['gold', '✨ فحمي ذهبي', '#C9A24A', '#8A6A1F', '#141414', '#38332A', '#242424', '#F5EFE3', '#A89F8C', 1]];
   // 📏 7 درجات لحجم الشاشة كلها
-  const SIZES = [[.8, 'صغير جدًا'], [.88, 'صغير'], [.94, 'صغير شوية'], [1, 'وسط'], [1.08, 'كبير شوية'], [1.18, 'كبير'], [1.3, 'كبير جدًا']];
+  const SIZES = [[.6, 'أصغر حاجة'], [.65, 'صغير جدًا جدًا'], [.7, 'صغير قوي'], [.75, 'أصغر شوية'], [.8, 'صغير جدًا'], [.88, 'صغير'], [.94, 'صغير شوية'], [1, 'وسط'], [1.08, 'كبير شوية'], [1.18, 'كبير'], [1.3, 'كبير جدًا']];
   const skinId = () => SKINS.some(k => k[0] === ls('col_skin')) ? ls('col_skin') : 'orange';
-  const sizeI = () => { const x = parseInt(ls('col_size'), 10); return x >= 0 && x < SIZES.length ? x : 3; };
+  // (26/12) 4 درجات أصغر اتضافوا في الأول (11 درجة): col_sz الجديد، واللي كان محفوظ في col_size القديم بيتزق 4
+  const sizeI = () => {
+    let x = parseInt(ls('col_sz'), 10);
+    if (!(x >= 0)) { const o = parseInt(ls('col_size'), 10); x = o >= 0 && o < 7 ? o + 4 : 7; }
+    return x >= 0 && x < SIZES.length ? x : 7;
+  };
   const padOn = () => ls('col_pad') !== '0';
   function applyLook() {
     const k = SKINS.find(x => x[0] === skinId()), b = document.body.style, dark = !!k[9];
@@ -141,6 +156,16 @@
       return 'من ' + dmy(colRng.from) + ' لـ ' + dmy(colRng.to);
     } catch (e) { return 'اختار يوم الحساب'; }
   }
+  // 🔄 شريحة المديونية: آخر تحديث، ودوسة بتحدّثها
+  function debtTxt() {
+    try {
+      if (colDebtBusy) return '⏳ بيحدّث المديونية…';
+      if (colDebtErr) return '⚠️ المديونية ما اتحدّثتش — جرّب تاني';
+      if (!colDebtAt) return '🔄 حدّث المديونية';
+      const d = new Date(colDebtAt), h = d.getHours(), t = (h % 12 || 12) + ':' + String(d.getMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م');
+      return '🔄 المديونية لحد ' + (day(d) === day(new Date()) ? '' : dmy(day(d)) + ' ') + t;
+    } catch (e) { return '🔄 حدّث المديونية'; }
+  }
   function hello() {
     if (!colOn()) return;
     const chips = [];
@@ -157,8 +182,8 @@
     } catch (e) {}
     const d = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
     hi.innerHTML = '<button class="av cmav" type="button" aria-label="الإعدادات">' + avHtml(ph, me) + '</button><div class="tx"><div class="g">' + greet() + ' يا ' + esc(first(me)) + ' 👋</div><div class="d"><span>' + esc(d) + '</span><button class="dt" type="button" aria-label="اختار يوم الحساب">📅 ' + esc(accTxt()) + ' ▾</button></div>' +
-      (chips.length ? '<div class="ch">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') + '</div><button class="st" type="button" aria-label="الإعدادات">' + GEAR + '</button>';
-    hi.querySelector('.av').onclick = () => settings(); hi.querySelector('.st').onclick = () => settings(); hi.querySelector('.dt').onclick = () => calOpen(true);
+      '<div class="ch">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '<button class="dbt" type="button" aria-label="حدّث المديونية">' + esc(debtTxt()) + '</button></div></div><button class="st" type="button" aria-label="الإعدادات">' + GEAR + '</button>';
+    hi.querySelector('.av').onclick = () => settings(); hi.querySelector('.st').onclick = () => settings(); hi.querySelector('.dt').onclick = () => calOpen(true); hi.querySelector('.dbt').onclick = () => { if (typeof colDebtLoad === 'function' && !colDebtBusy) colDebtLoad(true); };
   }
 
   // ---------- ⚙️ الإعدادات ----------
@@ -184,19 +209,19 @@
     const inst = $('instH') && !$('instH').classList.contains('hidden'), bioOk = await bioAvail(), bio = bioGet();
     const v = await sheet('<button class="st-av cmav" id="stAv" type="button" aria-label="صورتك"></button><div class="st-n">' + esc(me) + '</div><div class="st-h">💰 محصّل' + (acc ? ' · دوس على الصورة تغيّرها' : '') + '</div>' +
       '<div class="st-r"><span>🎨</span><span class="l">الثيم</span></div><div class="st-sk">' + SKINS.map(k => '<button type="button" data-sk="' + k[0] + '" style="background:' + k[4] + ';color:' + k[7] + '"><b style="background:linear-gradient(135deg,' + k[2] + ',' + k[3] + ')"></b>' + k[1] + '</button>').join('') + '</div>' +
-      '<div class="st-r"><span>🔠</span><span class="l">حجم الشاشة<small>7 درجات · الكتابة والزراير كلها</small></span></div><div class="st-z"><button type="button" data-z="1" style="font-size:25px" aria-label="كبّر" dir="ltr">أ+</button><span id="stZ"></span><button type="button" data-z="-1" style="font-size:16px" aria-label="صغّر" dir="ltr">أ-</button></div>' +
+      '<div class="st-r"><span>🔠</span><span class="l">حجم الشاشة<small>' + SIZES.length + ' درجة · الكتابة والزراير كلها</small></span></div><div class="st-z"><button type="button" data-z="1" style="font-size:25px" aria-label="كبّر" dir="ltr">أ+</button><span id="stZ"></span><button type="button" data-z="-1" style="font-size:16px" aria-label="صغّر" dir="ltr">أ-</button></div>' +
       row('stPad', '🔢', 'كيبورد الأرقام بتاع التطبيق', 'لكتابة مبلغ التحصيل بدل كيبورد الموبايل', '<span class="cm-tg' + (padOn() ? ' on' : '') + '" id="tgPad"></span>') +
       (bioOk ? row('stBio', '👆', 'الدخول بالبصمة', bio ? 'متفعّلة على الموبايل ده' : 'تفتح التطبيق بصباعك بدل كلمة السر', '<span class="cm-tg' + (bio ? ' on' : '') + '"></span>') : '') +
       (acc ? row('stPass', '🔑', 'تغيير كلمة السر') : '') +
       row('stShare', '🔗', 'مشاركة التطبيق', 'اللينك وصورة QR') + (inst ? row('stInst', '📲', 'حمّل التطبيق على الموبايل') : '') +
       row('stOut', '🚪', '<span style="color:var(--red)">خروج</span>') +
       '<button class="btn ghost" data-v="" style="margin-top:10px">قفل</button>', el => {
-      const paint = () => { el.querySelectorAll('[data-sk]').forEach(b => b.classList.toggle('on', b.dataset.sk === skinId())); el.querySelector('#stZ').textContent = SIZES[sizeI()][1] + ' (' + (sizeI() + 1) + ' من 7)'; };
+      const paint = () => { el.querySelectorAll('[data-sk]').forEach(b => b.classList.toggle('on', b.dataset.sk === skinId())); el.querySelector('#stZ').textContent = SIZES[sizeI()][1] + ' (' + (sizeI() + 1) + ' من ' + SIZES.length + ')'; };
       paint(); paintAv();
       el.addEventListener('click', e => {
         const k = e.target.closest('[data-sk]'), z = e.target.closest('[data-z]');
         if (k) { ls('col_skin', k.dataset.sk); applyLook(); paint(); }
-        if (z) { ls('col_size', String(Math.max(0, Math.min(SIZES.length - 1, sizeI() + Number(z.dataset.z))))); applyLook(); paint(); }
+        if (z) { ls('col_sz', String(Math.max(0, Math.min(SIZES.length - 1, sizeI() + Number(z.dataset.z))))); applyLook(); paint(); }
       });
       el.querySelector('#stPad').onclick = () => { ls('col_pad', padOn() ? '0' : '1'); el.querySelector('#tgPad').classList.toggle('on', padOn()); };
       const go = (id, val) => { const b = el.querySelector('#' + id); if (b) b.onclick = () => shClose(val); };
@@ -439,6 +464,7 @@
       window.crFormDraw.cm = 1;
     }
     if (typeof crDraw === 'function' && !crDraw.cm) { const d0 = crDraw; window.crDraw = function () { const r = d0.apply(this, arguments); hello(); return r; }; window.crDraw.cm = 1; }
+    if (typeof colDebtInfo === 'function' && !colDebtInfo.cm) { const i0 = colDebtInfo; window.colDebtInfo = function () { const r = i0.apply(this, arguments); hello(); return r; }; window.colDebtInfo.cm = 1; }
     if (typeof colDrawCards === 'function' && !colDrawCards.cm) { const c0 = colDrawCards; window.colDrawCards = function () { const r = c0.apply(this, arguments); hello(); cacheSave(); return r; }; window.colDrawCards.cm = 1; }
     // ⚙️ مين يأكد (للمدير ومدير المخزن): مين عنده بصمة + إلغاءها
     if (typeof crConf === 'function' && !crConf.cm) {
