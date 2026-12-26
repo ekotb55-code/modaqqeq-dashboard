@@ -1,14 +1,11 @@
 // ===== 💬 تبويب «مساعد مدقق» جوه إدارة أبو سمرة (25/12/2026) =====
-// مخفي عن الكل، وبيظهر حسب حساب الداشبورد: اللي ليه حساب في المساعد بيشوفه من أي جهاز.
-// أول مرة بس: يدخل من لينك ‎#ask ويفعّل حسابه بالكود، فسيرفر المساعد بيربطه بحساب الداشبورد بتاعه.
-// الإخفاء ده للشكل، والمنع الحقيقي على سيرفر المساعد (موبايل + رقم سري). الملف ده ما بيلمسش أي تبويب تاني.
+// ظاهر لكل اللي داخل الداشبورد (طلب صاحب الشغل 26/12)، والدخول نفسه بموبايل + رقم سري على سيرفر المساعد: حسابين بس.
+// لينك ‎#ask بيفتح عليه على طول. الملف ده ما بيلمسش أي تبويب تاني.
 (function () {
-  const ASK_API = 'https://script.google.com/macros/s/AKfycbzTfKQPcQkHgpQlkRgPOdIWmkCazyErXBTdJATuekjzhsiiA4NmHvEXXec8KTjEvw_Wlw/exec';
   const main = document.querySelector('#app main'), tabs = document.querySelector('.tabs');
   if (!tabs || !main || typeof window.showTab !== 'function' || typeof window.dpApply !== 'function') return;
   const link = location.hash === '#ask', show0 = window.showTab, apply0 = window.dpApply;
   let b = null, sec = null, last = '', first = link;
-  const mem = v => { try { if (v === undefined) return localStorage.getItem('mdq-ask-who') || ''; if (v) localStorage.setItem('mdq-ask-who', v); else localStorage.removeItem('mdq-ask-who'); } catch (e) {} return ''; };
   function add() {
     if (b) { b.classList.remove('hidden'); return; }
     const st = document.createElement('style');
@@ -29,17 +26,12 @@
   }
   window.__askFit = h => { if (h > 150) { need = Math.ceil(h); size(); } };
   window.addEventListener('resize', size);
-  async function check() {
+  // التبويب ظاهر لكل اللي داخل الداشبورد. لو الحساب اتغيّر، شاشة المساعد بتتفتح من الأول
+  function check() {
     const who = String(me || '').trim();
     if (!who || who === last) return;
-    last = who;
-    if (link || mem() === who) add();
-    try {
-      const j = await (await fetch(ASK_API, { method: 'POST', body: JSON.stringify({ action: 'tab', dash: who }) })).json();
-      if (!j.ok || who !== String(me || '').trim()) return;
-      if (j.show) { mem(who); add(); }
-      else { if (mem() === who) mem(''); if (b && !link) { b.classList.add('hidden'); if (tab === 'ask') { tab = 'ret'; window.dpApply(); window.showTab(tab); } } }
-    } catch (e) { /* السيرفر مش بيرد: نسيب اللي ظاهر زي ما هو */ }
+    if (last && sec) sec.replaceChildren();
+    last = who; add();
   }
   window.showTab = function (t) {
     if (t === 'ask' && !b) t = 'ret';
@@ -52,7 +44,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=19'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=20'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();
