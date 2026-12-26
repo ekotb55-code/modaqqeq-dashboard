@@ -491,7 +491,7 @@ async function admin(msg) {
     const c = el('div', 'row'), b3 = el('button', '', u.active ? 'وقّف الحساب' : 'شغّل الحساب'), b4 = el('button', '', 'رقم سري جديد'); act(b3, async () => { await api('setUser', { id: u.id, what: u.active ? 'stop' : 'start' }); return { text: u.active ? 'الحساب اتوقف' : 'الحساب رجع شغال' }; }); act(b4, async () => ({ text: 'الرقم السري القديم اتلغى واطلع من كل الأجهزة', code: (await api('setUser', { id: u.id, what: 'device' })).code })); c.append(b3, b4); p.append(a, c); out.push(p);
   });
   if (r.users.length < r.max) { const p = el('section', 'panel'), w = el('div', 'row'), F = [field('الاسم', '', 'nName'), field('الموبايل', '', 'nPhone'), field('الرصيد بالجنيه', 5000, 'nEgp'), field('قصاد كام دولار', 30, 'nUsd'), field('الحد اليومي بالجنيه', 500, 'nDay')], b = el('button', 'go', 'ضيف المستخدم'); F[0][1].inputMode = 'text'; F[0][1].className = ''; F.forEach(x => w.append(x[0])); w.append(b); p.append(el('h2', '', 'المستخدم التاني'), w); act(b, async () => { const [name, phone, egp, usd, daily] = F.map(x => x[1].value); return { text: 'الحساب جاهز', code: (await api('addUser', { name, phone, egp, usd, daily })).code }; }); out.push(p); }
-  out.push(mv(m.moves, true)); $('sb').replaceChildren(...out);
+  out.push(mv(m.moves, true)); $('sb').replaceChildren(...out); if (msg) $('side').scrollTop = 0;
 }
 
 /* ---------- البداية ---------- */
