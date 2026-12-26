@@ -49,6 +49,18 @@
   .cmcalt b { color: var(--main-2); font-size: 14px; white-space: nowrap; } .cmcalt.open { border-color: var(--main); }
   body.colmode #crBox { margin-top: 14px; }
   /* 🔢 كيبورد الأرقام */
+  /* (26/12) خانة المبلغ: «اكتب المبلغ هنا» ومؤشر بيرمش لما تبقى فاضية، وإطار بلون الثيم */
+  .cmwrap { position: relative; display: block; } .cmwrap .cmamt.empty { border-color: var(--main) !important; animation: cmglow 1.6s ease-in-out infinite; }
+  .cmph { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2px; pointer-events: none; color: var(--muted); font-size: 19px; font-weight: 700; }
+  .cmph i { display: inline-block; width: 3px; height: 30px; background: var(--main); border-radius: 2px; animation: cmblink 1s steps(1) infinite; }
+  @keyframes cmblink { 50% { opacity: 0; } } @keyframes cmglow { 0%, 100% { box-shadow: 0 0 0 0 rgba(0,0,0,0); } 50% { box-shadow: 0 0 0 5px var(--soft); } }
+  /* زراير النافذة دايمًا باينة تحت (مهما كان حجم الشاشة) */
+  body.colmode .mbox { max-height: calc(92vh / var(--z, 1)); }
+  body.colmode .crf .crb2 { position: sticky; bottom: -20px; margin: 12px -20px -20px; padding: 12px 20px 16px; background: var(--card); box-shadow: 0 -8px 16px rgba(0,0,0,.07); z-index: 2; }
+  body.colmode .crf .crb2 .btn { padding: 14px 10px; }
+  /* 📱 ادّي الموبايل للكاشير */
+  .cmho { text-align: center; padding: 6px 0; } .cmho .ic { font-size: 44px; line-height: 1.2; margin: 6px 0 4px; direction: ltr; white-space: nowrap; }
+  .cmho h3 { font-size: 22px !important; margin: 6px 0 !important; } .cmho p { margin: 4px 0 12px; line-height: 1.8; font-weight: 600; } .cmho .v { font-size: 28px; font-weight: 800; color: var(--main-2); }
   .cmamt { display: block; width: 100%; text-align: center; font-size: 34px !important; font-weight: 800; letter-spacing: .5px; color: var(--navy); background: var(--soft) !important; border: 2px solid var(--line) !important; border-radius: 16px !important; padding: 10px !important; caret-color: transparent; }
   .cmpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 12px; direction: ltr; }
   .cmpad button { height: 58px; font-size: 26px; font-weight: 800; border-radius: 16px; background: var(--card); color: var(--text); border: 1.5px solid var(--line); box-shadow: 0 2px 0 var(--line); padding: 0; }
@@ -435,7 +447,9 @@
     inp.dataset.cm = '1';
     let raw = String(crNum(inp.value) > 0 ? crNum(inp.value) : '');
     inp.readOnly = true; inp.setAttribute('inputmode', 'none'); inp.classList.add('cmamt');
-    const show = () => { inp.value = raw ? fmt(raw) : ''; inp.placeholder = '0'; };
+    const wr = document.createElement('span'); wr.className = 'cmwrap'; inp.parentNode.insertBefore(wr, inp); wr.appendChild(inp);
+    const ph = document.createElement('span'); ph.className = 'cmph'; ph.innerHTML = 'اكتب المبلغ هنا<i></i>'; wr.appendChild(ph);
+    const show = () => { inp.value = raw ? fmt(raw) : ''; inp.placeholder = ''; ph.style.display = raw ? 'none' : ''; inp.classList.toggle('empty', !raw); };
     const k = document.createElement('div'); k.className = 'cmpad';
     k.innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'].map(x => '<button type="button" data-k="' + x + '"' + (x === '⌫' || x === '.' ? ' class="k2"' : '') + '>' + x + '</button>').join('') +
       '<button type="button" data-k="000" class="k2" style="grid-column:span 2">000</button><button type="button" data-k="C" class="k2">مسح</button>';
@@ -460,8 +474,29 @@
   function hookCr() {
     if (typeof crFormDraw === 'function' && !crFormDraw.cm) {
       const f0 = crFormDraw;
-      window.crFormDraw = function () { const r = f0.apply(this, arguments); if (colOn() && padOn()) pad(document.getElementById('crA')); return r; };
+      window.crFormDraw = function () {
+        const r = f0.apply(this, arguments);
+        if (colOn()) {
+          if (padOn()) pad(document.getElementById('crA'));
+          const b = document.querySelector('#mbox .crb2 .btn.green'); if (b) b.textContent = '✅ تأكيد';
+          if (typeof crForm !== 'undefined' && crForm) crForm.cmHo = false; // بعد أي تعديل في المبلغ: «ادّي الموبايل للكاشير» تاني
+        }
+        return r;
+      };
       window.crFormDraw.cm = 1;
+    }
+    // 📱 قبل شاشة الكاشير: «ادّي الموبايل للكاشير» (مرة لكل مبلغ، ومش بتظهر لو كلمة المرور طلعت غلط ورجع يكتبها)
+    if (typeof crCashier === 'function' && !crCashier.cm) {
+      const c0 = crCashier;
+      window.crCashier = function (warn, bad) {
+        const f = typeof crForm !== 'undefined' ? crForm : null;
+        if (!colOn() || !f || f.cmHo || bad) return c0.apply(this, arguments);
+        window.cmHoGo = () => { f.cmHo = true; c0(warn, bad); };
+        crBox('<div class="cmho"><div class="ic">📱 ➜ 🧑‍💼</div><h3>ادّي الموبايل للكاشير</h3>' +
+          '<p>علشان يأكد إنه سلّمك</p><div class="v num">' + crPub(f.v) + '</div><p>من <b>' + esc(sn(f.s)) + '</b><br>هيكتب اسمه أو الإيميل وكلمة المرور بتاعته</p></div>' +
+          '<div class="crb2"><button class="btn green" onclick="cmHoGo()">أنا الكاشير — كمّل</button><button class="btn ghost" onclick="crFormDraw()">رجوع</button></div>');
+      };
+      window.crCashier.cm = 1;
     }
     if (typeof crDraw === 'function' && !crDraw.cm) { const d0 = crDraw; window.crDraw = function () { const r = d0.apply(this, arguments); hello(); return r; }; window.crDraw.cm = 1; }
     if (typeof colDebtInfo === 'function' && !colDebtInfo.cm) { const i0 = colDebtInfo; window.colDebtInfo = function () { const r = i0.apply(this, arguments); hello(); return r; }; window.colDebtInfo.cm = 1; }
