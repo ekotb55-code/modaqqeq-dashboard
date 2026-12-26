@@ -13,8 +13,7 @@
   body.colmode { zoom: var(--z, 1); }
   body.colmode header { display: none !important; } /* (24/12) من غير هيدر: الترحيب هو أول حاجة فوق */
   body.colmode main { padding-top: 12px; }
-  body.colmode #clStats .stat:first-child { grid-column: auto; }
-  body.colmode #clStats .stat:nth-child(2) { background: linear-gradient(135deg, #39B54A, #1F9E3E); }
+  body.colmode #clStats { display: none !important; } /* (26/12) الأيام و«حصّلت» بقوا فوق في كارت الترحيب */
   body.colmode header .hbar { flex-wrap: nowrap; gap: 10px; padding: 8px 12px; } body.colmode header .hbar img { height: 36px; }
   body.colmode header .title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cm-gear { width: 46px; height: 46px; padding: 0; border-radius: 50%; background: var(--soft); color: var(--main-2); display: grid; place-items: center; overflow: hidden; flex: none; border: 2px solid var(--line); font-size: 18px; font-weight: 800; }
@@ -29,6 +28,13 @@
   /* 📐 الترتيب على التطبيق: البحث فوق ← الفروع ← النتيجة (بتتفتح وتتقفل) ← التحصيلات النهارده تحت خالص */
   body.colmode #colSec > .clsearch { width: 100%; margin: 0 0 12px; background: var(--card); box-shadow: var(--shadow); }
   body.colmode .clwrap.cmshut { display: none !important; }
+  /* 📅 النتيجة بتتفتح نافذة من زرار تاريخ الحساب اللي فوق */
+  body.colmode .clwrap.cmpop { display: flex !important; position: fixed; left: 0; right: 0; bottom: 0; z-index: 66; margin: 0; max-height: calc(90vh / var(--z, 1)); overflow-y: auto; border-radius: 24px 24px 0 0; box-shadow: 0 -12px 40px rgba(0,0,0,.25); background: var(--card); }
+  .cmcalbg { position: fixed; inset: 0; z-index: 65; background: rgba(10,20,35,.45); }
+  .cmcalh { display: none; } body.colmode .clwrap.cmpop .cmcalh { display: flex; flex: 1 1 100%; justify-content: space-between; align-items: center; gap: 10px; font-size: 17px; color: var(--navy); }
+  .cmcalh button { width: 40px; height: 40px; border-radius: 50%; padding: 0; background: var(--soft); color: var(--text); font-size: 18px; }
+  .cmhi .d { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  .cmhi .dt { background: #fff; color: var(--main-2); border: 0; border-radius: 20px; padding: 5px 12px; font-size: 14px; font-weight: 800; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
   .cmcalt { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; background: var(--card); color: var(--navy); border: 2px solid var(--line); border-radius: 18px; padding: 14px 16px; margin: 16px 0 10px; font-size: 16px; box-shadow: var(--shadow); text-align: right; }
   .cmcalt b { color: var(--main-2); font-size: 14px; white-space: nowrap; } .cmcalt.open { border-color: var(--main); }
   body.colmode #crBox { margin-top: 14px; }
@@ -68,6 +74,7 @@
   body.colmode.cmdark .clnight.ok { background: #16321F; border-color: #2E6B40; color: #8EE0A6; } body.colmode.cmdark .crr.wait { background: #33291A; }
   body.colmode.cmdark .clc.ctot { background: var(--soft) !important; } body.colmode.cmdark .crt { color: #7EDC98; }
   body.colmode.cmdark .btn.soft, body.colmode.cmdark .cmpad button.k2, body.colmode.cmdark .cal .ch button, body.colmode.cmdark .clc summary, body.colmode.cmdark .crhd summary, body.colmode.cmdark .cm-gear, body.colmode.cmdark .cmcalt b { color: var(--text); }
+  body.colmode.cmdark .cmhi .dt { background: var(--sf); color: var(--text); }
   body.colmode.cmdark .chip.c-bad { background: #4A1F22; color: #FFB4B4; } body.colmode.cmdark .chip.c-ok { background: #173A25; color: #8EE0A6; }
   `;
   document.head.appendChild(css);
@@ -125,6 +132,15 @@
   // ---------- 👋 الترحيب ----------
   const hi = document.createElement('div'); hi.id = 'cmHi'; hi.className = 'cmhi';
   function greet() { const h = new Date().getHours(); return h >= 4 && h < 12 ? 'صباح الخير' : h >= 12 && h < 17 ? 'نهارك سعيد' : 'مساء الخير'; }
+  // تاريخ الحساب (اليوم أو الفترة اللي الكروت معروضة عنها)
+  const dmy = dd => new Date(dd + 'T12:00:00').toLocaleDateString('ar-EG', { day: 'numeric', month: 'numeric' });
+  function accTxt() {
+    try {
+      if (!colRng || !colRng.from) return 'اختار يوم الحساب';
+      if (colRng.from === colRng.to) return 'حساب ' + new Date(colRng.from + 'T12:00:00').toLocaleDateString('ar-EG', { weekday: 'long' }) + ' ' + dmy(colRng.from);
+      return 'من ' + dmy(colRng.from) + ' لـ ' + dmy(colRng.to);
+    } catch (e) { return 'اختار يوم الحساب'; }
+  }
   function hello() {
     if (!colOn()) return;
     const chips = [];
@@ -132,6 +148,7 @@
       if (typeof CR !== 'undefined' && CR) {
         const mine = (CR.hands || []).find(x => x.me);
         chips.push('👛 معاك دلوقتي ' + money(mine ? mine.amount : 0) + ' ج');
+        if (typeof CR.mine === 'number') chips.push('✅ حصّلت ' + money(CR.mine) + ' ج');
         if (CR.paid && typeof crTot === 'function' && typeof colShown === 'function') {
           const r = crTot(colShown());
           if (!r.wait && (r.ok + r.mid + r.bad)) chips.push(r.bad + r.mid ? '🏪 فاضل ' + (r.bad + r.mid) + ' فرع' : '✅ كل الفروع خلصت');
@@ -139,9 +156,9 @@
       }
     } catch (e) {}
     const d = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
-    hi.innerHTML = '<button class="av cmav" type="button" aria-label="الإعدادات">' + avHtml(ph, me) + '</button><div class="tx"><div class="g">' + greet() + ' يا ' + esc(first(me)) + ' 👋</div><div class="d">' + esc(d) + '</div>' +
+    hi.innerHTML = '<button class="av cmav" type="button" aria-label="الإعدادات">' + avHtml(ph, me) + '</button><div class="tx"><div class="g">' + greet() + ' يا ' + esc(first(me)) + ' 👋</div><div class="d"><span>' + esc(d) + '</span><button class="dt" type="button" aria-label="اختار يوم الحساب">📅 ' + esc(accTxt()) + ' ▾</button></div>' +
       (chips.length ? '<div class="ch">' + chips.map(c => '<span>' + esc(c) + '</span>').join('') + '</div>' : '') + '</div><button class="st" type="button" aria-label="الإعدادات">' + GEAR + '</button>';
-    hi.querySelector('.av').onclick = () => settings(); hi.querySelector('.st').onclick = () => settings();
+    hi.querySelector('.av').onclick = () => settings(); hi.querySelector('.st').onclick = () => settings(); hi.querySelector('.dt').onclick = () => calOpen(true);
   }
 
   // ---------- ⚙️ الإعدادات ----------
@@ -478,30 +495,27 @@
   };
 
   // ---------- 📐 ترتيب شاشة المحصّل ----------
-  let calWrap = null, calT = null;
-  function calUpd() {
-    if (!calT) return;
-    const shut = calWrap.classList.contains('cmshut'), sel = ($('clSel') && $('clSel').textContent.trim()) || 'اختار يوم';
-    calT.classList.toggle('open', !shut);
-    calT.innerHTML = '<span>📅 ' + esc(sel) + '</span><b>' + (shut ? 'غيّر اليوم ▾' : 'اقفل النتيجة ▴') + '</b>';
-  }
+  let calWrap = null, calBg = null;
   function calOpen(on) {
     if (!calWrap) return;
-    calWrap.classList.toggle('cmshut', !on); calUpd();
-    if (on) setTimeout(() => calT.scrollIntoView({ behavior: 'smooth', block: 'start' }), 30);
+    calWrap.classList.toggle('cmshut', !on); calWrap.classList.toggle('cmpop', !!on);
+    if (on && !calBg) { calBg = document.createElement('div'); calBg.className = 'cmcalbg'; calBg.onclick = () => calOpen(false); document.body.appendChild(calBg); }
+    if (!on && calBg) { calBg.remove(); calBg = null; }
+    if (on) calWrap.scrollTop = 0;
   }
   function layout() {
     const sec = $('colSec'); if (!sec || sec.dataset.cm) return;
     const srch = sec.querySelector('.clsearch'), wrap = sec.querySelector('.clwrap');
     if (!srch || !wrap || !$('clDebt') || !$('clStats') || !$('clList') || !$('crBox')) { sec.prepend(hi); return; }
     sec.dataset.cm = '1';
-    calWrap = wrap; calT = document.createElement('button'); calT.type = 'button'; calT.id = 'cmCalT'; calT.className = 'cmcalt';
-    calT.onclick = () => calOpen(calWrap.classList.contains('cmshut'));
+    calWrap = wrap;
+    const h = document.createElement('div'); h.className = 'cmcalh';
+    h.innerHTML = '<b>📅 اختار يوم أو فترة</b><button type="button" aria-label="قفل">✕</button>';
+    h.querySelector('button').onclick = () => calOpen(false);
+    wrap.prepend(h);
     sec.prepend(hi, srch, $('clDebt'), $('clStats'), $('clList'));
-    sec.append(calT, wrap, $('crBox'));
+    sec.append(wrap, $('crBox'));
     wrap.classList.add('cmshut');
-    new MutationObserver(calUpd).observe($('clSel'), { childList: true, characterData: true, subtree: true });
-    calUpd();
     // «عرض» بيقفل النتيجة
     if (typeof colLoad === 'function' && !colLoad.cm) { const l0 = colLoad; window.colLoad = function () { if (colOn()) calOpen(false); return l0.apply(this, arguments); }; window.colLoad.cm = 1; }
   }
