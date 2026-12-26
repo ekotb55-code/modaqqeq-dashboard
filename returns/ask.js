@@ -3,7 +3,7 @@
 // أول مرة بس: يدخل من لينك ‎#ask ويفعّل حسابه بالكود، فسيرفر المساعد بيربطه بحساب الداشبورد بتاعه.
 // الإخفاء ده للشكل، والمنع الحقيقي على سيرفر المساعد (موبايل + رقم سري). الملف ده ما بيلمسش أي تبويب تاني.
 (function () {
-  const ASK_API = 'https://script.google.com/macros/s/AKfycbztDmZOfCxgL151oNAp-XXK9x1R7rZ_bGxaJNtgvZ3UjSahA0s9JATB5s2aCWwHKOtY/exec';
+  const ASK_API = 'https://script.google.com/macros/s/AKfycbzTfKQPcQkHgpQlkRgPOdIWmkCazyErXBTdJATuekjzhsiiA4NmHvEXXec8KTjEvw_Wlw/exec';
   const main = document.querySelector('#app main'), tabs = document.querySelector('.tabs');
   if (!tabs || !main || typeof window.showTab !== 'function' || typeof window.dpApply !== 'function') return;
   const link = location.hash === '#ask', show0 = window.showTab, apply0 = window.dpApply;
@@ -52,7 +52,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=17'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=18'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();
