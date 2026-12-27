@@ -233,6 +233,11 @@
   body:not(.colmode) #clStats .stat { display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 12px; box-shadow: none; }
   body:not(.colmode) #clStats .stat .l { font-size: 12.5px; margin: 0; } body:not(.colmode) #clStats .stat .v { font-size: 15px !important; margin: 0; }
   }
+  /* 📊 بداية 90% */
+  #c90Btn.on { background: var(--acc); color: #fff; }
+  .c90h { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 2px; font-size: 14px; } .c90h > div { flex: 1; min-width: 240px; } .c90h small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .c90s { font-size: 12px; color: var(--muted); font-weight: 600; } .c90d { padding: 4px 6px; font-size: 13px; width: 140px; } .c90w td { opacity: .85; }
+  @media (max-width: 700px) { .cltbl .c90d { display: none; } } /* تعديل التاريخ من الكمبيوتر */
   .clc.ctot { background: #FFF1EA; border-inline-start-color: #F08C00; }
   @media (max-width: 700px) {
     body.colmode .clwrap { padding: 10px; gap: 10px; }
@@ -636,6 +641,7 @@
             <button class="btn" id="clGo" onclick="colLoad()">عرض</button>
             <button class="btn green" onclick="colXlsx()">⬇️ إكسل</button>
             <button class="btn soft" onclick="colPrint()">🖨️ PDF</button>
+            <button class="btn soft col-adm" id="c90Btn" onclick="c90Load()" title="كل فرع من يوم بدايته لحد اليوم المختار: المبيعات و90% واللي اتحصّل">📊 بداية 90%</button>
           </div>
           <div class="col-adm" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap">
             <label>النسبة لكل الفروع %<input type="number" id="clAll" min="1" max="100" step="0.5" style="width:110px"></label>
@@ -2711,6 +2717,7 @@ async function colLoad() {
   if (!colReady) return colInit();
   if (colBusy) return toast('استنى لما السحب اللي شغال يخلص');
   if (!clFrom) return toast('اختار يوم من النتيجة الأول');
+  if (window.c90Off) c90Off(); // «عرض» بيرجّع للتقرير العادي
   const r = { from: clFrom, to: clTo || clFrom };
   colBusy = true; colCancel = false; $('clGo').disabled = true; colRng = r;
   if (!(isCol() && window.cmHasView)) colRes = {}; // المحصّل: اللي ظاهر من الموبايل بيفضل لحد ما الجديد يوصل
@@ -2854,7 +2861,8 @@ function colFilterInfo() {
   $('clQx').classList.toggle('hidden', !$('clQ').value);
   $('clQn').textContent = !colStores.length ? '' : q ? (n ? 'ظاهر ' + n + ' من ' + colStores.length + ' فرع' : 'مفيش فرع بالاسم ده') : colStores.length + ' فرع';
 }
-function colFilter() { colFilterInfo(); if (colRng) colDraw(); }
+function colFilter() { colFilterInfo(); if (colRng || c90Is()) colDraw(); }
+function c90Is() { return typeof c90On !== 'undefined' && c90On; } // 📊 «بداية 90%» معروضة (c90.js)
 function colFilterClear() { $('clQ').value = ''; colFilter(); $('clQ').focus(); }
 function colSum(s) {
   const d = colRes[s]; if (!d || !d.rows) return null;
@@ -2959,6 +2967,7 @@ function clDayHead(dd) { return Number(dd.slice(8)) + '/' + Number(dd.slice(5, 7
 // زرار «تحصيل» واللي اتحصّل (collect.js) - لو الملف ما اتحمّلش الشاشة بتشتغل من غيره
 function crC(s, card, x) { return typeof crCell === 'function' ? crCell(s, card, x) : ''; }
 function colDraw() {
+  if (c90Is()) return c90Busy ? undefined : c90Draw();
   if (!colStores.length) { $('clList').innerHTML = '<div class="empty">مفيش فروع مربوطة</div>'; $('clStats').innerHTML = ''; return; }
   if (isCol()) return colDrawCards();
   const days = colDaysSel, multi = days.length > 1;
@@ -3065,6 +3074,7 @@ async function colApplyAll() {
 function colLoaded() { return colShown().filter(s => colSum(s)); }
 function colQTag() { const v = ($('clQ') && $('clQ').value.trim()) || ''; return v ? ' (بحث: ' + v + ')' : ''; }
 async function colXlsx() {
+  if (c90Is()) return c90Xlsx();
   if (typeof ExcelJS === 'undefined') return toast('مكتبة الإكسل لسه بتتحمّل - استنى ثواني');
   const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تنزل - اختار يوم ودوس عرض الأول');
   if (colDebtBusy) return toast('استنى ثواني — المديونية لسه بتتجاب من المخزن');
@@ -3109,6 +3119,7 @@ async function colXlsx() {
   catch (e) { toast(msg(e)); }
 }
 function colPrint() {
+  if (c90Is()) return c90Print();
   const list = colLoaded(); if (!list.length || !colRng) return toast('مفيش بيانات تتطبع - اختار يوم ودوس عرض الأول');
   if (colDebtBusy) return toast('استنى ثواني — المديونية لسه بتتجاب من المخزن');
   const T = { net: 0, exp: 0 }, debt = colDebtSum(list);
@@ -3407,6 +3418,7 @@ async function psPdf(id) {
 </script>
 <script src="rep.js?v=6"></script>
 <script src="collect.js?v=12"></script>
+<script src="c90.js?v=1"></script>
 <script src="perms.js?v=3"></script>
 <script src="staff.js?v=1"></script>
 <script src="colme.js?v=10"></script>
