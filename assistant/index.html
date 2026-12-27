@@ -113,7 +113,10 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 
 <style>
 #side{flex:1;overflow:auto;padding:18px 16px}#side>div{max-width:820px;margin:auto;display:grid;gap:14px}#side h2{margin:0;font-size:21px}
-.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px}
+.bt{font-size:14px}.bt th,.bt td{padding:6px 5px;border:0;vertical-align:middle}.bt thead th{border-bottom:1px solid var(--line);font-size:13px}.bt tbody{background:#fff}.bt tbody:nth-of-type(even){background:#E9F1FB}.bt .nm{white-space:normal;min-width:128px;line-height:1.4}.bt .nm .mute{font-size:12.5px}.bt .offed .nm b{color:var(--mute)}.bt td.c{text-align:center}.bt td.n{text-align:start}
+.bt tr:not(.more) input:not([type=checkbox]){width:74px;height:38px;padding:0 8px;border:1px solid #98A2B3;border-radius:8px;background:#fff}.bt input[type=checkbox]{width:22px;height:22px;margin:0;vertical-align:middle}.bt input.ch{border-color:#1769C4;box-shadow:0 0 0 1px #1769C4}.bt input.no{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+.new{display:inline-block;margin-inline-start:6px;padding:0 8px;border-radius:99px;background:#0F7B4F;color:#fff;font-size:12px;font-weight:600}.bts{display:flex;gap:6px;flex-wrap:wrap}td>.bts{flex-wrap:nowrap}.bt button{min-height:38px;padding:0 10px;border-radius:8px}.bt .sys{font-weight:500;max-width:130px;overflow:hidden;text-overflow:ellipsis}.bt .more td{white-space:normal;padding:4px 10px 12px}.bt .more td>*+*{margin-top:8px}.bt .chg td{border-inline-start:4px solid #1769C4}
+.panel{min-width:0;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:12px}
 .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}.kv div{display:grid}.kv b{font-size:21px;justify-self:start}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end}.row label{flex:1 1 130px;font-size:14px;display:grid;gap:4px}
 .mv{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:9px 0}.mv span:first-child{overflow-wrap:anywhere}
@@ -626,7 +629,10 @@ function priceRow(label, egp, ids) {
 }
 // السيرفر بيفتح الحساب من 1 لـ 100 دولار بس. برة كده بيتفتح بـ 200 جنيه بنفس السعر، وبعدها رصيده يتظبط على المبلغ المطلوب
 async function openAcc(action, d, auto, find) {
-  const usd = d.egp * EGP_USD, ok = usd >= 1 && usd <= 100, r = await api(action, { ...d, auto, ...(ok ? { usd: askR(usd) } : { egp: 200, usd: 1 }) });
+  const usd = d.egp * EGP_USD, ok = usd >= 1 && usd <= 100, r = await api(action, { ...d, auto, ...(ok ? { usd: askR(usd) } : { egp: 200, usd: 1 }) }).catch(async x => {
+    // الرد ضاع في السكة: ممكن الحساب اتفتح فعلًا. نتأكد قبل ما نقول فشل، علشان مايفضلش بـ 200
+    if (action !== 'addOwner' || !/^مفيش اتصال/.test(x.message)) throw x; if (!(await api('users', { own: true })).users.some(find)) throw x; return {};
+  });
   if (!ok) try {
     const u = (await api('users', action === 'addOwner' ? { own: true } : {})).users.find(find); if (!u) throw new Error('مش لاقيه في القايمة');
     await api('setUser', { id: u.id, what: 'balance', value: d.egp }); await api('setUser', { id: u.id, what: 'plan', monthly: d.egp, auto });
@@ -657,6 +663,7 @@ function meter(A, act) {
 /* ---------- أصحاب المحلات: تفعيل ورصيد وربط (المدير، من داشبورد المشتريات) ---------- */
 let ownFind = '', bossTab = 'own';
 function bossTabs(own, store) { const w = el('div', 'who'); w.setAttribute('role', 'tablist'); [['own', 'المديرين والأونرز', own], ['store', 'مستخدمين المخزن وأبو سمرة', store]].forEach(([k, t, n]) => { const b = el('button', k === bossTab ? 'on' : '', t + ' (' + n + ')'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', k === bossTab); b.onclick = () => { bossTab = k; $('wallet').click(); }; w.append(b); }); return w; }
+let bossPoll = 0, bulk = false;
 async function bosses(msg) {
   const [st, r, m, l] = await Promise.all([api('users'), api('users', { own: true }), api('moves', { own: true }), api('owners').catch(x => { if (!me) throw x; return { owners: [], choices: [], err: x.message }; })]), out = [], num = x => x.toLocaleString('en-US');
   const act = (b, fn) => b.onclick = async () => { const t0 = b.textContent; b.disabled = true; b.textContent = 'لحظة…'; try { await bosses(await fn()); } catch (x) { await bosses({ text: x.message, bad: 1 }).catch(() => { b.disabled = false; b.textContent = t0; }); } };
@@ -674,23 +681,87 @@ async function bosses(msg) {
   const links = (o, cur) => { const w = el('div'), S = {}; w.style.cssText = 'display:grid;gap:10px'; o.shops.forEach(s => { const a = el('label', '', s.name), i = el('select'); i.style.cssText = 'height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding:0 10px;background:#fff;font:inherit'; [['', 'مش مربوط بسيستم'], ['-', 'مخفي من المساعد'], ...l.choices.map(c => [c, c])].forEach(([v, x]) => { const p = el('option', '', x); p.value = v; i.append(p); }); i.value = cur ? cur[s.id] || '' : s.guess; S[s.id] = i; a.append(i); w.append(a); });
     const get = () => Object.fromEntries(Object.entries(S).map(([k, i]) => [k, i.value])), n = el('div', 'bad'), chk = () => { const x = Object.values(get()).filter(c => c && c !== '-'); n.textContent = new Set(x).size < x.length ? 'في محلين على نفس السيستم، فأرقامه هتتحسب مرتين في الإجمالي. اخفي واحد منهم' : ''; n.hidden = !n.textContent; }; w.addEventListener('change', chk); chk(); w.append(n); return [w, get]; };
   const by = Object.fromEntries(l.owners.map(o => [o.uid, o]));
-  r.users.forEach(u => {
-    const p = el('section', 'panel'), o = by[u.links.uid], rq = uid(); p.append(el('h2', '', u.name + (u.active ? '' : ' (موقوف)')), el('div', 'mute', o ? o.role + ' · ' + o.shops.map(s => s.name + (u.links.links[s.id] === '-' ? ' (مخفي)' : u.links.links[s.id] ? '' : ' (من غير سيستم)')).join('، ') : l.err ? '' : 'الأكونت ده مبقاش شغال في تطبيق الورديات'));
-    p.append(kv([['الرصيد بالجنيه', f2(u.balance)], ['أسئلة الشهر', num(u.asks)], ['التكلفة عليك', '$' + u.usd.toFixed(3)]]), el('div', 'mute', 'كل دولار بيخصم ' + f2(u.rate) + ' جنيه · الرصيد بينتهي يوم ' + askShow(r.ends)));
-    const a = el('div', 'row'), [l1, i1] = field('زوّد على رصيده بالجنيه', u.plan.monthly || '', 'topEgp'), b1 = el('button', 'go', 'اشحن'), [l2, i2] = field('الحد اليومي بالجنيه', u.daily, 'dayEgp'), b2 = el('button', '', 'احفظ الحد'); a.append(l1, b1, l2, b2);
-    act(b1, async () => { await api('topup', { id: u.id, egp: i1.value, req: rq }); return { text: 'اتشحن ' + f2(i1.value) + ' جنيه لـ ' + u.name }; }); act(b2, async () => { await api('setUser', { id: u.id, what: 'daily', value: i2.value }); return { text: 'الحد اليومي اتحفظ' }; });
-    const c = el('div', 'row'), b3 = el('button', '', u.active ? 'وقّف الحساب' : 'شغّل الحساب'); act(b3, async () => { await api('setUser', { id: u.id, what: u.active ? 'stop' : 'start' }); return { text: u.active ? 'الحساب اتوقف' : 'الحساب رجع شغال' }; }); c.append(b3); p.append(a, planBox(u, act), c);
-    if (o) { const g = el('details'), gs = el('summary', 'mute', 'ربط المحلات بسيستم البيع'), [w, get] = links(o, u.links.links), b5 = el('button', '', 'احفظ الربط'); gs.style.cssText = 'cursor:pointer;padding:8px 0'; b5.style.marginTop = '10px'; act(b5, async () => { await api('setUser', { id: u.id, what: 'links', links: get() }); return { text: 'الربط اتحفظ' }; }); g.append(gs, w, b5); p.append(g); }
-    out.push(p);
+  // جدول: سطر لكل شخص. التعديل في الخلية نفسها، ومفيش حاجة بتتحفظ غير لما المدير يشوف التغيير تحت السطر ويدوس «احفظ»
+  const pend = new Map(), saves = [];
+  const cell = (v, name, chk) => { const i = el('input', chk ? '' : 'n'); if (chk) { i.type = 'checkbox'; i.checked = v; } else { i.inputMode = 'decimal'; i.value = v; i.onfocus = () => i.select(); } i.setAttribute('aria-label', name); return i; };
+  const td = (x, c) => { const d = el('td', c || ''); d.append(x); return d; };
+  const grid = (heads, rows) => { const w = el('div', 'scroll'), T = el('table', 'bt'), h = el('thead'), tr = el('tr'); heads.forEach(x => tr.append(el('th', '', x))); h.append(tr); T.append(h, ...rows); w.append(T); return w; };
+  const under = (n, k) => { const tr = el('tr', 'more'), d = el('td'); d.colSpan = n; k.forEach(x => d.append(x)); tr.append(d); tr.hidden = true; return tr; };
+  // زراير بتعيد تحميل الجدول: لو في تعديل لسه ماتحفظش مايضيعش
+  const safe = (b, fn) => { act(b, fn); const go = b.onclick; b.onclick = () => { if (!pend.size) return go(); const s = pend.values().next().value.strip; s.querySelector('.stop').textContent = 'احفظ التعديل ده أو رجّعه الأول'; s.scrollIntoView({ block: 'center' }); }; };
+  const saveAll = async () => { const done = []; for (const [u, x] of pend) for (const [t, fn] of x.jobs) { try { await fn(); done.push(u.name + ': ' + t); } catch (e) { throw new Error((done.length ? 'اتحفظ ' + done.join('، ') + '. و' : '') + 'ماتحفظش لـ ' + u.name + ' (' + t + '): ' + e.message); } } return { text: 'اتحفظ ✓ ' + done.join('، ') }; };
+  const people = r.users.slice().sort((a, b) => b.active - a.active).map(u => {
+    const o = by[u.links.uid], rq = uid(), P = u.plan, B = el('tbody', u.active ? '' : 'offed'), tr = el('tr'), who = el('td', 'nm');
+    who.append(el('b', '', u.name + (u.active ? '' : ' (موقوف)')), el('div', 'mute', o ? o.role + ' · ' + o.shops.filter(s => u.links.links[s.id] !== '-').map(s => s.name + (u.links.links[s.id] ? '' : ' (من غير سيستم)')).join('، ') : l.err ? '' : 'مبقاش شغال في تطبيق الورديات'));
+    const bal = cell(u.balance, 'رصيد ' + u.name), day = cell(u.daily, 'الحد اليومي لـ ' + u.name), mon = cell(P.monthly || 0, 'الرصيد الشهري لـ ' + u.name), au = cell(P.auto, 'يتجدد أول كل شهر لـ ' + u.name, true);
+    const top = el('button', 'go', 'اشحن'), more = el('button', '', '⋯'); more.setAttribute('aria-label', 'باقي إعدادات ' + u.name); more.title = 'الربط والتجديد ووقف الحساب'; const bt = el('div', 'bts'); bt.append(top, more);
+    tr.append(who, td(bal), td(day), td(mon), td(au, 'c'), td(num(u.asks), 'n'), td('$' + u.usd.toFixed(2), 'n'), td(bt));
+    // التعديلات اللي لسه ماتحفظتش
+    const say = el('div'), stop = el('div', 'bad stop'), sv = el('button', 'go'), un = el('button', '', 'رجّع زي ما كان'), sr = el('div', 'bts'); sr.append(sv, un); const strip = under(8, [say, stop, sr]); strip.classList.add('chg'); saves.push(sv);
+    const look = () => {
+      const jobs = [], L = [], rd = (i, old, t) => { let n; try { n = i2n(i.value); if (n < 0 || n > 100000) throw 0; } catch (e) { i.classList.add('no'); L.push(['bad', t + ': اكتب رقم من 0 لـ 100,000']); return null; } i.classList.remove('no'); i.classList.toggle('ch', askR(n) !== askR(old)); return askR(n) === askR(old) ? null : askR(n); };
+      const b = rd(bal, u.balance, 'الرصيد'), d = rd(day, u.daily, 'الحد اليومي'), m = rd(mon, P.monthly || 0, 'الرصيد الشهري'), a = au.checked !== !!P.auto, mv2 = m == null ? P.monthly || 0 : m;
+      if (d != null) { L.push(['', 'الحد اليومي: من ' + f2(u.daily) + ' لـ ' + f2(d) + (d ? '' : ' (مفتوح من غير حد)')]); jobs.push(['الحد اليومي ' + f2(d), () => api('setUser', { id: u.id, what: 'daily', value: d })]); }
+      if (m != null || a) {
+        if (m != null) L.push(['', 'الرصيد الشهري: من ' + f2(P.monthly) + ' لـ ' + f2(m) + (m ? (P.monthly || u.active ? '' : '، والمساعد هيشتغل عنده تاني') : '، والمساعد هيتقفل عنده')]);
+        if (a) L.push(['', au.checked ? (mv2 ? 'هيتجدد لوحده أول كل شهر بـ ' + f2(mv2) + ' جنيه' : 'التجديد محتاج رصيد شهري أكبر من صفر') : 'مش هيتجدد لوحده']);
+        jobs.push([m != null ? 'الرصيد الشهري ' + f2(m) : 'التجديد', async () => { await api('setUser', { id: u.id, what: 'plan', monthly: mv2, auto: au.checked }); if (!u.active && P.monthly && mv2) await api('setUser', { id: u.id, what: 'stop' }); }]);
+      }
+      if (b != null) { const x = askR(b - u.balance); L.push(['', 'الرصيد هيبقى ' + f2(b) + ' بدل ' + f2(u.balance) + ' (' + (x > 0 ? 'زيادة ' : 'نقص ') + f2(Math.abs(x)) + ' جنيه)']); jobs.push(['الرصيد ' + f2(b), () => api('setUser', { id: u.id, what: 'balance', value: b })]); }
+      const bad = L.some(x => x[0]); say.replaceChildren(...L.map(x => el('div', x[0], x[1]))); stop.textContent = ''; strip.hidden = !L.length; if (L.length) pend.set(u, { jobs, bad, strip }); else pend.delete(u);
+      const all = [...pend.values()], no = all.some(x => x.bad); saves.forEach(x => { x.textContent = pend.size > 1 ? 'احفظ تعديلات ' + pend.size + ' أشخاص' : 'احفظ'; x.disabled = no; });
+    };
+    [bal, day, mon].forEach(i => { i.addEventListener('input', look); i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!strip.hidden) sv.focus(); } }); }); au.addEventListener('change', look);
+    act(sv, saveAll); un.onclick = () => { bal.value = u.balance; day.value = u.daily; mon.value = P.monthly || 0; au.checked = !!P.auto; look(); };
+    // الشحن: بيزوّد على الرصيد، وبيبان الرصيد هيبقى كام قبل ما يدوس
+    const [l1, i1] = field('زوّد على رصيد ' + u.name + ' بالجنيه', '', 'top-' + u.id), b1 = el('button', 'go', 'اشحن'), pv = el('div', 'mute'), r1 = el('div', 'row'), t1 = under(8, [r1, pv]); r1.append(l1, b1); const see = () => { let n = 0; try { n = i2n(i1.value); } catch (e) { /* لسه بيكتب */ } pv.textContent = n > 0 ? 'رصيده ' + f2(u.balance) + ' + ' + f2(n) + ' = ' + f2(u.balance + n) + ' جنيه' : 'رصيده دلوقتي ' + f2(u.balance) + ' جنيه، واللي هتكتبه بيتزوّد عليه'; b1.disabled = !(n > 0); }; i1.oninput = see; see();
+    safe(b1, async () => { const n = i2n(i1.value); await api('topup', { id: u.id, egp: n, req: rq }); return { text: 'اتشحن ' + f2(n) + ' جنيه لـ ' + u.name }; });
+    // الباقي: التجديد، والوقف، والربط
+    const inf = el('div', 'mute', 'كل دولار بيخصم ' + f2(u.rate) + ' جنيه · الرصيد بينتهي يوم ' + askShow(r.ends) + ' · ' + (P.paid ? 'رصيد الشهر ده متجدد ✓' : P.monthly ? 'رصيد الشهر ده لسه متجددش' : 'مفيش رصيد شهري')), c = el('div', 'bts'), b3 = el('button', '', u.active ? 'وقّف الحساب' : 'شغّل الحساب'), t2 = under(8, [inf, c]); c.append(b3);
+    safe(b3, async () => { await api('setUser', { id: u.id, what: u.active ? 'stop' : 'start' }); return { text: u.active ? 'حساب ' + u.name + ' اتوقف' : 'حساب ' + u.name + ' رجع شغال' }; });
+    if (!P.paid && P.monthly) { const n = el('button', 'go', 'جدّد رصيد الشهر (' + f2(P.monthly) + ')'); safe(n, async () => { await api('setUser', { id: u.id, what: 'renew' }); return { text: 'اتجدد ' + f2(P.monthly) + ' جنيه لـ ' + u.name }; }); c.prepend(n); }
+    if (o) { const [w, get] = links(o, u.links.links), b5 = el('button', '', 'احفظ الربط'); safe(b5, async () => { await api('setUser', { id: u.id, what: 'links', links: get() }); return { text: 'الربط اتحفظ' }; }); t2.firstChild.append(el('b', '', 'ربط المحلات بسيستم البيع'), w, b5); }
+    const tog = (b, t) => b.onclick = () => { const h = t.hidden; t1.hidden = t2.hidden = true; t.hidden = !h; top.setAttribute('aria-expanded', String(!t1.hidden)); more.setAttribute('aria-expanded', String(!t2.hidden)); if (!t1.hidden) i1.focus(); }; tog(top, t1); tog(more, t2);
+    B.append(tr, strip, t1, t2); return B;
   });
-  const q = el('section', 'panel'), f = el('label', '', 'الباقي رصيدهم صفر (المساعد مقفول عندهم). دوّر بالاسم أو الفرع'), fi = el('input'), box = el('div'); fi.id = 'ofind'; fi.value = ownFind; f.append(fi); box.style.cssText = 'display:grid;gap:8px'; q.append(f, box); out.push(q);
+  if (people.length) { const p = el('section', 'panel'); p.append(el('h2', '', 'الحسابات'), el('div', 'mute', 'غيّر الرقم في الجدول نفسه، وهتلاقي «احفظ» تحت السطر. خانة الرصيد بتغيّره كله، ولو عايز تزوّد عليه دوس «اشحن».'), grid(['الاسم', 'الرصيد', 'الحد اليومي', 'الشهري', 'يتجدد', 'أسئلة', 'التكلفة', ''], people)); out.push(p); }
+  const q = el('section', 'panel'), f = el('label', '', 'دوّر بالاسم أو الفرع، أو اكتب «مدير»'), fi = el('input'), box = el('div'); fi.id = 'ofind'; fi.value = ownFind; f.append(fi); q.append(el('h2', '', 'لسه مش متفعّلين'), el('div', 'mute', 'أي أونر أو مدير بيتضاف في تطبيق الورديات بيظهر هنا. اللي بتشغّله بيشوف كل أرقام محله هو بس (المبيعات والأرباح والموقف المالي).'), f, box); out.push(q);
+  // «جديد»: اللي ظهر بعد آخر مرة الجهاز ده فتح القايمة، لمدة أسبوع
+  const SEEN = 'mdq-own-seen', wait = l.owners.filter(o => !o.id); let seen = {}, base = true; try { seen = JSON.parse(localStorage.getItem(SEEN)) || {}; base = !localStorage.getItem(SEEN); } catch (e) { /* التخزين مقفول: من غير علامة */ }
+  if (l.owners.length) { l.owners.forEach(o => { if (!(o.uid in seen)) seen[o.uid] = base ? 0 : Date.now(); }); try { localStorage.setItem(SEEN, JSON.stringify(seen)); } catch (e) { /* نفس الكلام */ } }
+  const fresh = o => Date.now() - (seen[o.uid] || 0) < 7 * 864e5; wait.sort((a, b) => fresh(b) - fresh(a));
+  // تشغيل الكل مرة واحدة: العدد والإجمالي والأسامي الأول، وبعدها واحد واحد. السيرفر بيرفض أي حد اتفتحله حساب قبل كده، حتى لو موقوف
+  if (wait.length) {
+    const link = o => auto(o), tryN = o => o.shops.every(s => link(o)[s.id] === '-') || /(^| )(ال)?تجر[يب]/.test(askN(o.name)), miss = o => o.shops.some(s => !link(o)[s.id]), test = wait.filter(tryN), un = wait.filter(o => !tryN(o) && miss(o)), ok = wait.filter(o => !tryN(o) && !miss(o));
+    const b = el('button', 'go', 'شغّل الكل بـ 100 جنيه'), d = el('div'), sum = el('b'), names = el('div', 'mute'), cl = el('label'), ck = el('input'), g = el('button', 'go'), no = el('button', '', 'إلغاء'), bs = el('div', 'bts'), pr = el('div'); b.style.justifySelf = 'start'; d.hidden = true; d.style.cssText = 'display:grid;gap:10px;border:1px solid #1769C4;border-radius:12px;padding:14px'; pr.setAttribute('role', 'status');
+    ck.type = 'checkbox'; ck.style.cssText = 'width:22px;height:22px;flex:none;margin:0'; cl.style.cssText = 'display:flex;gap:10px;align-items:center;cursor:pointer'; cl.append(ck, 'شغّل كمان ' + num(un.length) + ' محلهم مالوش سيستم بيع معروف (هيشوفوا الورديات والفواتير بس): ' + un.map(o => o.name || 'من غير اسم').join('، ')); cl.hidden = !un.length;
+    const list = () => ok.concat(ck.checked ? un : []), show = () => { const L = list(), c = {}; L.forEach(o => { const k = askN(o.name); c[k] = (c[k] || 0) + 1; }); const dup = [...new Set(L.filter(o => c[askN(o.name)] > 1).map(o => o.name))]; sum.textContent = num(L.length) + ' شخص × 100 جنيه = ' + num(L.length * 100) + ' جنيه ($' + f2(L.length * 100 * EGP_USD) + ' من رصيدك المتاح ' + usd(r.api.free) + ')'; names.replaceChildren(el('div', '', 'كل واحد حده 50 جنيه في اليوم، ومن غير تجديد.'), el('div', '', L.map(o => (o.name || 'من غير اسم') + ' (' + o.shops.map(s => s.name).join('، ') + ')').join(' · ')), ...(dup.length ? [el('div', 'bad', 'أسامي متكررة، راجعها: ' + dup.join('، '))] : []), ...(test.length ? [el('div', '', 'مش داخلين (تجربة أو محلهم مخفي): ' + test.map(o => o.name || 'من غير اسم').join('، '))] : [])); g.textContent = 'أيوه، شغّل الـ ' + num(L.length); g.disabled = !L.length; };
+    ck.onchange = show; show(); bs.append(g, no); d.append(sum, names, cl, bs, pr); q.append(b, d); no.onclick = () => { d.hidden = true; b.hidden = false; };
+    safe(b, async () => {}); b.onclick = (f => () => { if (pend.size) return f(); d.hidden = false; b.hidden = true; })(b.onclick);
+    g.onclick = async () => {
+      if (pend.size) return b.onclick(); const L = list(), bad = []; let n = 0, row = 0, warn = []; g.disabled = no.disabled = ck.disabled = true; bulk = true;
+      for (const o of L) { pr.textContent = 'بيشغّل ' + num(n + bad.length + 1) + ' من ' + num(L.length) + '… ماتقفلش الصفحة'; try { const x = await openAcc('addOwner', { uid: o.uid, links: link(o), egp: 100, daily: 50 }, false, u => u.links && u.links.uid === o.uid); n++; row = 0; if (x.warn) warn.push(o.name); } catch (e) { bad.push((o.name || 'من غير اسم') + ' (' + e.message + ')'); if (!me || ++row === 3) break; } }
+      bulk = false; if (!me) return; const left = L.length - n - bad.length;
+      await bosses({ bad: bad.length || warn.length, text: 'اشتغل ' + num(n) + ' من ' + num(L.length) + ' بـ 100 جنيه.' + (bad.length ? ' ماشتغلش: ' + bad.join('، ') + '.' : '') + (left ? ' ووقفت قبل ' + num(left) + ' علشان في مشكلة. دوس تاني وهيكمّل على الباقي بس.' : '') + (warn.length ? ' راجع رصيد: ' + warn.join('، ') + ' (ممكن يكون 200).' : '') }).catch(() => { pr.textContent = 'خلص. افتح الشاشة تاني علشان تشوف النتيجة'; });
+    };
+  }
   const nz = x => askN(x), draw = () => {
-    ownFind = fi.value; const k = nz(ownFind), L = l.owners.filter(o => !o.id && (!k || nz(o.name + ' ' + o.shops.map(s => s.name).join(' ')).includes(k))); box.replaceChildren(...L.slice(0, 30).map(o => {
-      const g = el('details'), gs = el('summary'), [w, price] = priceRow('الرصيد الشهري بالجنيه', 500, ['oEgp', 'oDay']), [lk, get] = linkBox(o), b = el('button', 'go', 'شغّله لـ ' + (o.name || 'الحساب ده')); g.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:4px 14px'; gs.style.cssText = 'cursor:pointer;padding:10px 0'; gs.append(el('b', '', o.name || 'من غير اسم'), el('span', 'mute', ' · ' + o.role + ' · ' + o.shops.map(s => s.name).join('، ') + ' · 0 جنيه'));
-      const [al, ac] = autoBox(false), go = el('div'); go.style.cssText = 'display:grid;gap:12px;padding-bottom:12px'; go.append(el('div', 'mute', (o.name || 'الشخص ده') + ' هيشوف كل أرقام السيستم ده (المبيعات والأرباح والموقف المالي)'), lk, w, al, b); g.append(gs, go);
-      act(b, async () => { const x = await openAcc('addOwner', { uid: o.uid, links: get(), ...price() }, ac.checked, u => u.links && u.links.uid === o.uid); return { text: 'اشتغل عند ' + o.name + (x.warn || '. هيلاقي زرار «فهيم أفندي» في تطبيق مدقق Owners') }; }); return g;
-    }), ...(L.length > 30 ? [el('div', 'mute', 'في ' + num(L.length - 30) + ' كمان. اكتب الاسم علشان يظهر')] : L.length ? [] : [el('div', l.err ? 'bad' : 'mute', l.err ? 'قايمة المديرين والأونرز مش متاحة دلوقتي: ' + l.err : 'مفيش حد بالاسم ده')]));
-  }; fi.oninput = draw; draw();
+    ownFind = fi.value; const k = nz(ownFind), L = wait.filter(o => (!k || nz(o.name + ' ' + o.role + ' ' + o.shops.map(s => s.name).join(' ')).includes(k))), nm = o => o.name || 'من غير اسم';
+    const rows = L.slice(0, 100).map(o => {
+      const B = el('tbody'), tr = el('tr'), who = el('td', 'nm'), e = cell(100, 'رصيد ' + nm(o)), d = cell(50, 'الحد اليومي لـ ' + nm(o)), a = cell(false, 'يتجدد أول كل شهر لـ ' + nm(o), true), sys = el('button', 'sys'), b = el('button', 'go', 'شغّله'), [lk, get] = linkBox(o), wn = el('div', 'bad'), t = under(6, [wn, lk]); let sure = false;
+      const nb = el('b', '', nm(o)); if (fresh(o)) nb.append(el('span', 'new', 'جديد')); who.append(nb, el('div', 'mute', o.role + ' · ' + o.shops.map(s => s.name).join('، ')));
+      const miss = () => o.shops.filter(s => !get()[s.id]), tell = () => { const g = get(), on = [...new Set(Object.values(g).filter(v => v && v !== '-'))]; sys.textContent = miss().length ? 'اختار السيستم' : on.join('، ') || 'مخفي'; sys.classList.toggle('bad', miss().length > 0); sure = false; wn.textContent = ''; }; lk.addEventListener('change', tell); tell(); sys.onclick = () => { t.hidden = !t.hidden; };
+      safe(b, async () => { const n = i2n(e.value), y = i2n(d.value); if (n < 1 || n > 100000) throw new Error('المبلغ لازم بين 1 و 100,000 جنيه'); const x = await openAcc('addOwner', { uid: o.uid, links: get(), egp: askR(n), daily: y }, a.checked, u => u.links && u.links.uid === o.uid); return { text: 'اشتغل عند ' + nm(o) + ' برصيد ' + f2(n) + (x.warn || '. هيلاقي زرار «فهيم أفندي» في تطبيق مدقق Owners') }; });
+      const go = b.onclick; b.onclick = () => { const x = miss(); if (x.length && !sure) { t.hidden = false; sure = true; wn.textContent = x.map(s => s.name).join('، ') + ': مالوش سيستم معروف. اختاره من هنا، أو دوس «شغّله» تاني علشان يشتغل من غير مبيعات وأرباح'; return; } return go(); };
+      tr.append(who, td(e), td(d), td(a, 'c'), td(sys), td(b)); B.append(tr, t); return B;
+    });
+    box.replaceChildren(...(rows.length ? [grid(['الاسم', 'الرصيد', 'الحد اليومي', 'يتجدد', 'السيستم', ''], rows)] : [el('div', l.err ? 'bad' : 'mute', l.err ? 'قايمة المديرين والأونرز مش متاحة دلوقتي: ' + l.err : 'مفيش حد بالاسم ده')]), ...(L.length > 100 ? [el('div', 'mute', 'في ' + num(L.length - 100) + ' كمان. اكتب الاسم علشان يظهر')] : []));
+  }; fi.oninput = draw; draw(); q.append(box);
+  // كل 5 دقايق والشاشة ظاهرة: لو حد اتضاف في الورديات يظهر لوحده. ومابنحدّثش والمدير بيكتب أو فاتح حاجة
+  clearInterval(bossPoll); if (l.owners.length) { const had = new Set(l.owners.map(o => o.uid)); bossPoll = setInterval(async () => {
+    const idle = () => me && q.isConnected && !document.hidden && innerWidth > 0 && !bulk && !pend.size && !/^(INPUT|SELECT)$/.test(document.activeElement.tagName) && !$('sb').querySelector('.more:not([hidden])'); if (!idle()) return;
+    try { const x = (await api('owners')).owners.filter(o => !had.has(o.uid)); if (x.length && idle()) await bosses({ text: 'اتضاف جديد في تطبيق الورديات: ' + x.map(o => o.name).join('، ') }); } catch (e) { /* المرة الجاية */ }
+  }, 5 * 60000); }
   out.push(mv(m.moves, true)); $('sb').replaceChildren(...out); if (msg) $('side').scrollTop = 0;
 }
 const askN = t => String(t || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
