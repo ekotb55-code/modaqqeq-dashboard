@@ -149,7 +149,7 @@ async function api(action, d) {
   const dev = device(); let j;
   try { j = await (await fetch(SERVER, { method: 'POST', body: JSON.stringify({ ...d, action, token, device: dev }) })).json(); }
   catch (e) { throw new Error('مفيش اتصال. اتأكد من النت وجرب تاني'); }
-  if (!j.ok) { if (j.again && token) { token = ''; me = null; show('login'); if (APP) APP.again(); } throw new Error(j.error); }
+  if (!j.ok) { if (j.again && token) { token = ''; me = null; show('login'); if (viaOwners) { if (APP) reTicket(); else askAgain('الجلسة خلصت'); } } throw new Error(j.error); }
   return j;
 }
 
@@ -183,9 +183,15 @@ $('lf').onsubmit = async e => {
 
 // نفس تحويل اسم المستخدم اللي في تطبيق الورديات. الباسورد بيروح لجوجل على طول، ومبيعديش على سيرفر المساعد
 const ownMail = u => { if (u.includes('@')) return u.trim(); const x = u.trim().toLowerCase().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ''); return (/^[a-z0-9._-]+$/.test(x) ? x : 'ar-' + [...new TextEncoder().encode(x)].map(b => b.toString(16).padStart(2, '0')).join('')) + '@cashier.modaqqeq.app'; };
+// اللي جاي من مدقق Owners داخل أصلًا: عمره ما يتطلب منه إيميل ولا باسورد. لو الدخول فشل بيلاقي «جرّب تاني» بس
+let viaOwners = !!APP, tkWait = 0;
+function noPass(t, bad) { clearTimeout(tkWait); $('ou').parentNode.hidden = $('op').parentNode.hidden = $('of').lastElementChild.hidden = true; $('oe').className = bad ? 'bad' : 'mute'; $('oe').textContent = t; $('ob').hidden = !bad; $('ob').disabled = false; $('ob').textContent = APP ? 'جرّب تاني' : 'افتحه من مدقق Owners'; }
+function askAgain(t) { noPass(t, true); if (APP) APP.ready(); }
+function reTicket() { noPass('بندخّلك…'); tkWait = setTimeout(() => askAgain('المساعد مش بيرد دلوقتي'), 45000); APP.again(); }
+async function ticketIn(t) { noPass('بندخّلك…'); try { await ownIn({ ticket: t }); } catch (x) { askAgain(x.message); } }
 async function ownIn(d) { const r = await api('ownerIn', d); token = r.token; hist = []; tables = []; await enter(r.me); }
 $('of').onsubmit = async e => {
-  e.preventDefault(); const u = $('ou').value.trim(), p = $('op').value; $('oe').textContent = ''; if (!u || !p) return void ($('oe').textContent = 'اكتب اسم المستخدم وكلمة السر'); $('ob').disabled = true;
+  e.preventDefault(); if (viaOwners) return void (APP ? reTicket() : location.href = '../owners/'); const u = $('ou').value.trim(), p = $('op').value; $('oe').textContent = ''; if (!u || !p) return void ($('oe').textContent = 'اكتب اسم المستخدم وكلمة السر'); $('ob').disabled = true;
   try {
     let j; try { j = await (await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=AIzaSyCRCvSveuol7K9eQdDVTPEFundBVD8HtWs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ownMail(u), password: u.includes('@') ? p : 'mdq-' + p.trim() + '-shift', returnSecureToken: true }) })).json(); } catch (x) { throw new Error('مفيش اتصال. اتأكد من النت وجرب تاني'); }
     if (!j.idToken) throw new Error(/TOO_MANY/.test(j.error?.message) ? 'محاولات كتير. استنى شوية وجرب تاني' : /DISABLED/.test(j.error?.message) ? 'الأكونت ده متوقف' : 'اسم المستخدم أو كلمة السر غلط');
@@ -202,7 +208,7 @@ if (APP) {
   set(APP.zoom()); $('zm').onclick = () => set(z - 10, true); $('zp').onclick = () => set(z + 10, true);
   $('aa').onclick = () => { const off = $('zoom').hidden = !$('zoom').hidden; $('aa').setAttribute('aria-expanded', String(!off)); };
   appOn.ask = q => prefill(q);
-  appOn.ticket = async t => { try { await ownIn({ ticket: t }); $('oe').textContent = ''; } catch (x) { $('oe').textContent = x.message; } };
+  appOn.ticket = ticketIn; appOn.ticketErr = t => askAgain(t);
 }
 
 /* ---------- المقاس جوه الداشبورد: الشاشة على قد الكلام، وبتكبر معاه ---------- */
@@ -649,7 +655,7 @@ const askN = t => String(t || '').toLowerCase().replace(/[أإآ]/g, 'ا').repla
 /* ---------- البداية ---------- */
 (async () => {
   show('login');
-  if (MODE === 'own') { $('lf').hidden = true; $('of').hidden = false; const k = (location.hash.match(/^#t=([a-f0-9]{20,80})$/) || [])[1]; if (k) { history.replaceState(null, '', location.pathname + location.search); $('ob').disabled = true; $('oe').className = 'mute'; $('oe').textContent = 'بندخّلك…'; try { await ownIn({ ticket: k }); $('oe').textContent = ''; } catch (x) { $('oe').textContent = x.message; } $('oe').className = 'bad'; $('ob').disabled = false; } }
+  if (MODE === 'own') { $('lf').hidden = true; $('of').hidden = false; const k = (location.hash.match(/^#t=([a-f0-9]{20,80})$/) || [])[1]; if (k) { viaOwners = true; history.replaceState(null, '', location.pathname + location.search); await ticketIn(k); } else if (APP) reTicket(); }
   if (MODE === 'own' && me) try { const q = sessionStorage.getItem('mdq-q'); sessionStorage.removeItem('mdq-q'); if (q) prefill(q); } catch (e) { /* التخزين مقفول */ }
   if (APP) APP.ready();
   voice();
