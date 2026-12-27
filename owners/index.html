@@ -364,7 +364,9 @@ function draw() {
   $('v').replaceChildren(...(!D ? [wait('home', 'بنجيب أرقام محلاتك…', home)] : !D.shops.length && page !== 'me' ? [card(el('div', '', 'مفيش محلات على الأكونت ده. كلم مدقق')), btn('حسابي والخروج', () => go('me'))] : P[page]())); open.forEach(k => { const d = document.querySelector('#v details[data-k="' + k + '"]'); if (d) d.open = true; }); $('view').scrollTop = y;
 }
 function start() { D = ls.get('d'); page = 'home'; stack = []; draw(); home(); checkAsk(); }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S && D && Date.now() - D.at > 12e4) { home(); checkAsk(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S && D && Date.now() - D.at > 12e4) { home(); checkAsk(); } else if (!document.hidden && S && D && !ask.on) checkAsk(); });
+// لسه مش متفعّل والصفحة مفتوحة قدامه: نسأل كل دقيقة، علشان يظهرله من غير ما يقفلها
+setInterval(() => { if (!document.hidden && S && D && !ask.on) checkAsk(); }, 6e4);
 if (S) start(); else out();
 }
 </script>
