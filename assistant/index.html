@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>مساعد مدقق</title>
+<title>فهيم أفندي - مدقق</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#0E2A47">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,7 +39,7 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
   <button id="back" type="button" hidden aria-label="رجوع"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   <button id="aa" type="button" hidden aria-label="تكبير وتصغير" aria-expanded="false">أأ</button>
   <span class="mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/><path d="m7.8 10.6 1.9 1.9 3.6-3.8" stroke="#0F7B4F"/></svg></span>
-  <h1>مساعد مدقق<small id="who">مساعد ذكاء اصطناعي من مدقق</small></h1>
+  <h1>فهيم أفندي<small id="who">المساعد الذكي من مدقق</small></h1>
   <button id="fresh" type="button" hidden aria-label="سؤال جديد"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>سؤال جديد</span></button>
   <button id="past" type="button" hidden aria-label="سجل الأسئلة"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500"/><path d="M3.500 3.500v5h5M12 7.500V12l3 2"/></svg><span>السجل</span></button>
   <button id="wallet" type="button" hidden aria-label="الرصيد والحركات"><b class="n" id="bal"></b><span id="balSub"></span></button>
@@ -88,12 +88,21 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 #chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}#chips button{flex:none;border-radius:99px;font-weight:500;font-size:15px}
 #af{display:flex;gap:8px;background:#fff;border:1px solid #98A2B3;border-radius:16px;padding:7px}#af{align-items:flex-end}#t{border:0;flex:1;min-width:0;font:inherit;font-size:17px;line-height:1.55;color:inherit;background:none;padding:8px 10px;resize:none;height:70px;max-height:148px;overflow-y:auto;border-radius:10px}#pic{background:#E6F0FB;border:0;width:48px;min-height:48px;padding:0;display:grid;place-items:center;flex:none}#pv{display:flex;gap:8px;padding-bottom:8px}#pv[hidden]{display:none}#pv span{position:relative}#pv img,.q img{display:block;height:64px;border-radius:10px;border:1px solid var(--line)}.q img{height:auto;max-height:180px;max-width:100%;margin-bottom:6px}.fl{display:grid;align-content:center;height:64px;min-width:90px;max-width:210px;padding:0 14px;background:#fff;border:1px solid var(--line);border-radius:10px;line-height:1.35}.fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fl small{font-weight:400}#pv{flex-wrap:wrap;padding-top:8px}#pv button{position:absolute;top:-8px;inset-inline-start:-8px;min-height:28px;width:28px;padding:0;border-radius:50%;background:var(--navy);color:#fff;border:0;font-size:14px;line-height:1}#mic,#send{min-height:48px}#send{min-width:72px}@media(max-width:480px){#t{max-height:98px}.typing #chips,.typing #note{display:none}#af{flex-wrap:wrap}#t{order:-1;flex:1 0 100%}#send{margin-inline-start:auto;min-width:96px}}#send.stop{background:var(--bad);border-color:var(--bad)}#mic{background:#E6F0FB;border:0;width:48px;padding:0;display:grid;place-items:center;flex:none}#mic.on{background:var(--bad)}#mic.on svg{stroke:#fff}#vh{text-align:center;color:var(--bad);font-weight:600;font-size:15px;padding-bottom:8px}#vh[hidden]{display:none}
 .dots i{display:inline-block;width:8px;height:8px;margin:0 2px;border-radius:50%;background:var(--blue);animation:d 1s infinite alternate}.dots .step{margin-inline-start:8px;color:var(--mute);font-size:15px}.dots i:nth-child(2){animation-delay:.25s}.dots i:nth-child(3){animation-delay:.5s}@keyframes d{to{opacity:.2}}
+/* فهيم أفندي: على شمال فقاعة الرد، ولو الكلام طويل ياخد الكورنر والكلام يلف من تحته */
+.fb{--w:93px;--h:66px;position:relative;display:flow-root;background:#fff;border-radius:16px;overflow:hidden;padding:11px 14px;min-height:76px;max-width:640px;width:100%}
+.fb:not(.long){border-bottom-left-radius:0}.fb .g{float:left;width:var(--w);height:53px;margin:0 12px 0 -14px}
+.fb .k{position:absolute;left:0;top:0;width:var(--w);height:100%;background:var(--bg);box-shadow:-2px -2px 0 2px var(--bg)}.fb .k img{position:absolute;left:0;bottom:0;width:var(--w);height:var(--h);transform-origin:50% 100%}
+.fb .k::before,.fb .k::after{content:"";position:absolute;width:16px;height:16px;left:100%;top:0;background:radial-gradient(circle at 100% 100%,#fff 15.5px,var(--bg) 16px)}.fb .k::after{top:auto;bottom:0;background:radial-gradient(circle at 100% 0,#fff 15.5px,var(--bg) 16px)}
+.fb.long .k{height:var(--h);border-bottom-right-radius:16px}.fb.long .k::after{left:0;bottom:auto;top:100%;background:radial-gradient(circle at 100% 100%,#fff 15.5px,var(--bg) 16px)}
+.fb.wait .k img{animation:fh 1.8s ease-in-out infinite}@keyframes fh{0%,100%{transform:none}35%{transform:rotate(-1.4deg)}70%{transform:rotate(1.2deg)}}
+.u{justify-self:start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.u .q{max-width:none}.pf{flex:none;width:36px;height:36px;border-radius:11px;background:var(--blue);color:#fff;font-weight:700;font-size:17px;display:grid;place-items:center;overflow:hidden}.pf img{width:100%;height:100%;object-fit:cover}
+#hi{display:block;margin:0 auto 6px;width:173px;height:124px}.boxed #hi{width:120px;height:86px}#vh{align-items:center;justify-content:center;gap:10px}#vh:not([hidden]){display:flex}#vh img{width:67px;height:48px;flex:none}
 </style>
 <main id="chat" hidden>
-  <div id="log"><div id="in" aria-live="polite"><div id="empty"><h2>عايز تعرف إيه عن الفروع؟</h2><p class="mute">اكتب أو اتكلم، وابعت صورة أو ملف إكسل يحلله لك</p><details id="how" hidden><summary>إزاي أسأله؟</summary><ul><li>قول اسم المحل والمدة. بدل «المبيعات كام؟» قول <b id="howEx"></b></li><li>كمّل على نفس الكلام: «طب وأول امبارح؟» وهو فاكر إنت بتسأل عن إيه</li><li>بيرد بالكلام. لو عايز ملف قوله «ابعتهالي إكسل»</li><li>كل سؤال بيتخصم من رصيدك اللي فوق</li></ul></details></div></div></div>
+  <div id="log"><div id="in" aria-live="polite"><div id="empty"><img id="hi" alt="" src="fahim/welcome.webp"><h2>عايز تعرف إيه عن الفروع؟</h2><p class="mute">أنا فهيم أفندي، المساعد الذكي من مدقق. اكتب أو اتكلم، وابعت صورة أو ملف إكسل أحلله لك</p><details id="how" hidden><summary>إزاي أسأله؟</summary><ul><li>قول اسم المحل والمدة. بدل «المبيعات كام؟» قول <b id="howEx"></b></li><li>كمّل على نفس الكلام: «طب وأول امبارح؟» وهو فاكر إنت بتسأل عن إيه</li><li>بيرد بالكلام. لو عايز ملف قوله «ابعتهالي إكسل»</li><li>كل سؤال بيتخصم من رصيدك اللي فوق</li></ul></details></div></div></div>
   <div id="ask">
     <div id="chips"></div>
-    <div id="vh" role="status" hidden>سامعك، خد راحتك في الكلام. لما تخلص دوس «اسأل»</div>
+    <div id="vh" role="status" hidden><img id="vf" alt="" src="fahim/listen-ear.webp"><span>سامعك، خد راحتك في الكلام. لما تخلص دوس «اسأل»</span></div>
     <div id="tl" class="bad" role="alert" style="text-align:center;padding-bottom:8px" hidden></div>
     <div id="pv" hidden></div>
     <form id="af"><input type="file" id="pf" accept="image/*,.xlsx,.csv,.pdf" multiple hidden><button type="button" id="pic" aria-label="ارفق صورة أو ملف"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m20 11.500-8.300 8.300a5.200 5.200 0 0 1-7.400-7.400l8.600-8.600a3.500 3.500 0 0 1 4.900 4.900l-8.500 8.500a1.700 1.700 0 0 1-2.500-2.500l7.600-7.500"/></svg></button><button type="button" id="mic" aria-label="اتكلم" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1769C4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -158,9 +167,9 @@ const demo = null;
 function show(v) { micOff(); document.body.classList.toggle('in', v !== 'login'); for (const k of ['login', 'chat', 'side']) $(k).hidden = k !== v; if (v === 'login') $('wallet').hidden = $('past').hidden = $('fresh').hidden = true; if (v === 'chat') scroll(); }
 const low = () => me.role === 'owner' ? 50 : 1000;
 function paint() {
-  if (me.role === 'owner') $('empty').firstElementChild.textContent = 'عايز تعرف إيه عن ' + (me.branches.length > 1 ? 'محلاتك؟' : 'محلك؟');
+  if (me.role === 'owner') $('empty').querySelector('h2').textContent = 'عايز تعرف إيه عن ' + (me.branches.length > 1 ? 'محلاتك؟' : 'محلك؟');
   if (MODE === 'own') { $('how').hidden = false; $('howEx').textContent = '«مبيعات محل ' + (me.branches[0] || 'كذا') + ' امبارح كام؟»'; }
-  $('pic').hidden = !me.pics; $('past').hidden = !me.past; $('fresh').hidden = false; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = me.name + ' · مساعد ذكاء اصطناعي';
+  $('pic').hidden = !me.pics; $('past').hidden = !me.past; $('fresh').hidden = false; const boss = me.role === 'manager', w = $('wallet'); w.hidden = false; $('who').textContent = 'المساعد الذكي من مدقق · ' + me.name;
   if (boss) { $('bal').textContent = '$' + f2(me.monthUsd); $('balSub').textContent = 'استهلاك الشهر · الإدارة'; }
   else { $('bal').textContent = f2(me.balance); $('balSub').textContent = 'جنيه رصيدك'; w.classList.toggle('low', me.balance <= low()); }
   if (boss) w.classList.remove('low');
@@ -170,7 +179,7 @@ function paint() {
   const own = me.role === 'owner', on = own ? me.branches.filter(x => !me.off.includes(x)) : [], sh = [['ورديات امبارح', 'هات ورديات امبارح لكل محلاتي، والعجز والزيادة في كل وردية'], ['العجز والزيادة', 'مين الكاشيرية اللي عندهم عجز آخر 7 أيام؟ رتبهم من الأكبر'], ['مصروفات الورديات', 'مصروفات الورديات آخر 7 أيام']], n = on[0] || '';
   $('chips').replaceChildren(...dr, ...(own ? (n ? [['الموقف المالي', 'الموقف المالي لمحل ' + n + ' دلوقتي'], ['ليه اتغير؟', 'ليه الموقف المالي لمحل ' + n + ' اتغير عن امبارح؟'], ['مجمل ربح الشهر', 'مجمل الربح لمحل ' + n + ' من أول الشهر للنهارده'], ['مبيعات امبارح', 'مبيعات امبارح لمحل ' + n]] : []).concat(sh) : [['الموقف المالي دلوقتي', 'الموقف المالي لفرع ' + b + ' دلوقتي'], ['ليه الموقف اتغير؟', 'ليه الموقف المالي لفرع ' + b + ' اتغير عن امبارح؟'], ['قارنه بأول الشهر', 'قارن الموقف المالي لفرع ' + b + ' بأول الشهر'], ['مجمل ربح الشهر', 'مجمل الربح لفرع ' + b + ' من أول الشهر للنهارده'], ['90% من المبيعات', 'احسب 90% من مبيعات فرع ' + b + ' من أول الشهر'], ['إكسل لكل الفروع', 'ابعت لي إكسل بمبيعات كل الفروع من أول الشهر']]).map(([l, q]) => { const x = el('button', '', l); x.type = 'button'; x.onclick = () => ask(q); return x; }));
 }
-async function enter(m) { me = m; paint(); if (MODE === 'boss') { if (me.role !== 'manager') { token = ''; me = null; show('login'); throw new Error('الشاشة دي للمدير بس'); } return $('wallet').click(); } show('chat'); }
+async function enter(m) { me = m; paint(); if (MODE === 'boss') { if (me.role !== 'manager') { token = ''; me = null; show('login'); throw new Error('الشاشة دي للمدير بس'); } return $('wallet').click(); } $('hi').src = faceUrl(facePick('welcome', Date.now(), true)); show('chat'); }
 
 /* ---------- الدخول ---------- */
 let first = false;
@@ -220,6 +229,40 @@ function fit() {
 }
 if (boxed) { document.body.classList.add('boxed'); const o = new ResizeObserver(fit); ['#top', '#in', '#ask', '#lf', '#of', '#side>div'].forEach(q => { const x = document.querySelector(q); if (x) o.observe(x); }); }
 
+/* ---------- فهيم أفندي: تعبير واحد لكل رد، حسب نتيجته ---------- */
+const FACES = {'welcome': ['welcome', 'happy', 'thumbsup'], 'idle': ['tea-sip', 'friendly', 'kind', 'calm'], 'sleep': ['sleepy', 'cheek'], 'listen': ['listen-ear', 'listen-smile', 'listen-tilt', 'listen-alert'], 'think': ['writing', 'think-up', 'think-temple', 'think-cheek'], 'talk': ['tea-explain', 'explain', 'talk', 'point-up'], 'good': ['tea-laugh', 'laugh', 'approve', 'thumbsup', 'ok', 'laugh2'], 'short': ['tea-serious', 'suspicious', 'serious', 'think-cheek'], 'big': ['tea-shocked', 'shocked', 'surprised', 'worried'], 'report': ['report', 'point-side'], 'tip': ['tea-explain', 'idea', 'point-up'], 'nodata': ['shrug', 'search-book', 'sorry-open'], 'error': ['oops', 'sorry', 'sad'], 'nobal': ['tea-sad', 'sad-down', 'sad'], 'thanks': ['shy', 'ok'], 'greet': ['tea-friendly', 'tea-cheers', 'tea-offer', 'tea-chat'], 'longwait': ['tea-stir', 'tea-blow', 'tea-sip']};
+const faceUrl = n => 'fahim/' + n + '.webp';
+let lastFace = '';
+// ثابت لنفس الكلام (علشان السجل يفتح بنفس التعبير)، ومش بيتكرر في ردين ورا بعض
+function facePick(k, key, live) { const l = FACES[k] || FACES.talk; let i = 0; for (const c of String(key)) i = (i * 31 + c.charCodeAt(0)) >>> 0; i %= l.length; if (live && l.length > 1 && l[i] === lastFace) i = (i + 1) % l.length; if (live) lastFace = l[i]; return l[i]; }
+const plain = t => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+function mood(q, r) {
+  const Q = plain(q).trim(), A = plain(r.answer), top = A.slice(0, 170), docs = (r.files || []).some(f => f.kind !== 'links' && f.kind !== 'chart') || (r.cards || []).some(c => c.excel);
+  if (Q.length < 45 && !docs && !/\d/.test(A)) { if (/شكرا|متشكر|تسلم|الله ينور|يعطيك العافيه/.test(Q)) return 'thanks'; if (/^(صباح|مساء|السلام عليكم|سلام عليكم|اهلا|ازيك|عامل ايه|هاي)/.test(Q)) return 'greet'; }
+  const clean = /(مفيش|مافيش|من غير|بدون)( اي)? عجز/.test(A); let big = 0;
+  if (!clean) for (const m of A.matchAll(/عجز[^\d\n]{0,28}([\d,]+(?:\.\d+)?)/g)) big = Math.max(big, Number(m[1].replace(/,/g, '')) || 0);
+  if (docs) return 'report';
+  if (!clean && /معرفتش|مقدرتش|ماقدرتش|مالقيتش|ملقتش|ملقيتش|مش لاقي|مفيش|مافيش|مش متاح|مش ظاهر|رجع(ت)? فاضي/.test(top) && !big) return 'nodata';
+  if (big >= 500 || /خسار|خسران/.test(A)) return 'big';
+  if (big) return 'short';
+  if (/خد بالك|نصيحتي|قرب(ت)? يخلص|هيخلص|لازم تراجع|محتاج مراجعه/.test(A)) return 'tip';
+  if (clean || (/(مبيعات|ربح|ايراد|تحصيل|صافي|الموقف)/.test(A) && /زاد|اعلي|ارتفع|احسن|ممتاز/.test(A) && !/مصروف|قل(ت)? |اقل|نزل/.test(A))) return 'good';
+  return 'talk';
+}
+function fahim(k, key, body, live) {
+  const b = el('div', 'fb'), g = el('span', 'g'), s = el('span', 'k'), m = el('img'); m.alt = ''; s.append(m); b.append(s, g, body);
+  b.face = (kind, x) => { m.src = faceUrl(facePick(kind, x, live)); }; b.face(k, key);
+  if (self.ResizeObserver) new ResizeObserver(() => b.classList.toggle('long', b.offsetHeight > 96)).observe(b); return b;
+}
+let myPic = null;
+function userRow(bub) {
+  const u = el('div', 'u'), p = el('span', 'pf'); p.setAttribute('aria-hidden', 'true');
+  if (myPic === null) { try { myPic = APP && typeof APP.photo === 'function' ? String(APP.photo() || '') : ''; } catch (e) { myPic = ''; } if (!/^data:image\/(jpeg|png|webp);base64,/.test(myPic)) myPic = ''; }
+  if (myPic) { const i = el('img'); i.alt = ''; i.src = myPic; p.append(i); } else p.textContent = (me && me.name || '').trim().slice(0, 1) || '؟';
+  u.append(p, bub); return u;
+}
+const WAITS = ['ثانية واحدة، براجع الرقم مرتين…', 'بقلّب في الدفاتر…', 'خليني أتأكد الأول…']; let waitN = 0;
+
 /* ---------- المحادثة ---------- */
 function scroll() { const l = $('log'); requestAnimationFrame(() => l.scrollTop = l.scrollHeight); }
 const cell = v => typeof v === 'number' ? f2(v) : v == null ? '-' : v;
@@ -255,7 +298,7 @@ function idle() { busy = false; asking = null; $('send').textContent = 'اسأل
 // بيوقف السؤال فورًا على الشاشة، وبيبلّغ السيرفر يقف قبل الخطوة الجاية. السؤال بيرجع للخانة علشان يتعدّل
 function stopAsk() {
   const run = asking; if (!run) return; run.off = true; if (run.pics && !pics.length) { pics = run.pics; drawPics(); } const w = document.querySelector('#in .a:last-child .dots'), q = [...document.querySelectorAll('#in .q')].pop();
-  if (w) w.replaceWith(el('div', 'mute', 'وقّفت السؤال')); idle(); if (!$('t').value && q) { $('t').value = q.textContent; grow(); }
+  if (w) { const f = w.closest('.fb'); if (f) { f.classList.remove('wait'); f.face('idle', run.req); } w.replaceWith(el('div', 'mute', 'وقّفت السؤال')); } idle(); if (!$('t').value && q) { $('t').value = q.textContent; grow(); }
   api('stop', { req: run.req }).catch(() => {}).then(() => setTimeout(async () => { if (!busy && me) try { me = (await api('me')).me; paint(); } catch (e) {} }, 8000));
 }
 // ملف الإكسل: بيتقري على الجهاز، والجداول بتفضل مع المحادثة لحد ما تتشال
@@ -318,17 +361,17 @@ document.addEventListener('dragover', e => { if (me && me.pics) e.preventDefault
 document.addEventListener('drop', e => { if (me && me.pics && !$('chat').hidden && e.dataTransfer.files.length) { e.preventDefault(); addPics(e.dataTransfer.files); } });
 async function ask(q, raw) {
   q = q.trim(); if (!q && pics.length) q = 'شوف الصورة دي وجاوبني عليها'; if (!q && files.length && !busy) q = 'حلل الملف ده وقول لي أهم النتايج'; if (!q || busy) return; micOff(); $('tl').hidden = q.length <= 1000; if (q.length > 1000) return void ($('tl').textContent = 'السؤال طويل شوية. اختصره أو قسّمه على سؤالين'); busy = true; const run = asking = { req: uid() }; $('send').textContent = 'وقّف'; $('send').classList.add('stop'); $('t').value = ''; grow(); voiceDone(); $('empty').hidden = true; document.body.classList.add('talk');
-  const bub = el('div', 'q', q); $('in').append(bub); const sent = run.pics = pics; pics = []; drawPics(); const show1 = () => sent.slice().reverse().forEach(p => { if (/^data:application/.test(p)) return bub.prepend(el('div', '', '[ملف PDF]')); const m = el('img'); m.src = p; m.alt = 'الصورة اللي اتبعتت'; bub.prepend(m); }); show1(); const a = el('div', 'a'), w = el('div', 'dots'); w.setAttribute('aria-label', 'بيجيب الأرقام'); w.append(el('i'), el('i'), el('i')); const lab = el('span', 'step'); w.append(lab); a.append(w); $('in').append(a); scroll();
+  const bub = el('div', 'q', q); $('in').append(userRow(bub)); const sent = run.pics = pics; pics = []; drawPics(); const show1 = () => sent.slice().reverse().forEach(p => { if (/^data:application/.test(p)) return bub.prepend(el('div', '', '[ملف PDF]')); const m = el('img'); m.src = p; m.alt = 'الصورة اللي اتبعتت'; bub.prepend(m); }); show1(); const a = el('div', 'a'), w = el('div', 'dots'); w.setAttribute('aria-label', 'بيجيب الأرقام'); w.append(el('i'), el('i'), el('i')); const lab = el('span', 'step'); w.append(lab); const slow = sent.length || files.length || /تقرير|[إا]كسل|كل الفروع|ملخص|قارن|حلل|الشهر|السنة/.test(q), fb = fahim(slow ? 'longwait' : 'think', run.req, w, true); lab.textContent = slow ? 'الطلب ده كبير شوية، هشرب الشاي على ما يخلص…' : WAITS[waitN++ % 3]; fb.classList.add('wait'); a.append(fb); $('in').append(a); scroll();
   // بيعمل إيه دلوقتي
   const tick = async () => { if (asking !== run || DEMO) return; try { const p = await api('prog', { req: run.req }); if (asking === run && p.step) lab.textContent = p.step + '…'; } catch (e) { return; } setTimeout(tick, 3500); }; setTimeout(tick, 2500);
   try {
     const r = await api('ask', { text: q, voice: !!raw, pics: sent, files, req: run.req, history: hist.slice(-14), prev: tables.slice(-8) }); if (run.off) return;
-    hist.push({ role: 'user', text: q + (sent.length ? ' (بعت معاه صورة)' : '') }, { role: 'assistant', text: r.answer + ((r.files || []).some(x => x.kind !== 'links') ? '\n(طلع مع الرد ملف: ' + r.files.filter(x => x.kind !== 'links').map(x => x.name).join('، ') + ')' : ''), cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.remove(); a.append(el('div', 'say', r.answer)); (r.files || []).forEach(x => a.append(fileCard(x))); r.cards.forEach(c => a.append(card(c))); remember(r.cards);
+    hist.push({ role: 'user', text: q + (sent.length ? ' (بعت معاه صورة)' : '') }, { role: 'assistant', text: r.answer + ((r.files || []).some(x => x.kind !== 'links') ? '\n(طلع مع الرد ملف: ' + r.files.filter(x => x.kind !== 'links').map(x => x.name).join('، ') + ')' : ''), cards: r.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }); w.replaceWith(el('div', 'say', r.answer)); fb.classList.remove('wait'); fb.face(mood(q, r), q + r.answer); (r.files || []).forEach(x => a.append(fileCard(x))); r.cards.forEach(c => a.append(card(c))); remember(r.cards);
     const f = el('div', 'foot mute'); if (me.role !== 'manager') f.append('اتخصم ' + f2(r.charge) + ' جنيه' + (DEMO ? ' (تقديري)' : ''));
     if (tts || APP || self.speechSynthesis) { const s = el('button', '', 'اسمع الرد'); s.type = 'button'; s.onclick = () => { if (s.dataset.on) return hush(); hush(); const u = speak(r.answer), off = () => { delete s.dataset.on; s.textContent = 'اسمع الرد'; }; if (!u) return; s.dataset.on = 1; s.textContent = 'وقّف الصوت'; quiet = off; u.onend = u.onerror = () => { if (quiet === off) { quiet = null; off(); } }; }; f.append(s); } a.append(f);
     const old = me.balance; me.balance = r.balance; me.today = r.today; if (me.role === 'manager') me = (await api('me')).me; paint();
     if (me.role !== 'manager' && old > low() && me.balance <= low()) a.append(el('div', 'bad', 'رصيدك قرب يخلص. تواصل مع مدقق علشان تشحن.'));
-  } catch (x) { if (run.off) return; w.remove(); a.append(el('div', 'say bad', x.message)); if (!$('t').value) { $('t').value = q; grow(); } if (!pics.length) { pics = sent; drawPics(); } }
+  } catch (x) { if (run.off) return; w.replaceWith(el('div', 'say bad', x.message)); fb.classList.remove('wait'); fb.face(/رصيد/.test(x.message) ? 'nobal' : 'error', x.message); if (!$('t').value) { $('t').value = q; grow(); } if (!pics.length) { pics = sent; drawPics(); } }
   idle(); const l = $('log'); requestAnimationFrame(() => l.scrollTop += a.previousSibling.getBoundingClientRect().top - l.getBoundingClientRect().top - 12);
 }
 // الخانة بتكبر مع الكلام لحد 5 سطور (3 على الموبايل)، وبعدها بتتحرك جواها
@@ -422,7 +465,7 @@ async function voice() {
   $('mic').onclick = () => {
     if (on) return end();
     if (busy) return; hush();
-    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vh').hidden = false; typing(true); listen();
+    on = true; said = voiceRaw() || T.value; if (!voiceRaw()) { full = said; shown = said; } heard = Date.now(); fails = 0; T.readOnly = true; T.placeholder = 'سامعك…'; $('mic').classList.add('on'); $('mic').setAttribute('aria-label', 'وقّف التسجيل'); $('vf').src = faceUrl(facePick('listen', Date.now(), true)); $('vh').hidden = false; typing(true); listen();
   };
   voiceDone = () => { full = ''; shown = ''; };
   micOff = () => { if (on) end(); };
@@ -546,7 +589,7 @@ async function pastOpen(id) {
     const x = await api('pastOne', { id }), again = el('button', 'go', 'اسأله تاني بأرقام دلوقتي'), on = el('button', '', 'كمّل عليه'), w = el('div', 'foot');
     again.type = on.type = 'button'; if (MODE !== 'boss') w.append(again, on);
     again.onclick = () => { paint(); show('chat'); $('t').value = x.q.replace(/ \(معاه (صورة|ملف).*$/, ''); grow(); $('t').focus(); };
-    on.onclick = () => { paint(); show('chat'); $('empty').hidden = true; document.body.classList.add('talk'); const a = el('div', 'a'); tables = []; remember(x.cards); a.append(el('div', 'say', x.a), ...(x.files || []).map(fileCard), ...x.cards.map(card), el('div', 'mute', 'من السجل، ' + when(x.at))); $('in').append(el('div', 'q', x.q), a); hist = [{ role: 'user', text: x.q }, { role: 'assistant', text: x.a, cards: x.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }]; scroll(); $('t').focus(); };
+    on.onclick = () => { paint(); show('chat'); $('empty').hidden = true; document.body.classList.add('talk'); const a = el('div', 'a'); tables = []; remember(x.cards); a.append(fahim(mood(x.q, { answer: x.a, files: x.files, cards: x.cards }), x.q + x.a, el('div', 'say', x.a)), ...(x.files || []).map(fileCard), ...x.cards.map(card), el('div', 'mute', 'من السجل، ' + when(x.at))); $('in').append(userRow(el('div', 'q', x.q)), a); hist = [{ role: 'user', text: x.q }, { role: 'assistant', text: x.a, cards: x.cards.map(c => c.title + '، ' + c.period + '، ' + c.big.label + ' ' + f2(c.big.value)) }]; scroll(); $('t').focus(); };
     out.replaceChildren(bk, el('div', 'mute', (x.name ? x.name + ' · ' : '') + 'النتيجة دي بأرقام ' + when(x.at)), el('div', 'q', x.q), el('div', 'say', x.a), ...(x.files || []).map(fileCard), ...x.cards.map(card), w);
   } catch (e) { if (me) out.replaceChildren(bk, el('div', 'bad', e.message)); }
 }
@@ -617,7 +660,7 @@ function bossTabs(own, store) { const w = el('div', 'who'); w.setAttribute('role
 async function bosses(msg) {
   const [st, r, m, l] = await Promise.all([api('users'), api('users', { own: true }), api('moves', { own: true }), api('owners').catch(x => { if (!me) throw x; return { owners: [], choices: [], err: x.message }; })]), out = [], num = x => x.toLocaleString('en-US');
   const act = (b, fn) => b.onclick = async () => { const t0 = b.textContent; b.disabled = true; b.textContent = 'لحظة…'; try { await bosses(await fn()); } catch (x) { await bosses({ text: x.message, bad: 1 }).catch(() => { b.disabled = false; b.textContent = t0; }); } };
-  const t = el('section', 'panel'), mine = r.users.reduce((s, u) => s + u.usd, 0); t.append(el('h2', '', 'مساعد مدقق للمديرين والأونرز'), kv([['شغال عندهم', num(r.users.filter(u => u.active).length) + ' / ' + num(l.owners.length)], ['استهلاكهم الشهر ده', '$' + f2(mine)], ['استهلاك المساعد كله', '$' + f2(r.total)], ['محتاج تجديد', num(r.users.filter(u => u.active && !u.plan.paid).length)]])); out.splice(0, 0, meter(r.api, act), bossTabs(r.users.length, st.users.filter(u => u.role !== 'manager').length)); $('bal').textContent = usd(r.api.free); $('balSub').textContent = 'متاح للبيع'; out.push(t); if (msg) { const n = el('div', 'panel ' + (msg.bad ? 'bad' : 'good'), msg.text); out.unshift(n); }
+  const t = el('section', 'panel'), mine = r.users.reduce((s, u) => s + u.usd, 0); t.append(el('h2', '', 'فهيم أفندي للمديرين والأونرز'), kv([['شغال عندهم', num(r.users.filter(u => u.active).length) + ' / ' + num(l.owners.length)], ['استهلاكهم الشهر ده', '$' + f2(mine)], ['استهلاك المساعد كله', '$' + f2(r.total)], ['محتاج تجديد', num(r.users.filter(u => u.active && !u.plan.paid).length)]])); out.splice(0, 0, meter(r.api, act), bossTabs(r.users.length, st.users.filter(u => u.role !== 'manager').length)); $('bal').textContent = usd(r.api.free); $('balSub').textContent = 'متاح للبيع'; out.push(t); if (msg) { const n = el('div', 'panel ' + (msg.bad ? 'bad' : 'good'), msg.text); out.unshift(n); }
   // ربط كل محل بسيستم البيع: لوحده بالاسم المتسجل في الورديات. ولو محلين على نفس السيستم بيفضل واحد والباقي يتخفي، علشان الأرقام ما تتجمعش مرتين
   const auto = o => {
     const v = {}, by = {}; o.shops.forEach(s => { v[s.id] = s.guess; if (s.guess && s.guess !== '-') (by[s.guess] = by[s.guess] || []).push(s); });
@@ -645,7 +688,7 @@ async function bosses(msg) {
     ownFind = fi.value; const k = nz(ownFind), L = l.owners.filter(o => !o.id && (!k || nz(o.name + ' ' + o.shops.map(s => s.name).join(' ')).includes(k))); box.replaceChildren(...L.slice(0, 30).map(o => {
       const g = el('details'), gs = el('summary'), [w, price] = priceRow('الرصيد الشهري بالجنيه', 500, ['oEgp', 'oDay']), [lk, get] = linkBox(o), b = el('button', 'go', 'شغّله لـ ' + (o.name || 'الحساب ده')); g.style.cssText = 'border:1px solid var(--line);border-radius:12px;padding:4px 14px'; gs.style.cssText = 'cursor:pointer;padding:10px 0'; gs.append(el('b', '', o.name || 'من غير اسم'), el('span', 'mute', ' · ' + o.role + ' · ' + o.shops.map(s => s.name).join('، ') + ' · 0 جنيه'));
       const [al, ac] = autoBox(false), go = el('div'); go.style.cssText = 'display:grid;gap:12px;padding-bottom:12px'; go.append(el('div', 'mute', (o.name || 'الشخص ده') + ' هيشوف كل أرقام السيستم ده (المبيعات والأرباح والموقف المالي)'), lk, w, al, b); g.append(gs, go);
-      act(b, async () => { const x = await openAcc('addOwner', { uid: o.uid, links: get(), ...price() }, ac.checked, u => u.links && u.links.uid === o.uid); return { text: 'اشتغل عند ' + o.name + (x.warn || '. هيلاقي زرار «مساعد مدقق» في تطبيق مدقق Owners') }; }); return g;
+      act(b, async () => { const x = await openAcc('addOwner', { uid: o.uid, links: get(), ...price() }, ac.checked, u => u.links && u.links.uid === o.uid); return { text: 'اشتغل عند ' + o.name + (x.warn || '. هيلاقي زرار «فهيم أفندي» في تطبيق مدقق Owners') }; }); return g;
     }), ...(L.length > 30 ? [el('div', 'mute', 'في ' + num(L.length - 30) + ' كمان. اكتب الاسم علشان يظهر')] : L.length ? [] : [el('div', l.err ? 'bad' : 'mute', l.err ? 'قايمة المديرين والأونرز مش متاحة دلوقتي: ' + l.err : 'مفيش حد بالاسم ده')]));
   }; fi.oninput = draw; draw();
   out.push(mv(m.moves, true)); $('sb').replaceChildren(...out); if (msg) $('side').scrollTop = 0;

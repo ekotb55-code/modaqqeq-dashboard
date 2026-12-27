@@ -13,7 +13,7 @@
       'body[data-tab="ask"] main{padding-bottom:10px}#askSec iframe{display:block;width:100%;height:340px;border:1px solid #DDE3EB;border-radius:16px;background:#F4F6F9}' +
       '@media(max-width:800px){#askSec iframe{border-radius:12px}}';
     document.head.appendChild(st);
-    b = document.createElement('button'); b.className = 'tab'; b.id = 'tabAsk'; b.textContent = '💬 مساعد مدقق'; b.onclick = () => window.showTab('ask'); tabs.appendChild(b);
+    b = document.createElement('button'); b.className = 'tab'; b.id = 'tabAsk'; b.textContent = '💬 فهيم أفندي'; b.onclick = () => window.showTab('ask'); tabs.appendChild(b);
     sec = document.createElement('div'); sec.id = 'askSec'; sec.className = 'hidden'; main.appendChild(sec);
   }
   // الشاشة على قد الكلام: بتبدأ صغيرة وتكبر مع المحادثة لحد آخر الشاشة المتاحة، وبعدها الكلام بيتحرك جواها
@@ -46,7 +46,7 @@
     if (!sec.firstChild) {
       window.__askWho = String(me || '').trim();
       const f = document.createElement('iframe');
-      f.src = '../assistant/?v=28'; f.title = 'مساعد مدقق'; f.allow = 'microphone; web-share; clipboard-write';
+      f.src = '../assistant/?v=29'; f.title = 'فهيم أفندي'; f.allow = 'microphone; web-share; clipboard-write';
       sec.appendChild(f);
     }
     size();

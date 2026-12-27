@@ -10,7 +10,7 @@
     if (boss() && !b) {
       // زرار زيادة في الشريط: التبويبات تنزل سطر لوحدها علشان ميخرجش برة الشاشة
       const st = document.createElement('style'); st.textContent = '@media (min-width:1321px) and (max-width:2060px){.hbar{flex-wrap:wrap;row-gap:4px}.nav{order:10;width:100%;justify-content:center}.team-page{height:calc(100vh - 128px)}}'; document.head.append(st);
-      b = document.createElement('button'); b.id = 'navAsk'; b.innerHTML = '<i>🤖</i><span>المساعد</span>'; b.onclick = () => window.page('ask'); nav.append(b);
+      b = document.createElement('button'); b.id = 'navAsk'; b.innerHTML = '<i>🤖</i><span>فهيم أفندي</span>'; b.onclick = () => window.page('ask'); nav.append(b);
       box = document.createElement('div'); box.id = 'pageAsk'; box.className = 'main hidden'; box.style.display = 'block'; box.style.padding = '10px'; after.after(box);
     }
     if (b) b.classList.toggle('hidden', !boss());
@@ -21,7 +21,7 @@
     if (!b) return;
     const on = p === 'ask' && boss(); box.classList.toggle('hidden', !on); box.style.display = on ? 'block' : 'none'; b.classList.toggle('on', on);
     if (!on) return;
-    if (!box.firstChild) { const f = document.createElement('iframe'); f.src = 'assistant/?owners=1&v=28'; f.title = 'مساعد مدقق لأصحاب المحلات'; f.style.cssText = 'width:100%;border:0;border-radius:16px;display:block;background:#F4F6F9'; box.append(f); }
+    if (!box.firstChild) { const f = document.createElement('iframe'); f.src = 'assistant/?owners=1&v=29'; f.title = 'فهيم أفندي لأصحاب المحلات'; f.style.cssText = 'width:100%;border:0;border-radius:16px;display:block;background:#F4F6F9'; box.append(f); }
     size();
   };
   window.addEventListener('resize', size);

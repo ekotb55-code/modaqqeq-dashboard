@@ -178,7 +178,7 @@ async function loadPrices(sid, day, tick) { for (let i = 0; i < 20; i++) { const
 
 /* ---------- التنقل ---------- */
 let page = 'home', arg = null, stack = [], shopSel = ls.get('shop') || '', hd = 7, hc = '', er = 't', ds = 'new', fd = '';
-const TI = { home: 'مدقق Owners', shifts: 'ورديات النهارده', history: 'سجل الورديات', shift: 'تفاصيل الوردية', expenses: 'المصروفات', diffs: 'العجز والزيادة', fin: 'الموقف المالي', me: 'حسابي', guide: 'إزاي تسأل المساعد', news: 'إيه الجديد' };
+const TI = { home: 'مدقق Owners', shifts: 'ورديات النهارده', history: 'سجل الورديات', shift: 'تفاصيل الوردية', expenses: 'المصروفات', diffs: 'العجز والزيادة', fin: 'الموقف المالي', me: 'حسابي', guide: 'إزاي تسأل فهيم أفندي', news: 'إيه الجديد' };
 const IC = { home: 'M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z', shifts: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18', expenses: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6', diffs: 'M12 4v16M5 8h14M5 8l-2 6h4zM19 8l-2 6h4z', fin: 'M4 20V10M10 20V4M16 20v-8M21 20H3' };
 const go = (p, a, back) => { if (!back) stack.push([page, arg, $('view').scrollTop]); page = p; arg = a; draw(); $('view').scrollTop = 0; };
 const tab = p => { stack = []; page = p; arg = null; draw(); $('view').scrollTop = 0; };
@@ -215,7 +215,7 @@ const P = {
     const top = card(el('h2', '', (h < 12 ? 'صباح الفل' : 'مساء الفل') + (D.name ? ' يا ' + D.name.trim().split(/\s+/)[0] : '')), el('div', 'mute', dName(D.today) + (busy.home ? ' · بيتحدّث…' : ' · آخر تحديث ' + T(D.at))), el('div', 'mute', 'مبيعات النهارده'), el('div', 'big', num(sales.length ? money(sum(sales, x => x)) : '—'), sales.length ? ' ج' : ''), el('div', 'mute', sales.length ? (sales.length === 1 ? 'من وردية واحدة اتراجعت' : sales.length === 2 ? 'من ورديتين اتراجعوا' : 'من ' + sales.length + (sales.length < 11 ? ' ورديات اتراجعت' : ' وردية اتراجعت')) : 'بتظهر لما المحاسب يراجع أول وردية')); top.classList.add('hero'); o.push(top);
     if (errs.home) o.push(el('div', 'note', errs.home));
     o.push(...promo());
-    if (ask.on) { const b = tap(() => openAsk(), el('h3', '', 'مساعد مدقق'), el('div', '', busy.ask ? 'بيفتح…' : 'اسأل بالصوت أو بالكتابة عن محلاتك')); b.style.cssText = 'background:#1769C4;color:#fff'; b.disabled = !!busy.ask; o.push(b); if (errs.ask) o.push(el('div', 'note', errs.ask)); }
+    if (ask.on) { const b = tap(() => openAsk(), el('h3', '', 'فهيم أفندي'), el('div', '', busy.ask ? 'بيفتح…' : 'اسأل بالصوت أو بالكتابة عن محلاتك')); b.style.cssText = 'background:#1769C4;color:#fff'; b.disabled = !!busy.ask; o.push(b); if (errs.ask) o.push(el('div', 'note', errs.ask)); }
     const al = [...s.flatMap(x => x.ledger.filter(l => l.kind === 'shortage' && l.amount >= 50 && [D.today, D.yest].includes(l.day)).map(l => 'عجز ' + money(l.amount) + ' ج في وردية ' + l.cashier + (l.day === D.yest ? ' (امبارح)' : '') + tag(x.name))), ...s.flatMap(x => x.open.filter(p => p.at && Date.now() - p.at > 12 * 36e5).map(p => 'وردية ' + p.cashier + ' مفتوحة من ' + ago(p.at) + tag(x.name)))];
     if (al.length) o.push(el('section', 'note', el('h3', '', 'تنبيهات (' + al.length + ')'), ...al.map(a => el('div', '', a))));
     const tile = (t, v, sub, f) => { const b = tap(f, el('span', 'mute', t), el('b', 'v', ...[].concat(v)), el('span', 'sub', sub)); b.classList.add('tile'); return b; }, short = lg.filter(l => l.kind === 'shortage'), over = lg.filter(l => l.kind === 'overage');
@@ -225,7 +225,7 @@ const P = {
       tile('عجز الشهر ده', [num(money(sum(short, x => x.amount))), ' ج'], 'زيادة ' + money(sum(over, x => x.amount)) + ' ج', () => tab('diffs')), tile('الموقف المالي', 'شوفه', 'الصافي زاد أو قل ليه، يوم بيوم', () => tab('fin'))));
     o.push(btn('حسابي والخروج', () => go('me'))); return o;
   },
-  me() { return [card(el('h2', '', D.name || 'حسابي'), el('div', 'mute', D.role === 'manager' ? 'مدير فرع' : 'أونر'), el('div', '', D.shops.map(s => s.name).join('، ') || 'مفيش محلات')), card(el('div', 'mute', 'الخروج بيمسح الأرقام المحفوظة على الموبايل ده.'), btn('اخرج من الأكونت', () => out())), offer() ? btn('إزاي تسأل المساعد', () => go('guide')) : null, btn('إيه الجديد', () => go('news'))].filter(Boolean); },
+  me() { return [card(el('h2', '', D.name || 'حسابي'), el('div', 'mute', D.role === 'manager' ? 'مدير فرع' : 'أونر'), el('div', '', D.shops.map(s => s.name).join('، ') || 'مفيش محلات')), card(el('div', 'mute', 'الخروج بيمسح الأرقام المحفوظة على الموبايل ده.'), btn('اخرج من الأكونت', () => out())), offer() ? btn('إزاي تسأل فهيم أفندي', () => go('guide')) : null, btn('إيه الجديد', () => go('news'))].filter(Boolean); },
   guide, news: () => news(NEWS),
   shifts() { const l = shops().flatMap(s => s.shifts).sort((a, b) => b.open - a.open); return [btn('سجل الأيام اللي فاتت', () => go('history'), 'go'), ...(l.length ? l.map(shiftCard) : [card(el('div', 'mute', 'مفيش ورديات النهارده'))])]; },
   history() {
@@ -322,6 +322,7 @@ function openAsk(q) { run('ask', async () => { const j = await post(ASK, { actio
 /* ---------- إيه الجديد، وتعريف المساعد (زي أندرويد: News.kt و asstGuide) ---------- */
 // كل ما ينزل جديد في الصفحة: ضيف واحدة فوق برقم id أكبر بواحد. ask = بتظهر للي ينفع يستعمل المساعد بس
 const NEWS = [
+  { id: 3, items: [{ t: 'اتعرّف على فهيم أفندي', x: 'مساعد مدقق بقى له اسم وشكل. بيرد عليك جوه المحادثة، وتعبيره بيقولك الأرقام عاملة إيه.', ask: true }] },
   { id: 2, items: [{ t: 'المساعد من غير باسورد', x: 'طالما داخل على مدقق Owners، المساعد مش هيطلب منك إيميل ولا باسورد.', ask: true }] },
   { id: 1, items: [
     { t: 'هتعرف الجديد أول بأول', x: 'أي حاجة تزيد في التطبيق هتلاقيها مكتوبة لك هنا في الرئيسية.' },
@@ -335,22 +336,22 @@ const news = l => l.flatMap(r => r.items).filter(i => !i.ask || offer()).map(i =
 function promo() {
   const o = [], fresh = NEWS.filter(r => r.id > (ls.get('news') || 0)), k = 'intro' + (ask.on ? 1 : 0);
   if (fresh.length) o.push(banner('#0F7B4F', el('h2', '', 'فيه جديد في التطبيق'), ...fresh.flatMap(r => r.items).filter(i => !i.ask || offer()).map(i => el('div', '', el('b', '', i.t), el('div', '', i.x))), btn('تمام', () => { ls.set('news', NEWS[0].id); draw(); }, 'inv')));
-  else if (offer() && !ls.get(k)) o.push(banner('#0E2A47', el('h2', '', ask.on ? 'عندك مساعد بيرد على أسئلتك' : 'تعرف «مساعد مدقق»؟'), el('div', '', 'اسأله بصوتك أو بالكتابة: مين عنده عجز؟ محلي باع كام امبارح؟ ويرد عليك بالأرقام.'), btn('وريني إزاي', () => go('guide'), 'inv'), lite(btn('مش دلوقتي', () => { ls.set(k, 1); draw(); }))));
+  else if (offer() && !ls.get(k)) o.push(banner('#0E2A47', el('h2', '', ask.on ? 'فهيم أفندي بيرد على أسئلتك' : 'تعرف «فهيم أفندي»؟'), el('div', '', 'اسأله بصوتك أو بالكتابة: مين عنده عجز؟ محلي باع كام امبارح؟ ويرد عليك بالأرقام.'), btn('وريني إزاي', () => go('guide'), 'inv'), lite(btn('مش دلوقتي', () => { ls.set(k, 1); draw(); }))));
   return o;
 }
 function guide() {
   ls.set('intro' + (ask.on ? 1 : 0), 1); const at = 'محل ' + (D.shops[0] || {}).name;
   const step = (n, t, x) => { const d = el('div', '', el('b', '', n + '. ' + t), el('div', 'mute', x)); return d; };
   const ex = (t, l) => [el('h3', '', t), ...l.map(q => ask.on ? tap(() => openAsk(q), R(q, el('b', 'go1', 'جرّبه'))) : card(q))];
-  return [banner('#0E2A47', el('h2', '', 'اسأل عن محلك زي ما بتكلم حد'), el('div', '', 'مساعد ذكاء اصطناعي بيدوّر في أرقام محلاتك ويرد عليك بالكلام. بيقرا بس، ومابيغيّرش حاجة في محلك.'), ask.on ? btn(busy.ask ? 'بيفتح…' : 'افتح المساعد', () => openAsk(), 'inv') : null),
+  return [banner('#0E2A47', el('h2', '', 'اسأل عن محلك زي ما بتكلم حد'), el('div', '', 'فهيم أفندي مساعد ذكاء اصطناعي من مدقق، بيدوّر في أرقام محلاتك ويرد عليك بالكلام. بيقرا بس، ومابيغيّرش حاجة في محلك.'), ask.on ? btn(busy.ask ? 'بيفتح…' : 'افتح فهيم أفندي', () => openAsk(), 'inv') : null),
     errs.ask ? el('div', 'note', errs.ask) : null,
-    ask.on ? null : el('div', 'note', el('b', '', 'لسه مش متفعّل على أكونتك'), el('div', '', 'كلم إدارة مدقق تفعّله وتشحن لك رصيد. أول ما يتفعّل هتلاقي زرار «مساعد مدقق» في الرئيسية.')),
-    card(step(1, 'افتح «مساعد مدقق» من الرئيسية', 'بيدخل بأكونتك على طول، من غير باسورد.'), step(2, 'اكتب سؤالك، أو دوس المايك واتكلم', 'اتكلم عادي زي ما بتكلم حد، وبعدين دوس «اسأل».'), step(3, 'كمّل على نفس الكلام', 'قول «طب وأول امبارح؟» وهو فاكر إنت بتسأل عن إيه.')),
+    ask.on ? null : el('div', 'note', el('b', '', 'لسه مش متفعّل على أكونتك'), el('div', '', 'كلم إدارة مدقق تفعّله وتشحن لك رصيد. أول ما يتفعّل هتلاقي زرار «فهيم أفندي» في الرئيسية.')),
+    card(step(1, 'افتح «فهيم أفندي» من الرئيسية', 'بيدخل بأكونتك على طول، من غير باسورد.'), step(2, 'اكتب سؤالك، أو دوس المايك واتكلم', 'اتكلم عادي زي ما بتكلم حد، وبعدين دوس «اسأل».'), step(3, 'كمّل على نفس الكلام', 'قول «طب وأول امبارح؟» وهو فاكر إنت بتسأل عن إيه.')),
     card(el('h3', '', 'قول اسم المحل والمدة'), el('div', 'bad', '✗ المبيعات كام؟'), el('b', 'good', '✓ مبيعات ' + at + ' امبارح كام؟')),
-    ask.on ? el('div', 'mute', 'دوس على أي سؤال من دول يتكتب لك في المساعد، وإنت دوس «اسأل».') : null,
+    ask.on ? el('div', 'mute', 'دوس على أي سؤال من دول يتكتب لك عند فهيم أفندي، وإنت دوس «اسأل».') : null,
     ...ex('عن الورديات والكاشيرية', ['هات ورديات امبارح لكل محلاتي، والعجز والزيادة في كل وردية', 'مين الكاشيرية اللي عندهم عجز آخر 7 أيام؟ رتبهم من الأكبر', 'مصروفات الورديات آخر 7 أيام']),
     ...ex('عن البيع والأرباح (لو سيستم البيع بتاع محلك مربوط بمدقق)', ['مبيعات امبارح ل' + at, 'مجمل الربح ل' + at + ' من أول الشهر للنهارده', 'ليه الموقف المالي ل' + at + ' اتغير عن امبارح؟']),
-    card(el('h3', '', 'قبل ما تبدأ'), ...['بيرد بالكلام. لو عايز ملف قوله «ابعتهالي إكسل».', 'كل سؤال بيتخصم من رصيدك، والرصيد ظاهر فوق في المساعد.', 'أسئلتك القديمة في زرار «السجل».', 'ممكن يغلط. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه.'].map(t => el('div', '', t)))].filter(Boolean);
+    card(el('h3', '', 'قبل ما تبدأ'), ...['بيرد بالكلام. لو عايز ملف قوله «ابعتهالي إكسل».', 'كل سؤال بيتخصم من رصيدك، والرصيد ظاهر فوق في المحادثة.', 'أسئلتك القديمة في زرار «السجل».', 'ممكن يغلط. راجع أي رقم مهم من السيستم قبل ما تعتمد عليه.'].map(t => el('div', '', t)))].filter(Boolean);
 }
 
 /* ---------- الرسم ---------- */
