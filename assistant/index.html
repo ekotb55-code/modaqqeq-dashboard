@@ -120,7 +120,7 @@ input{height:48px;width:100%;border:1px solid #98A2B3;border-radius:10px;padding
 .ph{display:grid;gap:4px;text-align:start;padding:12px 14px;border-radius:12px;font-weight:400;width:100%;line-height:1.55}.ph b{font-weight:600;overflow-wrap:anywhere}.who{display:flex;gap:8px;flex-wrap:wrap}.who button{border-radius:99px;min-height:40px}.who .on{background:var(--navy);color:#fff;border-color:var(--navy)}
 .code{font-size:30px;font-weight:700;letter-spacing:3px;justify-self:start}
 /* جوه تطبيق مدقق Owners: زرار رجوع وتكبير وتصغير */
-#in,#sb,#login form,#chips{zoom:var(--z,1)}#t{font-size:calc(17px*var(--z,1))}
+#in,#sb,#login form,#chips{zoom:var(--z,1)}#top,#af,#note,#vh{zoom:var(--zc,1)}#t{font-size:calc(17px*var(--z,1)/var(--zc,1))}
 #back,#aa{background:transparent;border-color:#4A6483;color:#fff;padding:0 10px;min-width:44px;flex:none;display:grid;place-items:center}
 #zoom{display:flex;align-items:center;justify-content:center;gap:12px;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px}#zoom b{min-width:56px;text-align:center}#zoom button{min-width:52px;font-size:20px;padding:0 10px}
 @media(max-width:480px){body.app.in #top h1{font-size:0}}
@@ -213,8 +213,8 @@ if (APP) {
   document.body.classList.add('app'); $('back').hidden = $('aa').hidden = false; $('back').onclick = () => { if (!self.__mdqBack()) APP.close(); };
   self.__mdqBack = () => { if (!$('zoom').hidden) { $('aa').click(); return true; } if (me && !$('side').hidden) { show('chat'); return true; } return false; };
   const base = Math.min(1.4, APP.fontScale() || 1); let z = 100;
-  const set = (v, keep) => { z = Math.min(140, Math.max(80, v)); document.documentElement.style.setProperty('--z', Math.round(base * z) / 100); $('zv').textContent = z + '%'; $('zm').disabled = z <= 80; $('zp').disabled = z >= 140; if (keep) APP.setZoom(z); };
-  set(APP.zoom()); $('zm').onclick = () => set(z - 10, true); $('zp').onclick = () => set(z + 10, true);
+  const set = (v, keep) => { z = Math.min(140, Math.max(55, v)); const k = Math.round(base * z) / 100, R = document.documentElement.style; R.setProperty('--z', k); R.setProperty('--zc', Math.min(1, Math.max(.7, k))); $('zv').textContent = z + '%'; $('zm').disabled = z <= 55; $('zp').disabled = z >= 140; if (keep) APP.setZoom(z); };
+  set(APP.zoom()); $('zm').onclick = () => set(z - 5, true); $('zp').onclick = () => set(z + 5, true);
   $('aa').onclick = () => { const off = $('zoom').hidden = !$('zoom').hidden; $('aa').setAttribute('aria-expanded', String(!off)); };
   appOn.ask = q => prefill(q);
   appOn.ticket = ticketIn; appOn.ticketErr = t => askAgain(t);
