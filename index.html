@@ -2516,7 +2516,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '28/12 - 1';
+const DASH_BUILD = '29/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -5255,7 +5255,7 @@ function taskBlock(v) {
 }
 function taskLockedTap(id) { const v = tasks.find(x => x.id === id); toast('🔒 خلّص الأول: ' + taskBlock(v)); }
 function taskDoneBtn(v) {
-  const lbl = v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : v.type === 'مرتجع منصة' ? '✓ عملت المرتجع' : '✓ اتعملت';
+  const lbl = v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : v.type === 'مرتجع منصة' ? '↩️ مرتجع على البرنامج' : '✓ اتعملت';
   return taskBlock(v) ? '<button class="btn" style="background:#B0BAC5" onclick="event.stopPropagation();taskLockedTap(\'' + esc(v.id) + '\')">🔒 ' + lbl + '</button>'
     : '<button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + lbl + '</button>';
 }
@@ -5700,22 +5700,37 @@ taskDone = async function (id) {
   if (v && v.type === 'مرتجع منصة' && v.status === TASK_OPEN) return psRetDone(v);
   return psTaskDoneOrig(id);
 };
-// ↩️ مرتجع منصة: الدعم بيعمل المرتجع بإيده على برنامج العميل ويأكّد هنا ← «حالة المرتجع» في شيت العميل بتبقى «تم المرتجع»
+// ↩️ مرتجع منصة: الزرار بيعمل المرتجع على برنامج العميل على الفاتورة الأصلية (dPsReturn) ← «حالة المرتجع» في الشيت بتبقى «تم المرتجع»
 function psRetDone(v) {
   const d = v.data || {};
   const row = (k, x) => '<tr><td>' + esc(k) + '</td><td><b>' + x + '</b></td></tr>';
-  dlg('<h3>↩️ المرتجع اتعمل على برنامج ' + esc(v.store) + '؟</h3>' +
-    '<div style="margin:4px 0 2px">' + psPlatBadge(v) + '</div>' +
+  dlg('<h3>↩️ مرتجع على برنامج ' + esc(v.store) + '</h3>' +
+    '<div style="margin:4px 0 2px">' + psPlatBadge(v) + '<span style="color:var(--muted);font-size:13px">بيتخصم من حساب المنصة</span></div>' +
     '<table class="psconf">' + row('فاتورة البيع', esc(d.invoice || '—')) + row('رقم الطلب', esc(d.orderNo || '')) + row('الصنف', esc(d.item || '')) +
       row('الكمية × السعر', esc(d.qty || '') + ' × ' + money(d.price)) + '</table>' +
-    '<label class="fl">رقم المرتجع (اختياري)</label><input id="psRn" maxlength="40" style="width:100%">' +
-    '<p style="color:var(--muted);font-size:12px;margin:10px 0 0">هيتكتب «تم المرتجع» قدام الطلب في شيت ' + esc(v.store) + '</p>' +
-    '<div class="acts"><button class="btn" id="dlgOk">✓ أيوه، اتعمل</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
-  $('psRn').onkeydown = e => { if (e.key === 'Enter') $('dlgOk').click(); };
+    '<label class="fl">خصم شحن المرتجع للقطعة</label>' +
+    '<input id="psRs" type="number" min="0" step="0.01" inputmode="decimal" value="25" style="width:100%">' +
+    '<small style="color:var(--muted)">25 هو الرقم اللي البرنامج بيبدأ بيه في مرتجع المنصات. لو مفيش خصم اكتب 0</small>' +
+    '<label class="fl" style="margin-top:8px">حالة الصنف</label>' +
+    '<select id="psRc" style="width:100%"><option value="">سليم - يرجع المخزن</option><option value="1">تالف - ما يرجعش المخزن</option></select>' +
+    '<p style="color:var(--muted);font-size:12px;margin:10px 0 0">لو الفاتورة دي اترجعت على البرنامج قبل كده مش هيتعمل مرتجع تاني، هتتقفل برقم المرتجع الموجود</p>' +
+    '<div class="acts"><button class="btn" id="dlgOk">↩️ اعمل المرتجع</button><button class="btn soft" id="psRh">عملته بإيدي</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
   $('dlgOk').onclick = async () => {
+    const raw = String($('psRs').value || '').trim();
+    if (raw === '' || !(Number(raw) >= 0)) return toast('اكتب خصم الشحن (0 لو مفيش)');
     $('dlgOk').disabled = true;
-    try { const r = await api('dTaskDone', { token, id: v.id, data: { note: String($('psRn').value || '').trim() } }, true); closeDlg(); taskApply(r); toast('✅ اتسجّل، واتكتب في الشيت'); }
-    catch (e) { if ($('dlgOk')) $('dlgOk').disabled = false; toast(msg(e)); }
+    psBusy('بنعمل المرتجع على برنامج ' + v.store + '…');
+    let r;
+    try { r = await api('dPsReturn', { token, id: v.id, ship: raw, damaged: $('psRc').value === '1' }, true); }
+    catch (e) { psBusy(false); if ($('dlgOk')) $('dlgOk').disabled = false; return toast(msg(e)); }
+    psBusy(false); closeDlg(); taskApply(r);
+    toast('✅ ' + (r.already ? 'الفاتورة دي مرتجعة قبل كده • ' : 'اتعمل المرتجع ') + r.returnNumber + ' واتكتب في الشيت');
+  };
+  $('psRh').onclick = async () => {
+    if (!confirm('المرتجع اتعمل على البرنامج فعلاً؟ هيتكتب لكابيتال «تم المرتجع» من غير ما نعمل مرتجع.'.replace('كابيتال', v.store))) return;
+    $('psRh').disabled = true;
+    try { const r = await api('dTaskDone', { token, id: v.id }, true); closeDlg(); taskApply(r); toast('✅ اتسجّل واتكتب في الشيت'); }
+    catch (e) { if ($('psRh')) $('psRh').disabled = false; toast(msg(e)); }
   };
 }
 // المنصة بتاعة تاسك طلبات المنصات (اسم التابة في الشيت) — شارة ملوّنة باينة
