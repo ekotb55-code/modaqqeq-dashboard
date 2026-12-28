@@ -2516,7 +2516,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '20/12 - 1';
+const DASH_BUILD = '28/12 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -5255,7 +5255,7 @@ function taskBlock(v) {
 }
 function taskLockedTap(id) { const v = tasks.find(x => x.id === id); toast('🔒 خلّص الأول: ' + taskBlock(v)); }
 function taskDoneBtn(v) {
-  const lbl = v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : '✓ اتعملت';
+  const lbl = v.step === 'upload' ? '📤 ارفع على البرنامج وطابق' : v.type === 'بيع منصة' ? '🛒 بيع على البرنامج' : v.type === 'مرتجع منصة' ? '✓ عملت المرتجع' : '✓ اتعملت';
   return taskBlock(v) ? '<button class="btn" style="background:#B0BAC5" onclick="event.stopPropagation();taskLockedTap(\'' + esc(v.id) + '\')">🔒 ' + lbl + '</button>'
     : '<button class="btn" onclick="taskDone(\'' + esc(v.id) + '\')">' + lbl + '</button>';
 }
@@ -5697,10 +5697,29 @@ const psTaskDoneOrig = taskDone;
 taskDone = async function (id) {
   const v = (tasks || []).find(x => x.id === id);
   if (v && v.type === 'بيع منصة' && v.status === TASK_OPEN) return psSell(v);
+  if (v && v.type === 'مرتجع منصة' && v.status === TASK_OPEN) return psRetDone(v);
   return psTaskDoneOrig(id);
 };
+// ↩️ مرتجع منصة: الدعم بيعمل المرتجع بإيده على برنامج العميل ويأكّد هنا ← «حالة المرتجع» في شيت العميل بتبقى «تم المرتجع»
+function psRetDone(v) {
+  const d = v.data || {};
+  const row = (k, x) => '<tr><td>' + esc(k) + '</td><td><b>' + x + '</b></td></tr>';
+  dlg('<h3>↩️ المرتجع اتعمل على برنامج ' + esc(v.store) + '؟</h3>' +
+    '<div style="margin:4px 0 2px">' + psPlatBadge(v) + '</div>' +
+    '<table class="psconf">' + row('فاتورة البيع', esc(d.invoice || '—')) + row('رقم الطلب', esc(d.orderNo || '')) + row('الصنف', esc(d.item || '')) +
+      row('الكمية × السعر', esc(d.qty || '') + ' × ' + money(d.price)) + '</table>' +
+    '<label class="fl">رقم المرتجع (اختياري)</label><input id="psRn" maxlength="40" style="width:100%">' +
+    '<p style="color:var(--muted);font-size:12px;margin:10px 0 0">هيتكتب «تم المرتجع» قدام الطلب في شيت ' + esc(v.store) + '</p>' +
+    '<div class="acts"><button class="btn" id="dlgOk">✓ أيوه، اتعمل</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  $('psRn').onkeydown = e => { if (e.key === 'Enter') $('dlgOk').click(); };
+  $('dlgOk').onclick = async () => {
+    $('dlgOk').disabled = true;
+    try { const r = await api('dTaskDone', { token, id: v.id, data: { note: String($('psRn').value || '').trim() } }, true); closeDlg(); taskApply(r); toast('✅ اتسجّل، واتكتب في الشيت'); }
+    catch (e) { if ($('dlgOk')) $('dlgOk').disabled = false; toast(msg(e)); }
+  };
+}
 // المنصة بتاعة تاسك طلبات المنصات (اسم التابة في الشيت) — شارة ملوّنة باينة
-function psPlatName(v) { return v && (v.type === 'بيع منصة' || v.type === 'تنبيه منصة') && v.data ? String(v.data.tab || '') : ''; }
+function psPlatName(v) { return v && (v.type === 'بيع منصة' || v.type === 'تنبيه منصة' || v.type === 'مرتجع منصة') && v.data ? String(v.data.tab || '') : ''; }
 function psPlatCol(n) {
   const k = String(n || '').toLowerCase();
   if (/نون|noon/.test(k)) return ['#FEEE00', '#1A1A1A'];
