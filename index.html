@@ -2025,7 +2025,7 @@ const CARD_TABS = [
   // «جديدة» متقسمة 4 كروت منفصلة: مشتريات / تحميل / بيع منصات / تاسكات
   { k: ST_NEW, c: 's1', t: '🧾 مشتريات جديدة', stage: 1, f: v => v.status === ST_NEW || !v.status },
   { k: 'new_lu', c: 's16', t: '🚚 تحميل جديد', stage: 1, f: () => false },
-  { k: 'new_ps', c: 's17', t: '🛒 بيع منصات', stage: 1, f: () => false },
+  { k: 'new_ps', c: 's17', t: '🛒 بيع ومرتجع منصات', stage: 1, f: () => false },
   { k: 'new_task', c: 's18', t: '📋 تاسكات جديدة', stage: 1, f: () => false },
   { k: ST_WORK, c: 's2', t: '⚙️ يتم الادخال', stage: 2, f: v => v.status === ST_WORK },
   { k: ST_QA, c: 's11', t: '🔍 قسم الجودة', stage: 3, f: v => v.status === ST_QA },
@@ -2045,7 +2045,7 @@ const CARD_TABS = [
   { k: 'الكل', c: 's9', t: '📋 الكل', f: () => true }
 ];
 // التذاكر بتتفلتر بقواعدها هي (tkInTab)
-const isPs = v => v.kind === 'task' && v.type === 'بيع منصة';
+const isPs = v => v.kind === 'task' && (v.type === 'بيع منصة' || v.type === 'مرتجع منصة'); // البيع والمرتجع في نفس الكارت
 CARD_TABS.forEach(x => { const f = x.f; x.f = v => x.k === ST_NEW ? !v.kind && f(v)
   : x.k === 'new_lu' ? v.kind === 'lu' && luInTab(ST_NEW, v)
   : x.k === 'new_ps' ? isPs(v) && taskInTab(ST_NEW, v)
@@ -2071,7 +2071,7 @@ function renderStats() {
   const nQaLate = base.filter(qaLate).length;
   const hint = x => x.k === ST_DONE ? 'النهارده: ' + doneToday
     : x.k === ST_QA ? (nQaLate ? '⚠️ ' + nQaLate + ' متأخرة' : 'مراجعة قبل الاعتماد')
-    : x.k === ST_NEW ? 'محدش استلمها' : x.k === 'new_lu' ? 'لسه ماتستلمش' : x.k === 'new_ps' ? 'مستني يتباع' : x.k === 'new_task' ? 'جه ميعادها' : x.k === ST_WORK ? 'الدعم بيدخّلها' : '';
+    : x.k === ST_NEW ? 'محدش استلمها' : x.k === 'new_lu' ? 'لسه ماتستلمش' : x.k === 'new_ps' ? 'مستني بيع أو مرتجع' : x.k === 'new_task' ? 'جه ميعادها' : x.k === ST_WORK ? 'الدعم بيدخّلها' : '';
   const stages = CARD_TABS.filter(x => x.stage), extras = CARD_TABS.filter(x => !x.stage);
   $('stats').innerHTML =
     '<div class="hours' + (work ? '' : ' off') + '">' + (work ? '🕘 مواعيد العمل من 9 الصبح لحد 1 بالليل - العداد شغال' : '⏸ برة مواعيد العمل (من 1 بالليل لـ 9 الصبح) - العداد واقف') + '</div>' +
@@ -2516,7 +2516,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '29/12 - 1';
+const DASH_BUILD = '29/12 - 2';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
