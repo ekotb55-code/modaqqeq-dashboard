@@ -579,6 +579,7 @@
       <button class="tab" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
       <button class="tab" id="tabOrd" onclick="showTab('ord')">🧾 طلب الفروع</button>
       <button class="tab" id="tabPs" onclick="showTab('ps')">💲 تحديث الأسعار</button>
+      <button class="tab hidden" id="tabRg" onclick="showTab('rg')">🧭 مراجعات الاستلام<span class="bd hidden" id="rgBd"></span></button>
       <button class="tab hidden" id="tabLog" onclick="showTab('log')">📜 السجل</button>
       <button class="tab hidden" id="tabPerm" onclick="showTab('perm')">👥 الموظفين</button>
     </div>
@@ -718,6 +719,7 @@
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
       <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
+    <div id="rgSec" class="hidden"></div>
     <div id="permSec" class="hidden"><div id="sfTabs"></div><div id="sfBody"></div><div id="pmBody" class="hidden"></div></div>
     <div id="noPerm" class="empty hidden">الحساب ده لسه مالوش صلاحيات على الداش بورد — كلّم المدير</div>
     <div id="logSec" class="hidden">
@@ -771,7 +773,8 @@ function dpApply() {
   DP_TABS.forEach(x => { $(x[1]).classList.toggle('hidden', !dpCan(x[0])); document.body.classList.toggle('ro-' + x[0], !!myPerm && !boss && myPerm[x[0]] < 2); });
   const staff = boss || myRole === 'مدير المخزن'; // DashStaff.gs
   $('tabPerm').classList.toggle('hidden', !staff);
-  const okTab = boss && tab === 'log' || staff && tab === 'perm' || dpCan(tab) && DP_TABS.some(x => x[0] === tab), first = DP_TABS.find(x => dpCan(x[0]));
+  if (window.rgBoot) window.rgBoot(); // 🧭 مراجعات الاستلام (area.js) - المدير ومدير المخزن بس
+  const okTab = boss && tab === 'log' || staff && (tab === 'perm' || tab === 'rg') || dpCan(tab) && DP_TABS.some(x => x[0] === tab), first = DP_TABS.find(x => dpCan(x[0]));
   $('noPerm').classList.toggle('hidden', !!first);
   if (!first) { ['retSec', 'diffSec', 'stagSec', 'colSec', 'schSec', 'ordSec', 'psSec'].forEach(id => $(id).classList.add('hidden')); document.querySelector('main > .filters').classList.add('hidden'); return; }
   if (!okTab) showTab(first[0]);
@@ -870,6 +873,12 @@ function isRep() { return String(myRole || '').replace(/[\u064B-\u0652]/g, '') =
 function start() {
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   $('me').textContent = me;
+  // 🧭 مسؤول المنطقة: شاشة مراجعة الأصناف بس (area.js)
+  if (String(myRole || '').replace(/[\u064B-\u0652]/g, '').trim() === 'مسؤول منطقة') {
+    document.body.classList.add('areamode');
+    if (window.areaStartUI) window.areaStartUI(); // لو لسه بيتحمّل: area.js بيبدأ لوحده
+    return;
+  }
   if (isRep()) {
     document.body.classList.add('repmode');
     if (window.repStartUI) window.repStartUI(); // لو لسه بيتحمّل: rep.js بيبدأ لوحده
@@ -1547,13 +1556,14 @@ function showTab(t) {
   $('tabRet').classList.toggle('on', t === 'ret'); $('tabDiff').classList.toggle('on', t === 'diff'); $('tabStag').classList.toggle('on', t === 'stag'); $('tabCol').classList.toggle('on', t === 'col');
   $('tabLog').classList.toggle('on', t === 'log'); $('logSec').classList.toggle('hidden', t !== 'log');
   $('tabPerm').classList.toggle('on', t === 'perm'); $('permSec').classList.toggle('hidden', t !== 'perm');
+  $('tabRg').classList.toggle('on', t === 'rg'); $('rgSec').classList.toggle('hidden', t !== 'rg');
   $('tabSch').classList.toggle('on', t === 'sch'); $('schSec').classList.toggle('hidden', t !== 'sch');
   $('tabOrd').classList.toggle('on', t === 'ord'); $('ordSec').classList.toggle('hidden', t !== 'ord');
   $('tabPs').classList.toggle('on', t === 'ps'); $('psSec').classList.toggle('hidden', t !== 'ps');
   $('colSec').classList.toggle('hidden', t !== 'col');
   $('retSec').classList.toggle('hidden', t !== 'ret'); $('diffSec').classList.toggle('hidden', t !== 'diff'); $('stagSec').classList.toggle('hidden', t !== 'stag');
   // الفلاتر المشتركة (من/لحد/الفرع/النوع/حالة المخزن) للمرتجعات وفروقات الاستلام بس
-  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'perm' || t === 'sch' || t === 'ord' || t === 'ps');
+  document.querySelector('main > .filters').classList.toggle('hidden', t === 'stag' || t === 'col' || t === 'log' || t === 'perm' || t === 'rg' || t === 'sch' || t === 'ord' || t === 'ps');
   ['fStore', 'fType', 'fWh'].forEach(id => $(id).closest('label').classList.toggle('hidden', t !== 'ret'));
   if (t === 'diff') loadDiffs();
   arFilters();
@@ -1565,6 +1575,7 @@ function showTab(t) {
   fitSoon();
   if (t === 'log') logInit();
   if (t === 'perm' && window.sfOpenTab) sfOpenTab();
+  if (t === 'rg' && window.rgOpenTab) rgOpenTab();
 }
 function dOpen(r) { return [r.ret.status, r.sale.status].some(x => x === 'مستني المخزن' || x === 'المخزن أكد' || x === 'جاري الرفع'); }
 async function loadDiffs(quiet) {
@@ -3420,9 +3431,10 @@ async function psPdf(id) {
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>
 <script src="perms.js?v=3"></script>
-<script src="staff.js?v=1"></script>
+<script src="staff.js?v=2"></script>
 <script src="colme.js?v=10"></script>
 <script src="ask.js?v=28"></script>
 <script src="look.js?v=1"></script>
+<script src="area.js?v=1"></script>
 </body>
 </html>

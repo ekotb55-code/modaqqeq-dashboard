@@ -4,9 +4,9 @@
 const SF_T = {
   col: ['💰', 'محصّل', 'شاشة التحصيل بس، كاش'], rep: ['🚚', 'مندوب', 'استلام المرتجعات من الفروع'], wh: ['📦', 'مخزن', 'المرتجعات والطلبات والأسعار'],
   mix: ['📦', 'مخزن ومحصّل', 'مخزن + زرار «تحصيل» كاش'], safe: ['👛', 'خزنة', 'يستلم الكاش من المحصّلين'], cus: ['🎛️', 'صلاحيات خاصة', 'تختار يشوف إيه ويعدّل إيه'],
-  whm: ['🗝️', 'مدير المخزن', 'كل حاجة، ويضيف موظفين'], boss: ['🔑', 'مدير', '']
+  whm: ['🗝️', 'مدير المخزن', 'كل حاجة، ويضيف موظفين'], area: ['🧭', 'مسؤول منطقة', 'يراجع أصناف فروعه'], boss: ['🔑', 'مدير', '']
 };
-const SF_COLS = ['col', 'mix'];
+const SF_COLS = ['col', 'mix', 'area'];
 let sfD = null, sfQ = '', sfOff = false, sfE = null, sfBusy = false, sfSub = 'staff';
 const sfBox = h => { document.getElementById('mbox').innerHTML = h; document.getElementById('modal').classList.remove('hidden'); };
 const sfPh = p => { let n = String(p || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''); if (n.indexOf('0020') === 0) n = n.slice(4); else if (n.indexOf('20') === 0 && n.length === 12) n = n.slice(2); return n && n[0] !== '0' ? '0' + n : n; };
@@ -79,13 +79,13 @@ function sfForm() {
     '<label>رقم الموبايل<input type="tel" id="sf_phone" dir="ltr" style="text-align:right" autocomplete="off" placeholder="01xxxxxxxxx" value="' + esc(e.phone) + '"></label><div class="s">هيدخل بيه التطبيق، أو باسمه</div>' +
     (u ? '' : '<div class="sfp"><label>كلمة السر<input type="text" id="sf_pass" dir="ltr" style="text-align:right" autocomplete="off" autocapitalize="off" value="' + esc(e.pass) + '"></label><button class="btn soft" type="button" onclick="sfSug()">🎲 اقترح</button></div>') +
     '<label>شغله إيه؟</label><div class="sfg">' + types.map(t => '<button type="button" class="' + (e.type === t ? 'on' : '') + '" aria-pressed="' + (e.type === t) + '" onclick="sfPick(\'' + t + '\')">' + SF_T[t][0] + ' ' + SF_T[t][1] + '<small>' + SF_T[t][2] + '</small></button>').join('') + '</div>';
-  if (SF_COLS.indexOf(e.type) !== -1 && sfD.stores.length) h += '<label>🏪 الفروع اللي يحصّل منها <span class="s" id="sfN"></span></label><div class="sfx" style="margin-top:6px"><button type="button" class="btn ghost sm" onclick="sfAll(1)">اختار الكل</button><button type="button" class="btn ghost sm" onclick="sfAll(0)">شيل الكل</button></div><div class="sfb">' +
+  if (SF_COLS.indexOf(e.type) !== -1 && sfD.stores.length) h += '<label>🏪 ' + (e.type === 'area' ? 'الفروع اللي بيراجعها' : 'الفروع اللي يحصّل منها') + ' <span class="s" id="sfN"></span></label><div class="sfx" style="margin-top:6px"><button type="button" class="btn ghost sm" onclick="sfAll(1)">اختار الكل</button><button type="button" class="btn ghost sm" onclick="sfAll(0)">شيل الكل</button></div><div class="sfb">' +
     sSort(sfD.stores).map((s, i) => '<label class="' + (e.stores.has(s) ? 'on' : '') + '"><input type="checkbox" data-i="' + i + '"' + (e.stores.has(s) ? ' checked' : '') + ' onchange="sfTick(this)">' + esc(sn(s)) + '</label>').join('') + '</div>';
   if (e.type === 'cus') h += '<div class="pmq" style="margin-top:12px"><span style="color:var(--muted);font-size:13px">اختيار سريع:</span>' + Object.keys(PM_SETS).filter(k => sfFits(PM_SETS[k])).map(k => '<button type="button" class="btn ghost sm" style="padding:5px 12px" onclick="sfSet0(\'' + k + '\')">' + k + '</button>').join('') + '</div>' +
     PM_K.map(k => '<div class="pmr"><div><b>' + k[1] + '</b><small>' + k[2] + '</small></div><div class="pms">' + (k[3] || PM_LV).map((t, v) => '<button type="button" class="l' + v + (e.perm[k[0]] === v ? ' on' : '') + '"' + (sfD.max && v > (sfD.max[k[0]] || 0) ? ' disabled style="opacity:.35" title="مش معاك"' : '') + ' onclick="sfSet(\'' + k[0] + '\',' + v + ')">' + t + '</button>').join('') + '</div></div>').join('');
   h += '<div class="sfe" id="sfErr"></div><div class="sfx"><button class="btn green" id="sfSave" onclick="sfSaveGo()">' + (u ? '✅ احفظ' : '➕ ضيف الموظف') + '</button><button class="btn ghost" onclick="closeModal()">رجوع</button></div>';
   if (u) h += '<div class="sfm sfx"><button class="btn soft" onclick="sfPassAsk()">🔑 كلمة سر جديدة</button>' +
-    (myRole === 'مدير' && ['col', 'rep', 'cus'].indexOf(u.type) === -1 && u.active ? '<button class="btn soft" onclick="sfPerm()">🎛️ صلاحياته بالتفصيل</button>' : '') +
+    (myRole === 'مدير' && ['col', 'rep', 'cus', 'area'].indexOf(u.type) === -1 && u.active ? '<button class="btn soft" onclick="sfPerm()">🎛️ صلاحياته بالتفصيل</button>' : '') +
     (u.bio ? '<button class="btn soft" onclick="sfRun(\'stfBioOff\',{},\'البصمة اتلغت ✓\')">👆 إلغاء البصمة (' + u.bio + ' موبايل)</button>' : '') +
     (u.active ? '<button class="btn soft" style="color:var(--red)" onclick="sfStop()">⛔ إيقاف الموظف</button>' : '<button class="btn soft" onclick="sfRun(\'stfActive\',{on:true},\'رجع يشتغل ✓\')">✅ شغّله تاني</button>') + '</div>';
   sfBox(h + '</div>'); sfCount();
