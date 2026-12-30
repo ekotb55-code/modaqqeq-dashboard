@@ -77,7 +77,7 @@ function accRender() {
   if (accV.tab === 'set' && !boss) accV.tab = 'cli';
   const s = acc.sum, tab = (k, t) => '<button class="' + (accV.tab === k ? 'on' : '') + '" onclick="accV.tab=\'' + k + '\';accRender()">' + t + '</button>';
   let h = '<div class="pane"><div class="acbar"><h2>الحسابات</h2><span class="sp"></span>' + (acc.lv > 1 && acc.clients.length ? '<button class="btn" onclick="accMovDlg(\'خدمة\')">＋ خدمة</button><button class="btn green" onclick="accMovDlg(\'دفعة\')">＋ دفعة</button>' : '') + '<button class="btn soft" onclick="accLoad()" title="تحديث">⟳</button></div>' +
-    '<div class="accards"><div><small>المطلوب تحصيله</small><b>' + accP(s.due) + '</b></div><div><small>اتحصّل في ' + accMon(acc.cur) + '</small><b>' + accP(s.paid) + '</b></div><div><small>إيراد ' + accMon(acc.cur) + '</small><b>' + accP(s.income) + '</b></div><div><small>دفعناه عن العملاء (مش إيراد)</small><b>' + accP(s.pass) + '</b></div></div>' +
+    '<div class="accards"><div><small>المطلوب تحصيله</small><b>' + accP(s.due) + '</b>' + (s.pend ? '<small>منهم ' + accP(s.pend) + ' اشتراكات لسه ما اتعتمدتش</small>' : '') + '</div><div><small>اتحصّل في ' + accMon(acc.cur) + '</small><b>' + accP(s.paid) + '</b></div><div><small>إيراد ' + accMon(acc.cur) + '</small><b>' + accP(s.income) + '</b>' + (s.subs ? '<small>اشتراكات ' + accP(s.subs) + ' + خدمات ' + accP(accR(s.income - s.subs)) + '</small>' : '') + '</div><div><small>دفعناه عن العملاء (مش إيراد)</small><b>' + accP(s.pass) + '</b></div></div>' +
     '<div class="actabs">' + tab('cli', 'العملاء') + tab('inv', 'فواتير الشهر') + (boss ? tab('set', 'الإعدادات') : '') + '</div>';
   h += accV.tab === 'inv' ? accInvTab() : accV.tab === 'set' ? accSetTab() : accCliTab();
   $('pageAcc').innerHTML = h + '</div>';
@@ -90,10 +90,10 @@ function accCliTab() {
 const accNorm = s => String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
 const accBal = v => v > 0 ? '<span class="acdue">' + accP(v) + '</span>' : v < 0 ? '<span class="acok">' + accP(-v) + ' ليه</span>' : '<span class="acok">خالص</span>';
 function accCliList() {
-  const q = accNorm(accV.q), l = acc.clients.filter(c => !q || accNorm(c.name).includes(q) || acc.branches.some(b => b.cid === c.id && accNorm(b.name).includes(q))).sort((a, b) => (a.active === 'لا') - (b.active === 'لا') || b.bal - a.bal);
+  const q = accNorm(accV.q), l = acc.clients.filter(c => !q || accNorm(c.name).includes(q) || acc.branches.some(b => b.cid === c.id && accNorm(b.name).includes(q))).sort((a, b) => (a.active === 'لا') - (b.active === 'لا') || b.tot - a.tot);
   $('accList').innerHTML = l.map(c => {
     const bs = acc.branches.filter(b => b.cid === c.id), on = bs.filter(b => b.on).length;
-    return '<div class="acrow go" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()" onclick="accOpen(\'' + c.id + '\')"><div><b>' + esc(c.name) + '</b><small>' + (c.group === 'نعم' ? on + ' فرع شغال' + (bs.length - on ? ' • ' + (bs.length - on) + ' متوقف' : '') : on ? 'محل واحد' : 'متوقف') + '</small></div><div class="c2"><span class="acchip' + (c.timing === 'مؤخر' ? ' arr' : '') + '">' + esc(c.timing) + '</span></div><div class="r">' + accBal(c.bal) + '</div><span aria-hidden="true">‹</span></div>';
+    return '<div class="acrow go" role="button" tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()" onclick="accOpen(\'' + c.id + '\')"><div><b>' + esc(c.name) + '</b><small>' + (c.group === 'نعم' ? on + ' فرع شغال' + (bs.length - on ? ' • ' + (bs.length - on) + ' متوقف' : '') : on ? 'محل واحد' : 'متوقف') + '</small></div><div class="c2"><span class="acchip' + (c.timing === 'مؤخر' ? ' arr' : '') + '">' + esc(c.timing) + '</span></div><div class="r">' + accBal(c.tot) + (c.pend ? '<small>منهم اشتراك ' + accMon(c.pendM) + ' ' + accP(c.pend) + '</small>' : '') + '</div><span aria-hidden="true">‹</span></div>';
   }).join('') || '<div class="empty">مفيش نتيجة</div>';
 }
 function accOpen(id) { accV.cid = id; accV.sub = 'mov'; accRender(); window.scrollTo(0, 0); }
@@ -102,7 +102,7 @@ function accRenderCli() {
   const c = accCli(accV.cid), boss = acc.lv === 3, id = c.id, tab = (k, t) => '<button class="' + (accV.sub === k ? 'on' : '') + '" onclick="accV.sub=\'' + k + '\';accRender()">' + t + '</button>';
   const add = (t, cls, l) => '<button class="btn ' + cls + '" onclick="accMovDlg(\'' + t + '\',\'' + id + '\')">' + l + '</button>';
   $('pageAcc').innerHTML = '<div class="pane"><div class="acbar"><button class="btn soft" onclick="accV.cid=\'\';accRender()">→ كل العملاء</button><h2>' + esc(c.name) + '</h2><span class="acchip' + (c.timing === 'مؤخر' ? ' arr' : '') + '">دفع ' + esc(c.timing) + '</span><span class="sp"></span>' + (boss ? '<button class="btn ghost" onclick="accCliDlg(\'' + id + '\')">✏️ بيانات العميل</button>' : '') + '</div>' +
-    '<div class="acbar"><div><small style="color:var(--muted);font-weight:700">' + (c.bal < 0 ? 'رصيد ليه عندنا' : 'المتبقي عليه') + '</small><div class="acbig">' + accBal(c.bal) + '</div></div><span class="sp"></span>' + (acc.lv > 1 ? add('خدمة', '', '＋ خدمة') + add('دفعة', 'green', '＋ دفعة') + add('مصروف', 'soft', '＋ مصروف دفعناه عنه') + add('خصم', 'soft', '＋ خصم') : '') + '</div>' +
+    '<div class="acbar"><div><small style="color:var(--muted);font-weight:700">' + (c.tot < 0 ? 'رصيد ليه عندنا' : 'المتبقي عليه') + '</small><div class="acbig">' + accBal(c.tot) + '</div>' + (c.pend ? '<small style="color:var(--muted)">متسجل في الكشف ' + accP(c.bal) + ' + اشتراك ' + accMon(c.pendM) + ' ' + accP(c.pend) + ' (ينزل في الكشف لما تعتمد الفاتورة)</small>' : '') + '</div><span class="sp"></span>' + (acc.lv > 1 ? add('خدمة', '', '＋ خدمة') + add('دفعة', 'green', '＋ دفعة') + add('مصروف', 'soft', '＋ مصروف دفعناه عنه') + add('خصم', 'soft', '＋ خصم') : '') + '</div>' +
     '<div class="actabs">' + tab('mov', 'كشف الحساب') + tab('brn', c.group === 'نعم' ? 'الفروع' : 'الاشتراك') + tab('prc', 'الأسعار') + tab('inv', 'الفواتير') + '</div>' + (accV.sub === 'brn' ? accBrnTab(c) : accV.sub === 'prc' ? accPrcTab(c) : accV.sub === 'inv' ? accCliInv(c) : accMovTab(c)) + '</div>';
 }
 function accMovTab(c) {
@@ -253,7 +253,7 @@ function accMovDlg(type, cid) {
 function accMovCli() {
   accMovAuto();
   const c = accCli($('acC').value), bs = c ? acc.branches.filter(b => b.cid === c.id) : [];
-  $('acBx').innerHTML = !c ? '' : accForm.type === 'دفعة' ? '<div class="hint">المتبقي عليه: ' + accBal(c.bal) + '</div>' : c.group === 'نعم' ? '<label for="acBq">الفرع</label>' + accPick('acB', [['', 'على المجموعة كلها']].concat(bs.map(b => [b.id, b.name + (b.on ? '' : ' (متوقف)')])), accForm.type === 'خدمة' && bs.length ? null : '', '🔍 اكتب حرفين من اسم الفرع') : '<input type="hidden" id="acB" data-ok="1" value="' + (bs[0] ? bs[0].id : '') + '">';
+  $('acBx').innerHTML = !c ? '' : accForm.type === 'دفعة' ? '<div class="hint">المتبقي عليه: ' + accBal(c.tot) + '</div>' : c.group === 'نعم' ? '<label for="acBq">الفرع</label>' + accPick('acB', [['', 'على المجموعة كلها']].concat(bs.map(b => [b.id, b.name + (b.on ? '' : ' (متوقف)')])), accForm.type === 'خدمة' && bs.length ? null : '', '🔍 اكتب حرفين من اسم الفرع') : '<input type="hidden" id="acB" data-ok="1" value="' + (bs[0] ? bs[0].id : '') + '">';
 }
 function accMovSvc() {
   $('acN').classList.toggle('hidden', $('acV').value !== '*');
