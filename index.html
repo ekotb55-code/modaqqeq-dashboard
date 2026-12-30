@@ -903,6 +903,11 @@
   #dlg { position: fixed; inset: 0; background: rgba(8,25,45,.55); z-index: 55; display: flex; align-items: center; justify-content: center; padding: 16px; }
   #dlg .box { background: #fff; border-radius: 18px; padding: 18px; width: min(460px, 100%); max-height: 86vh; overflow-y: auto; }
   #dlg h3 { margin: 0 0 10px; color: var(--navy); }
+  /* ✕ ثابتة فوق حتى لو المربع طويل */
+  .dlgx { position: sticky; top: 0; float: left; z-index: 20; width: 36px; height: 36px; padding: 0; margin: -6px 10px 6px -6px; border: 0; border-radius: 50%; background: #E9EFF6; color: #0B3D6E; font: 700 17px/1 inherit; font-size: 17px; font-weight: 700; cursor: pointer; display: grid; place-items: center; box-shadow: 0 0 0 4px #fff; }
+  .dlgx:hover { background: #FBDAD7; color: #A3211A; }
+  .box.sumbox > .dlgx { top: 12px; margin: 12px; box-shadow: none; }
+  .box:has(> .mfsdlg) > .dlgx { position: absolute; float: none; top: 12px; left: 12px; margin: 0; } .box:has(> .mfsdlg) { position: relative; } .box > .mfsdlg .mfstop h3 { padding-left: 44px; }
   #dlg label.ck { display: flex; gap: 8px; align-items: center; padding: 7px 4px; border-bottom: 1px solid #EEF2F7; font-weight: 700; }
   #dlg .ckr { display: flex; align-items: center; gap: 6px; border-bottom: 1px solid #EEF2F7; }
   #dlg .ckr label.ck { flex: 1; border: 0; }
@@ -1312,7 +1317,7 @@
 <input type="file" id="photoFile" accept="image/*" class="hidden" onchange="photoPicked(this)">
 <input type="file" id="luShotFile" accept="image/*" class="hidden" onchange="luShotPicked(this)">
 <input type="file" id="chatFile" accept="image/*" class="hidden" onchange="chatFilePicked(this)">
-<div id="chatModal" class="hidden" onclick="if(event.target===this)closeChatModal()"><div class="chatwrap" id="chatModalBox"></div></div>
+<div id="chatModal" class="hidden"><div class="chatwrap" id="chatModalBox"></div></div>
 
 <script>
 // رابط سكريبت "دليل الموظفين" (نفس اللي في التطبيق)
@@ -4760,7 +4765,7 @@ async function installApp() {
   }
   // آيفون (أو المتصفح مش بيدعم التثبيت المباشر): نشرح الطريقة
   const ios = isIOS;
-  document.body.insertAdjacentHTML('beforeend', '<div id="installHelp" onclick="if(event.target===this)this.remove()"><div class="box"><h3>📲 تثبيت داش بورد مدقق</h3>' +
+  document.body.insertAdjacentHTML('beforeend', '<div id="installHelp"><div class="box">' + '<button type="button" class="dlgx" aria-label="قفل" onclick="$(\'installHelp\').remove()">✕</button>' + '<h3>📲 تثبيت داش بورد مدقق</h3>' +
     (ios ? '1️⃣ افتح الصفحة دي من <b>Safari</b><br>2️⃣ دوس زرار المشاركة <b>⬆️</b> اللي تحت<br>3️⃣ اختار <b>"إضافة إلى الشاشة الرئيسية"</b> ← <b>إضافة</b>'
       : '1️⃣ افتح الصفحة دي من <b>Chrome</b><br>2️⃣ دوس على <b>⋮</b> اللي فوق<br>3️⃣ اختار <b>"تثبيت التطبيق"</b> أو <b>"إضافة إلى الشاشة الرئيسية"</b>') +
     '<br>وبعد كده هتلاقي أيقونة مدقق على الموبايل وتفتحه زي أي تطبيق 👌' +
@@ -8668,7 +8673,9 @@ async function woBack(i, b) {
   catch (e) { toast(msg(e)); b.disabled = false; b.textContent = '↩️ رجّعه'; }
 }
 
-function dlg(html) { closeDlg(); document.body.insertAdjacentHTML('beforeend', '<div id="dlg" onclick="if(event.target===this)closeDlg()"><div class="box">' + html + '</div></div>'); }
+// كل مربع حوار بيتقفل بـ ✕ أو «رجوع» بس: الدوس برّه ما بيعملش حاجة علشان اللي اتكتب ما يضيعش
+const dlgX = fn => '<button type="button" class="dlgx" aria-label="قفل" title="قفل" onclick="' + fn + '">✕</button>';
+function dlg(html) { closeDlg(); document.body.insertAdjacentHTML('beforeend', '<div id="dlg"><div class="box">' + dlgX('closeDlg()') + html + '</div></div>'); }
 function closeDlg() {
   const d = $('dlg');
   if (!d) return;
@@ -9094,7 +9101,7 @@ function wqPop(kind, ev) {
       T.map((x, i) => '<tr><td>' + (['🥇', '🥈', '🥉'][i] || '') + ' ' + esc(x.name) + (x.online ? ' <small style="color:#2BB45A">●</small>' : '') + '</td><td>' + x.got + '</td><td><b>' + x.done + '</b></td><td>' + x.took + '</td><td' + (x.quit ? ' style="color:#C62828;font-weight:800"' : '') + '>' + x.quit + '</td><td>' + x.open + '</td><td><b>' + x.pts + '</b></td></tr>').join('') + '</table>' +
       (T.length ? '' : '<div class="empty">لسه محدش اشتغل النهارده</div>');
   }
-  document.body.insertAdjacentHTML('beforeend', '<div id="wqPop" onclick="if(event.target===this)wqClose()"><div class="wbox ' + cls + '">' + h +
+  document.body.insertAdjacentHTML('beforeend', '<div id="wqPop"><div class="wbox ' + cls + '">' + dlgX('wqClose()') + h +
     '<div class="wacts">' + (kind !== 'board' ? goBtn : '') + '<button class="btn ghost" style="flex:1" onclick="wqClose()">' + (kind === 'board' ? 'قفل' : 'تمام') + '</button></div></div></div>');
 }
 
