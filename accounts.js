@@ -11,7 +11,7 @@ const accBrn = id => acc.branches.find(b => b.id === id);
 const accOpt = (l, s) => l.map(x => { const v = Array.isArray(x) ? x[0] : x, t = Array.isArray(x) ? x[1] : x; return '<option value="' + esc(v) + '"' + (v === s ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('');
 const accRid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return Array.from(a, x => ('0' + x.toString(16)).slice(-2)).join(''); };
 
-document.head.insertAdjacentHTML('beforeend', '<style>' +
+document.head.insertAdjacentHTML('beforeend', '<style id="accCss">' +
   '.acnum{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums;white-space:nowrap}' +
   '#pageAcc h2{margin:0;color:var(--navy);font-size:21px}.acbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.acbar .sp{flex:1}' +
   '.actabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px;overflow-x:auto}.actabs button{background:none;border-radius:0;color:var(--muted);padding:9px 14px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}.actabs button.on{color:var(--blue-2);border-color:var(--blue)}' +
@@ -291,21 +291,28 @@ function accLines(v) {
   v.mov.filter(m => m.t !== 'خصم' && m.t !== 'دفعة').forEach(m => put('m' + (m.t === 'مصروف') + m.s, { t: m.s + (m.t === 'مصروف' ? ' (مدفوع عنكم)' : ''), one: [m.n && v.group ? m.n : '', accDay(m.d), m.o].filter(Boolean).join(' • '), a: m.a, x: 1 }));
   return out.map(o => ({ t: o.t, a: o.a, m: o.m || (o.br ? (o.c > 1 ? accN(o.c, 'فرع', 'فرعين', 'فروع') + ' × ' + accM(o.u) : 'فرع واحد') : o.x ? (o.c === 1 ? o.one : (o.c === 2 ? 'مرتين' : o.c + ' مرات') + (o.same ? ' × ' + accM(o.u) : '')) : '') }));
 }
-function accInvHtml(v) {
-  const logo = window.ACC_LOGO || 'logo_wide.png', tr = (t, m, a, c) => '<tr class="' + (c || '') + '"><td>' + esc(t) + (m ? '<small>' + esc(m) + '</small>' : '') + '</td><td class="n">' + accP(a) + '</td></tr>';
-  const minus = v.mov.filter(m => m.t === 'خصم' || m.t === 'دفعة'), now = accR(v.subs + v.extra);
-  let h = '<div class="aiv" dir="rtl"><div class="ib"><div class="top"><img src="' + logo + '" alt="مدقق"><div class="t"><b>فاتورة ' + accMon(v.month) + '</b>' + (v.no ? 'رقم ' + esc(v.no) + ' • ' + accDay(v.at.slice(0, 10)) : 'مسودة للمراجعة') + '</div></div><div class="to"><div><span>السادة</span><b>' + esc(v.client) + '</b></div><span>المبالغ بالجنيه المصري</span></div></div>' +
-    '<div class="ib"><table><thead><tr><th>البند</th><th class="n">القيمة</th></tr></thead><tbody>' + accLines(v).map(l => tr(l.t, l.m, l.a)).join('') + tr('إجمالي الفاتورة', '', now, 's') +
-    (v.prev ? tr(v.prev > 0 ? 'متبقي سابق' : 'رصيد سابق لكم', '', v.prev) : '') + minus.map(m => tr(m.t === 'خصم' ? 'خصم: ' + m.s : 'مدفوع: ' + (m.s === 'دفعة' ? m.w : m.s.replace(/^دفعة /, '') + ' (' + m.w + ')'), [m.n && v.group ? m.n : '', accDay(m.d)].filter(Boolean).join(' • '), -m.a)).join('') + '</tbody></table></div>' +
-    '<div class="ib"><div class="due"><span>' + (v.due < 0 ? 'رصيد لكم' : 'المطلوب سداده') + '</span><b>' + accP(Math.abs(v.due)) + ' جنيه</b></div></div>' + (acc.payNote ? '<div class="ib"><div class="note">' + esc(acc.payNote) + '</div></div>' : '');
-  h += '</div>';
-  if (!v.group) return h;
-  // كشف الفروع: كل فرع باشتراكه وخدماته
+// الدفعات والخصومات بعد الإجمالي
+const accMinus = v => v.mov.filter(m => m.t === 'خصم' || m.t === 'دفعة').map(m => ({ t: m.t === 'خصم' ? 'خصم: ' + m.s : 'مدفوع: ' + (m.s === 'دفعة' ? m.w : m.s.replace(/^دفعة /, '') + ' (' + m.w + ')'), m: [m.n && v.group ? m.n : '', accDay(m.d)].filter(Boolean).join(' • '), a: -m.a }));
+// كشف الفروع: كل فرع باشتراكه (s) وخدماته (x) وإجماليه (a)
+function accBrnRows(v) {
   const by = {}, ord = [], at = (id, n) => by[id] || (ord.push(id), by[id] = { n: n, s: 0, x: [], a: 0 });
   v.sub.filter(l => l.b).forEach(l => { const o = at(l.b, l.n); o.s += l.a; o.a += l.a; if (l.d) o.x.push('اشتراك ' + accN(l.d, 'يوم', 'يومين', 'أيام')); });
   v.mov.filter(m => m.b && m.t !== 'خصم' && m.t !== 'دفعة').forEach(m => { const o = at(m.b, m.n); o.a += m.a; o.x.push(m.s + ' ' + accM(m.a) + (m.p ? '' : ' (' + accDay(m.d).replace(/\/\d+$/, '') + ')')); });
-  if (!ord.length) return h;
-  const head = '<thead><tr><th class="q">م</th><th>الفرع</th><th class="n">الاشتراك</th><th>خدمات إضافية</th><th class="n">الإجمالي</th></tr></thead>', rows = ord.map(i => by[i]), tot = accR(rows.reduce((t, r) => t + r.a, 0));
+  return ord.map(i => by[i]);
+}
+const accName = v => (v.no ? 'فاتورة ' + v.no : 'مسودة فاتورة') + ' - ' + v.client.replace(/[\\/:*?"<>|]/g, ' ') + ' - ' + accMon(v.month);
+function accInvHtml(v) {
+  const logo = window.ACC_LOGO || 'logo_wide.png', tr = (t, m, a, c) => '<tr class="' + (c || '') + '"><td>' + esc(t) + (m ? '<small>' + esc(m) + '</small>' : '') + '</td><td class="n">' + accP(a) + '</td></tr>';
+  const now = accR(v.subs + v.extra);
+  let h = '<div class="aiv" dir="rtl"><div class="ib"><div class="top"><img src="' + logo + '" alt="مدقق"><div class="t"><b>فاتورة ' + accMon(v.month) + '</b>' + (v.no ? 'رقم ' + esc(v.no) + ' • ' + accDay(v.at.slice(0, 10)) : 'مسودة للمراجعة') + '</div></div><div class="to"><div><span>السادة</span><b>' + esc(v.client) + '</b></div><span>المبالغ بالجنيه المصري</span></div></div>' +
+    '<div class="ib"><table><thead><tr><th>البند</th><th class="n">القيمة</th></tr></thead><tbody>' + accLines(v).map(l => tr(l.t, l.m, l.a)).join('') + tr('إجمالي الفاتورة', '', now, 's') +
+    (v.prev ? tr(v.prev > 0 ? 'متبقي سابق' : 'رصيد سابق لكم', '', v.prev) : '') + accMinus(v).map(m => tr(m.t, m.m, m.a)).join('') + '</tbody></table></div>' +
+    '<div class="ib"><div class="due"><span>' + (v.due < 0 ? 'رصيد لكم' : 'المطلوب سداده') + '</span><b>' + accP(Math.abs(v.due)) + ' جنيه</b></div></div>' + (acc.payNote ? '<div class="ib"><div class="note">' + esc(acc.payNote) + '</div></div>' : '');
+  h += '</div>';
+  if (!v.group) return h;
+  const rows = accBrnRows(v);
+  if (!rows.length) return h;
+  const head = '<thead><tr><th class="q">م</th><th>الفرع</th><th class="n">الاشتراك</th><th>خدمات إضافية</th><th class="n">الإجمالي</th></tr></thead>', tot = accR(rows.reduce((t, r) => t + r.a, 0));
   h += '<div class="aiv an" dir="rtl"><div class="ib brk" style="padding-top:26px"><h4>كشف الفروع - ' + esc(v.client) + ' - ' + accMon(v.month) + '</h4></div>';
   for (let i = 0; i < rows.length; i += 4) h += '<div class="ib" style="padding-bottom:0"><table>' + (i ? '' : head) + '<tbody>' + rows.slice(i, i + 4).map((r, k) => '<tr><td class="q">' + (i + k + 1) + '</td><td style="width:200px">' + esc(r.n) + '</td><td class="n">' + (r.s ? accP(r.s) : '-') + '</td><td>' + esc(r.x.join(' • ')) + '</td><td class="n">' + accP(r.a) + '</td></tr>').join('') + '</tbody></table></div>';
   const rest = accR(now - tot);
@@ -319,8 +326,8 @@ function accInvDlg(k, id) {
   const v = k === 'i' ? acc.invoices.find(x => x.id === id) : acc.drafts.find(x => x.cid === id); if (!v) return;
   accInvCur = v;
   dlg('<div class="acinvdlg"><div class="acbar" style="margin:0"><h3 style="margin:0">' + (v.no ? 'فاتورة ' + esc(v.no) : 'راجع المسودة') + '</h3><span class="sp"></span>' +
-    (v.no ? '<button class="btn" onclick="accPdf(this)">⬇️ PDF</button><button class="btn green" onclick="accWa()">واتساب</button>' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
-    (v.warn || []).map(w => '<div class="acwarn" style="margin-top:10px">⚠️ ' + esc(w) + '</div>').join('') + (v.later ? '<div class="acwarn" style="margin-top:10px">فيه ' + v.later + ' حركة بتاريخ بعد ' + accMon(v.month) + '، هتنزل في الفاتورة الجاية.</div>' : '') + '<div class="acpaper" id="accPaper">' + accInvHtml(v) + '</div></div>');
+    '<button class="btn soft" onclick="accPdf(this)">⬇️ PDF</button><button class="btn soft" onclick="accXlsx(this)">📊 إكسل</button><button class="btn soft" onclick="accPrint()">🖨️ طباعة</button>' + (v.no ? '<button class="btn green" onclick="accWa()">واتساب</button>' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
+    (v.no ? '' : '<div class="hint" style="color:var(--muted);margin-top:8px">لسه مسودة: أي ملف أو ورقة من هنا بيبقى مكتوب عليها «مسودة للمراجعة». اعتمدها قبل ما تبعتها للعميل.</div>') + (v.warn || []).map(w => '<div class="acwarn" style="margin-top:10px">⚠️ ' + esc(w) + '</div>').join('') + (v.later ? '<div class="acwarn" style="margin-top:10px">فيه ' + v.later + ' حركة بتاريخ بعد ' + accMon(v.month) + '، هتنزل في الفاتورة الجاية.</div>' : '') + '<div class="acpaper" id="accPaper">' + accInvHtml(v) + '</div></div>');
 }
 async function accApprove() {
   const v = accInvCur, r = await accSend('invApprove', { month: v.month, list: [{ cid: v.cid, due: v.due }] }, '✅ اتعتمدت');
@@ -331,11 +338,11 @@ function accWa() {
   dlg('<div class="acf"><h3>ابعت الفاتورة لـ ' + esc(v.client) + '</h3><p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 14px">' + esc(t) + '</p><div class="hint">1) نزّل ملف PDF &nbsp; 2) افتح الشات وابعت الرسالة وارفق الملف</div>' + (c && c.wa ? '' : '<div class="acwarn">مفيش رقم واتساب للعميل، هتختار الشات بنفسك.</div>') +
     '<div class="end" style="flex-wrap:wrap"><button class="btn" onclick="accPdf(this)">⬇️ PDF</button><a class="btn green" style="text-decoration:none;border-radius:12px;padding:9px 16px;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/' + esc(c ? c.wa : '') + '?text=' + encodeURIComponent(t) + '">افتح واتساب</a><button class="btn ghost" onclick="closeDlg()">رجوع</button></div></div>');
 }
+const accLoad1 = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني')); document.head.appendChild(s); });
 // ملف PDF: كل حتة بتتصور لوحدها علشان الجدول ما يتقطعش في نص سطر
 async function accPdfFile(v) {
-  const load = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني')); document.head.appendChild(s); });
-  if (!window.html2canvas) await load('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
-  if (!window.jspdf) await load('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
+  if (!window.html2canvas) await accLoad1('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+  if (!window.jspdf) await accLoad1('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
   const box = document.createElement('div'); box.style.cssText = 'position:absolute;top:0;left:-9999px;width:794px'; box.innerHTML = accInvHtml(v); document.body.appendChild(box);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
@@ -346,12 +353,61 @@ async function accPdfFile(v) {
       if (y && (b.classList.contains('brk') || y + h > PH)) { pdf.addPage(); y = b.classList.contains('brk') ? 0 : 10; }
       pdf.addImage(cv.toDataURL('image/jpeg', 0.92), 'JPEG', 0, y, 210, h); y += h;
     }
-    return new File([pdf.output('blob')], 'فاتورة ' + v.no + ' - ' + v.client.replace(/[\\/:*?"<>|]/g, ' ') + '.pdf', { type: 'application/pdf' });
+    return new File([pdf.output('blob')], accName(v) + '.pdf', { type: 'application/pdf' });
   } finally { box.remove(); }
 }
 async function accSaveFile(f) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-async function accPdf(btn) {
+// إكسل: ورقة الفاتورة وورقة كشف الفروع، والإجماليات معادلات
+async function accXlsxFile(v) {
+  if (!window.ExcelJS) await accLoad1('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js');
+  const wb = new window.ExcelJS.Workbook(); wb.creator = 'مدقق';
+  const nf = n => Number.isInteger(n) ? '#,##0;[Red]-#,##0' : '#,##0.00;[Red]-#,##0.00', fill = c => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: c } }), line = { bottom: { style: 'thin', color: { argb: 'FFDFE7F1' } } };
+  const sheet = (name, widths) => { const w = wb.addWorksheet(name, { views: [{ rightToLeft: true, showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2 } } }); w.columns = widths.map(x => ({ width: x })); return w; };
+  const head = (w, r, vals) => { vals.forEach((t, i) => { const c = w.getCell(r, i + 1); c.value = t; c.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 12 }; c.fill = fill('FF0B3D6E'); c.alignment = { horizontal: 'center', vertical: 'middle' }; }); w.getRow(r).height = 22; };
+  const put = (w, r, c, val, o) => { const x = w.getCell(r, c); x.value = val; x.border = line; x.font = { size: 12, bold: !!(o && o.b) }; x.alignment = { horizontal: typeof val === 'string' ? 'right' : 'center', vertical: 'middle', wrapText: true }; const n = val && typeof val === 'object' ? val.result : val; if (typeof n === 'number') x.numFmt = nf(n); if (o && o.f) x.fill = fill(o.f); return x; };
+  const w = sheet('الفاتورة', [38, 40, 18]);
+  try { const a = new Uint8Array(await (await fetch(window.ACC_LOGO || 'logo_wide.png')).arrayBuffer()); w.addImage(wb.addImage({ buffer: a, extension: 'png' }), { tl: { col: 0.05, row: 0.15 }, ext: { width: 190, height: 63 } }); } catch (e) { w.getCell('A1').value = 'مدقق'; w.getCell('A1').font = { bold: true, size: 20 }; }
+  [24, 20, 20].forEach((h, i) => { w.getRow(i + 1).height = h; });
+  w.mergeCells('B1:C1'); w.mergeCells('B2:C2');
+  w.getCell('B1').value = 'فاتورة ' + accMon(v.month); w.getCell('B1').font = { bold: true, size: 18, color: { argb: 'FF0B3D6E' } }; w.getCell('B1').alignment = { horizontal: 'left' };
+  w.getCell('B2').value = v.no ? 'رقم ' + v.no + ' • ' + accDay(v.at.slice(0, 10)) : 'مسودة للمراجعة'; w.getCell('B2').alignment = { horizontal: 'left' };
+  w.getCell('A5').value = 'السادة: ' + v.client; w.getCell('A5').font = { bold: true, size: 15, color: { argb: 'FF0B3D6E' } }; w.getCell('C5').value = 'بالجنيه المصري'; w.getCell('C5').alignment = { horizontal: 'left' };
+  head(w, 6, ['البند', 'التفاصيل', 'القيمة']);
+  let r = 7; const L = accLines(v), first = r, now = accR(v.subs + v.extra);
+  L.forEach(l => { put(w, r, 1, l.t); put(w, r, 2, l.m || ''); put(w, r, 3, l.a); r++; });
+  const totR = r; put(w, r, 1, 'إجمالي الفاتورة', { b: 1, f: 'FFF1F6FC' }); put(w, r, 2, '', { f: 'FFF1F6FC' }); put(w, r, 3, L.length ? { formula: 'SUM(C' + first + ':C' + (r - 1) + ')', result: now } : 0, { b: 1, f: 'FFF1F6FC' }); r++;
+  (v.prev ? [{ t: v.prev > 0 ? 'متبقي سابق' : 'رصيد سابق لكم', m: '', a: v.prev }] : []).concat(accMinus(v)).forEach(l => { put(w, r, 1, l.t); put(w, r, 2, l.m || ''); put(w, r, 3, l.a); r++; });
+  put(w, r, 1, v.due < 0 ? 'رصيد لكم' : 'المطلوب سداده'); put(w, r, 2, ''); put(w, r, 3, { formula: (v.due < 0 ? '-' : '') + 'SUM(C' + totR + ':C' + (r - 1) + ')', result: Math.abs(v.due) });
+  [1, 2, 3].forEach(c => { const x = w.getCell(r, c); x.fill = fill('FF1479D3'); x.font = { bold: true, size: 15, color: { argb: 'FFFFFFFF' } }; }); w.getRow(r).height = 30;
+  if (acc.payNote) { r += 2; w.mergeCells(r, 1, r, 3); w.getCell(r, 1).value = acc.payNote; w.getCell(r, 1).alignment = { wrapText: true, horizontal: 'right', vertical: 'top' }; w.getRow(r).height = 18 * Math.max(1, acc.payNote.split('\n').length, Math.ceil(acc.payNote.length / 85)); }
+  const rows = v.group ? accBrnRows(v) : [];
+  if (rows.length) {
+    const b = sheet('كشف الفروع', [7, 30, 14, 42, 15, 15]); b.mergeCells('A1:F1');
+    b.getCell('A1').value = 'كشف الفروع - ' + v.client + ' - ' + accMon(v.month) + (v.no ? ' - فاتورة ' + v.no : ' - مسودة'); b.getCell('A1').font = { bold: true, size: 15, color: { argb: 'FF0B3D6E' } }; b.getCell('A1').alignment = { horizontal: 'right' }; b.getRow(1).height = 28;
+    head(b, 2, ['م', 'الفرع', 'الاشتراك', 'خدمات إضافية', 'قيمة الخدمات', 'الإجمالي']); b.views = [{ rightToLeft: true, showGridLines: false, state: 'frozen', ySplit: 2 }]; b.pageSetup.printTitlesRow = '1:2';
+    rows.forEach((x, i) => { const k = i + 3; put(b, k, 1, i + 1); put(b, k, 2, x.n); put(b, k, 3, accR(x.s)); put(b, k, 4, x.x.join(' • ')); put(b, k, 5, accR(x.a - x.s)); put(b, k, 6, { formula: 'C' + k + '+E' + k, result: accR(x.a) }); if (x.x.join(' • ').length > 46) b.getRow(k).height = 16 * Math.ceil(x.x.join(' • ').length / 46); });
+    const e = rows.length + 2, t = e + 1, sum = (c, f) => ({ formula: 'SUM(' + c + '3:' + c + e + ')', result: accR(rows.reduce((s, x) => s + f(x), 0)) }), o = { b: 1, f: 'FFF1F6FC' };
+    put(b, t, 1, '', o); put(b, t, 2, 'إجمالي الفروع', o); put(b, t, 3, sum('C', x => x.s), o); put(b, t, 4, '', o); put(b, t, 5, sum('E', x => x.a - x.s), o); put(b, t, 6, sum('F', x => x.a), o);
+    if (v.skip.length) { b.mergeCells(t + 2, 1, t + 2, 6); const c = b.getCell(t + 2, 1); c.value = 'فروع من غير اشتراك في الفاتورة دي: ' + v.skip.map(s => s.n + ' (' + s.w + ')').join('، '); c.alignment = { wrapText: true, horizontal: 'right', vertical: 'top' }; b.getRow(t + 2).height = 16 * Math.ceil(c.value.length / 100); }
+  }
+  wb.eachSheet(x => x.eachRow(q => q.eachCell(c => { if (typeof c.value === 'string') c.alignment = Object.assign({}, c.alignment, { readingOrder: 'rtl' }); }))); // «37 فرع × 1,800» ما تتقلبش
+  return new File([await wb.xlsx.writeBuffer()], accName(v) + '.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+async function accMake(btn, make) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ بجهّز...';
-  try { await accSaveFile(await accPdfFile(accInvCur)); toast('✅ ملف الفاتورة جاهز'); } catch (e) { toast(msg(e)); }
+  try { await accSaveFile(await make(accInvCur)); toast('✅ الملف جاهز'); } catch (e) { console.error(e); toast(/[\u0600-\u06FF]/.test(msg(e)) ? msg(e) : 'مقدرتش أجهّز الملف - جرّب تاني'); }
   btn.disabled = false; btn.textContent = t;
+}
+const accPdf = btn => accMake(btn, accPdfFile), accXlsx = btn => accMake(btn, accXlsxFile);
+// طباعة: الفاتورة لوحدها في إطار مخفي علشان شاشة الداش بورد ما تتطبعش معاها
+async function accPrint() {
+  const old = $('accFrame'); if (old) old.remove();
+  const f = document.createElement('iframe'); f.id = 'accFrame'; f.style.cssText = 'position:fixed;left:-9999px;top:0;width:794px;height:1123px;border:0'; document.body.appendChild(f);
+  const d = f.contentDocument; d.open();
+  d.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(accName(accInvCur)) + '</title><base href="' + esc(document.baseURI) + '"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap">' + $('accCss').outerHTML +
+    '<style>@page{size:A4;margin:10mm 0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}html,body{margin:0;background:#fff}.aiv{width:100%}.aiv .top{padding-top:4px}.ib{break-inside:avoid}.brk{break-before:page;break-after:avoid;padding-top:0!important}</style></head><body>' + accInvHtml(accInvCur) + '</body></html>'); d.close();
+  try {
+    await Promise.race([Promise.all([...d.images].map(i => i.decode().catch(() => {})).concat(new Promise(ok => { const l = d.querySelector('link'); if (l.sheet) ok(); l.onload = l.onerror = ok; }).then(() => d.fonts && d.fonts.ready))), new Promise(ok => setTimeout(ok, 4000))]);
+    f.contentWindow.focus(); f.contentWindow.print();
+  } catch (e) { toast('الطباعة مش متاحة هنا - نزّل PDF واطبعه'); }
 }
