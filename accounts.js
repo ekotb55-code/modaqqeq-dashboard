@@ -77,7 +77,7 @@ async function accSend(op, data, done, keep) {
 }
 
 // ---------- الشاشة: كروت الأرقام + كروت الأقسام، وكل واحد بيفتح شاشته ----------
-const ACC_SEC = { cli: 'العملاء', inv: 'الفواتير', svc: 'الخدمات اللي قدمناها', mon: 'حساب الشهور', pay: 'المرتبات', set: 'الإعدادات', due: 'المطلوب تحصيله', paid: 'اللي اتحصّل', inc: 'الإيراد', pass: 'دفعناه عن العملاء' };
+const ACC_SEC = { cli: 'العملاء', inv: 'الفواتير', svc: 'الخدمات اللي قدمناها', mon: 'حساب الشهور', pay: 'المرتبات', exp: 'مصاريف المكتب', set: 'الإعدادات', due: 'المطلوب تحصيله', paid: 'اللي اتحصّل', inc: 'الإيراد', pass: 'دفعناه عن العملاء' };
 function accGo(tab, m) { accV.tab = tab; accV.cid = ''; if (m) accV.m = m; accRender(); window.scrollTo(0, 0); if (tab === 'pay' || tab === 'mon') acsLoad(); }
 const accSum = (l, f) => accR(l.reduce((t, x) => t + f(x), 0));
 const accLiveM = m => acc.moves.filter(x => !x.cancel && x.day.slice(0, 7) === m);
@@ -90,7 +90,7 @@ function accMonthly(m) {
   return r;
 }
 function accMonths() {
-  const l = acc.moves.map(x => x.day.slice(0, 7)).concat(acc.invoices.map(v => v.month), acc.cur).sort(), out = []; let y = +acc.cur.slice(0, 4), n = +acc.cur.slice(5);
+  const l = acc.moves.map(x => x.day.slice(0, 7)).concat(acc.invoices.map(v => v.month), (acc.exps || []).map(x => x.month), acc.cur).sort(), out = []; let y = +acc.cur.slice(0, 4), n = +acc.cur.slice(5);
   for (let i = 0; i < 36; i++) { const m = y + '-' + ('0' + n).slice(-2); if (m < l[0]) break; out.push(m); if (!--n) { n = 12; y--; } }
   return out;
 }
@@ -105,11 +105,11 @@ function accRender() {
   accV.cid = '';
   const boss = acc.lv === 3; let t = accV.tab;
   if (!acc.lv) t = 'pay';
-  if (!ACC_SEC[t] || (t === 'set' && !boss) || (t === 'pay' && !acc.pay)) t = 'home';
+  if (!ACC_SEC[t] || ((t === 'set' || t === 'exp') && !boss) || (t === 'pay' && !acc.pay)) t = 'home';
   accV.tab = t; if (!accV.m || !acc.lv) accV.m = acc.cur;
   const act = acc.lv > 1 && acc.clients.length ? '<button class="btn" onclick="accMovDlg(\'خدمة\')">＋ خدمة</button><button class="btn green" onclick="accMovDlg(\'دفعة\')">＋ دفعة</button>' : '';
   const head = t === 'home' ? '<h2>الحسابات</h2><span class="sp"></span>' + act : (acc.lv ? '<button class="btn soft" onclick="accGo(\'home\')">→ الحسابات</button>' : '') + '<h2>' + ACC_SEC[t] + '</h2><span class="sp"></span>' + (t === 'cli' || t === 'svc' ? act : '');
-  const body = { home: accHome, cli: accCliTab, inv: accInvTab, svc: accSvcView, mon: accMonView, pay: acsView, set: accSetTab, due: accDueView, paid: accPaidView, inc: accIncView, pass: accPassView }[t]();
+  const body = { home: accHome, cli: accCliTab, inv: accInvTab, svc: accSvcView, mon: accMonView, pay: acsView, exp: accExpView, set: accSetTab, due: accDueView, paid: accPaidView, inc: accIncView, pass: accPassView }[t]();
   $('pageAcc').innerHTML = '<div class="pane"><div class="acbar">' + head + '<button class="btn soft" onclick="accLoad()" title="تحديث" aria-label="تحديث">⟳</button></div>' + body + '</div>';
   if (t === 'cli' && acc.clients.length) accCliList();
   if (t === 'inv') accInvList();
@@ -121,7 +121,7 @@ function accHome() {
   const card = (k, i, x) => `<button class="achub" onclick="accGo('${k}')"><i>${i}</i><b>${ACC_SEC[k]}</b><small>${x}</small></button>`;
   return '<div class="accards">' + st('due', 'المطلوب تحصيله', s.due, s.pend ? 'منهم ' + accP(s.pend) + ' اشتراكات لسه ما اتعتمدتش' : '') + st('paid', 'اتحصّل في ' + accMon(acc.cur), s.paid) + st('inc', 'إيراد ' + accMon(acc.cur), s.income, s.subs ? 'اشتراكات ' + accP(s.subs) + ' + خدمات ' + accP(accR(s.income - s.subs)) : '') + st('pass', 'دفعناه عن العملاء (مش إيراد)', s.pass) + '</div><div class="achubs">' +
     card('cli', '👥', on ? on + ' عميل • ' + acc.branches.filter(b => b.on).length + ' فرع شغال' : 'ضيف أول عميل') + card('inv', '🧾', (dr ? dr + ' مسودة مستنية اعتماد • ' : '') + acc.invoices.length + ' معتمدة') + card('svc', '🛠️', svc.length + ' خدمة في ' + accMon(acc.cur)) + card('mon', '📅', 'إيراد وتحصيل كل شهر') +
-    (acc.pay ? card('pay', '💵', acs ? acs.emps.filter(e => !e.end).length + ' موظف' + (acs.canClose && !acs.closed && acs.slips.length ? ' • مرتبات ' + accMon(acs.month) + ' مستنية' : acs.owe > 0 ? ' • باقي صرف ' + accM(acs.owe) : '') : 'موظفين وخصومات وسلف') : '') + (acc.lv === 3 ? card('set', '⚙️', 'الخدمات والصلاحيات وبيانات الدفع') : '') + '</div>';
+    (acc.pay ? card('pay', '💵', acs ? acs.emps.filter(e => !e.end).length + ' موظف' + (acs.canClose && !acs.closed && acs.slips.length ? ' • مرتبات ' + accMon(acs.month) + ' مستنية' : acs.owe > 0 ? ' • باقي صرف ' + accM(acs.owe) : '') : 'موظفين وخصومات وسلف') : '') + (acc.lv === 3 ? card('exp', '🏠', accExpT(acc.cur) ? accP(accExpT(acc.cur)) + ' في ' + accMon(acc.cur) : 'إيجار وإنترنت وكهرباء') : '') + (acc.lv === 3 ? card('set', '⚙️', 'الخدمات والصلاحيات وبيانات الدفع') : '') + '</div>';
 }
 // اللي على العميل اتكوّن من إيه: سابق (اتفوتر قبل كده) + الجديد - المدفوع
 function accParts(c) {
@@ -156,10 +156,29 @@ function accIncView() {
     '<h3 class="ach3">من أنهي عميل</h3>' + accTbl(['العميل', 'القيمة', ''], accGroup(it, x => x.cid, x => x.a).map(g => ({ go: `accOpen('${g.k}')`, c: [`<b>${esc(accCName(g.k))}</b>`, accP(g.a), `<small>${pc(g.a)}</small>`] })));
 }
 function accMonView() {
-  const pay = acc.pay && acs, st = accInvStat(), rows = accMonths().map(m => { const r = accMonthly(m), c = pay && acs.cost[m]; return Object.assign(r, { left: accSum(acc.invoices.filter(v => v.month === m), v => st[v.id].left), c }); });
-  return '<div class="hint" style="color:var(--muted);margin-bottom:8px">دوس على أي شهر تشوف إيراده بالتفصيل.' + (pay ? ' الصافي = الإيراد - المرتبات، ومش داخل فيه أي مصاريف تانية للمكتب.' : '') + '</div>' +
-    accTbl(['الشهر', 'الإيراد', 'اتحصّل فيه', 'باقي من فواتيره', 'دفعناه عنهم'].concat(pay ? ['المرتبات', 'الصافي'] : []), rows.map(r => ({ go: `accGo('inc','${r.m}')`, c: [`<b>${accMon(r.m)}</b>`, accP(r.inc), `<span class="acok">${accP(r.paidT)}</span>`, acc.invoices.some(v => v.month === r.m) ? accP(r.left) : '<small>لسه ما اتفوترش</small>', accP(r.passT)].concat(pay ? [r.c ? accP(r.c.a) + (r.c.ok ? '' : '<small>تقديري</small>') : '-', `<b>${accP(accR(r.inc - (r.c ? r.c.a : 0)))}</b>`] : []) })));
+  const pay = acc.pay && acs, ex = !!acc.exps, st = accInvStat(), rows = accMonths().map(m => { const r = accMonthly(m), c = pay && acs.cost[m]; return Object.assign(r, { left: accSum(acc.invoices.filter(v => v.month === m), v => st[v.id].left), c }); });
+  return '<div class="hint" style="color:var(--muted);margin-bottom:8px">دوس على أي شهر تشوف إيراده بالتفصيل.' + (pay ? ' الصافي = الإيراد - المرتبات' + (ex ? ' - مصاريف المكتب المتسجلة.' : '، ومش داخل فيه مصاريف المكتب.') : '') + '</div>' +
+    accTbl(['الشهر', 'الإيراد', 'اتحصّل فيه', 'باقي من فواتيره', 'دفعناه عنهم'].concat(pay ? ['المرتبات'] : [], ex ? ['مصاريف المكتب'] : [], pay ? ['الصافي'] : []), rows.map(r => ({ go: `accGo('inc','${r.m}')`, c: [`<b>${accMon(r.m)}</b>`, accP(r.inc), `<span class="acok">${accP(r.paidT)}</span>`, acc.invoices.some(v => v.month === r.m) ? accP(r.left) : '<small>لسه ما اتفوترش</small>', accP(r.passT)].concat(pay ? [r.c ? accP(r.c.a) + (r.c.ok ? '' : '<small>تقديري</small>') : '-'] : [], ex ? [accExpT(r.m) ? accP(accExpT(r.m)) : '-'] : [], pay ? [`<b>${accP(accR(r.inc - (r.c ? r.c.a : 0) - accExpT(r.m)))}</b>`] : []) })));
 }
+// ---------- مصاريف المكتب: بنود شهرية بتفكّرك + أي مصروف تاني ----------
+const accExpM = m => (acc.exps || []).filter(x => x.month === m), accExpT = m => accSum(accExpM(m), x => x.amount);
+function accExpView() {
+  const m = accV.m, l = accExpM(m).sort((a, b) => a.day < b.day ? 1 : -1), its = acc.xits.slice().sort((a, b) => (a.active === 'لا') - (b.active === 'لا')), left = its.filter(i => i.active !== 'لا' && !l.some(x => x.xid === i.id));
+  return accMBar('<button class="btn" onclick="accExpDlg()">＋ مصروف</button>') + `<div class="acbig">${accP(accExpT(m))}</div><div class="hint" style="color:var(--muted);margin-bottom:8px">بتتخصم من صافي ${accMon(m)} في «حساب الشهور».${left.length ? ' لسه ما اتسجلش: ' + left.map(i => esc(i.name)).join('، ') + '.' : ''}</div>` +
+    `<div class="acbar" style="margin-top:14px"><b>البنود الشهرية</b><span class="sp"></span><button class="btn ghost" onclick="accXitDlg()">＋ بند شهري</button></div>` + accTbl(['البند', 'المعتاد', 'في ' + accMon(m), ''], its.map(i => { const p = l.filter(x => x.xid === i.id), off = i.active === 'لا'; return [`<b>${esc(i.name)}</b>${off ? ' <span class="acchip off">متوقف</span>' : ''}`, i.amount === '' ? '<small>بيتغير</small>' : accP(+i.amount), p.length ? `<span class="acchip inv">اتدفع ${accP(accSum(p, x => x.amount))}</span>` : off ? '-' : '<span class="acchip bad">لسه</span>', (off ? '' : `<button class="btn${p.length ? ' soft' : ' green'}" onclick="accExpDlg('${i.id}')">سجّل</button> `) + `<button class="btn soft" onclick="accXitDlg('${i.id}')">تعديل</button> ` + accOnBtn('xit', i) + accDelBtn('xit', i.id)]; })) +
+    '<h3 class="ach3">اللي اتصرف</h3>' + accTbl(['اتدفع يوم', 'المصروف', 'الطريقة', 'المبلغ', ''], l.map(x => [accDay(x.day), `<b>${esc(x.name)}</b><small>${[x.note, x.by].filter(Boolean).map(esc).join(' • ')}</small>`, esc(x.pay), accP(x.amount), `<button class="btn soft" style="color:#A3211A" onclick="accExpDel('${x.id}')">حذف</button>`]), l.length ? ['الإجمالي', '', '', accP(accExpT(m)), ''] : null);
+}
+function accExpDlg(xid) {
+  const i = xid ? acc.xits.find(x => x.id === xid) : null, ms = [accMNext(acc.cur)]; let y = +acc.cur.slice(0, 4), n = +acc.cur.slice(5); for (let k = 0; k < 12; k++) { ms.push(y + '-' + ('0' + n).slice(-2)); if (!--n) { n = 12; y--; } } if (!ms.includes(accV.m)) ms.push(accV.m);
+  accForm = { rid: accRid(), xid: xid || '' };
+  dlg(`<div class="acf"><h3>${i ? 'سجّل ' + esc(i.name) : 'مصروف للمكتب'}</h3>${i ? '' : '<label for="acN">على إيه؟</label><input id="acN" placeholder="مثلًا: أدوات مكتبية">'}<div class="two"><div><label for="acP">المبلغ</label><input id="acP" inputmode="decimal" value="${i ? esc(i.amount) : ''}"></div><div><label for="acMm">عن شهر</label><select id="acMm">${accOpt(ms.map(m => [m, accMon(m)]), accV.m)}</select></div></div><div class="two"><div><label for="acS">اتدفع يوم</label><input id="acS" type="date" value="${acc.today}" max="${acc.today}"></div><div><label for="acPay">طريقة الدفع</label><select id="acPay">${accOpt(acc.pays)}</select></div></div><label for="acNt">ملاحظة</label><input id="acNt" placeholder="اختياري"><div class="hint">دي مصاريفنا إحنا. لو دفعت حاجة بدل عميل، سجّلها من عنده «مصروف دفعناه عنه».</div>` +
+    accEnd(`accSend('expAdd',{rid:accForm.rid,xid:accForm.xid,name:$('acN')?$('acN').value:'',amount:$('acP').value,of:$('acMm').value,day:$('acS').value,pay:$('acPay').value,note:$('acNt').value},'✅ اتسجل')`, '💾 سجّل'));
+}
+function accXitDlg(id) {
+  const i = id ? acc.xits.find(x => x.id === id) : { name: '', amount: '' };
+  dlg(`<div class="acf"><h3>${id ? 'تعديل بند' : 'بند شهري جديد'}</h3><label for="acN">البند</label><input id="acN" value="${esc(i.name)}" placeholder="مثلًا: إيجار"><label for="acP">المبلغ المعتاد</label><input id="acP" inputmode="decimal" value="${esc(i.amount)}" placeholder="سيبه فاضي لو بيتغير كل شهر"><div class="hint">المبلغ بينزل لوحده لما تدوس «سجّل»، وتقدر تغيّره ساعتها. المصروف ما بيتحسبش غير لما تسجله.</div>` + accEnd(`accSend('xitSave',{item:{id:'${id || ''}',name:$('acN').value,amount:$('acP').value}},'✅ اتحفظ')`, '💾 احفظ'));
+}
+function accExpDel(id) { const x = acc.exps.find(y => y.id === id); dlg(`<div class="acf"><h3>تحذف المصروف ده؟</h3><p><b>${esc(x.name)}</b> • ${accP(x.amount)} • عن ${accMon(x.month)}</p>` + accEnd(`accSend('expCancel',{id:'${id}'},'✅ اتحذف')`, '🗑️ احذفه', 'red')); }
 // الخدمات اللي قدمناها: بحث وفلتر وإكسل
 function accSvcRows() {
   const f = accV.f, q = accNorm(f.q), ms = f.m ? [f.m] : accMonths(), out = [];
@@ -233,8 +252,8 @@ function accBrnTab(c) {
 const accOnBtn = (t, o) => `<button class="btn soft" onclick="accSend('onOff',{t:'${t}',id:'${o.id}',v:${o.active === 'لا' ? 1 : 0}},'${o.active === 'لا' ? '✅ اشتغل تاني' : '✅ اتوقف'}')">${o.active === 'لا' ? 'تشغيل' : 'وقف'}</button> `;
 const accDelBtn = (t, id) => `<button class="btn soft" style="color:#A3211A" onclick="accDelDlg('${t}','${id}')">حذف</button>`;
 function accDelDlg(t, id) {
-  const o = (t === 'fix' ? acc.fixed : t === 'rep' ? acc.reps : acc.discs).find(x => x.id === id), n = t === 'dsc' ? accDscT(o) : o.name;
-  dlg(`<div class="acf"><h3>تحذف «${esc(n)}»؟</h3><p>هيختفي خالص من عند العميل، وهيتشال من الفاتورة اللي لسه مسودة.${t === 'rep' && acc.discs.some(x => x.bid === id) ? ' والخصم اللي عليه هيتحذف معاه.' : ''}</p><div class="hint">الفواتير المعتمدة ما بتتغيرش.${t === 'rep' ? ' لو المندوب مشي وعايز تحتفظ بيه، استعمل «إيقاف» بدل الحذف.' : ''}</div>` + accEnd(`accSend('del',{t:'${t}',id:'${id}'},'✅ اتحذف')`, '🗑️ احذفه', 'red'));
+  const o = (t === 'fix' ? acc.fixed : t === 'rep' ? acc.reps : t === 'xit' ? acc.xits : acc.discs).find(x => x.id === id), n = t === 'dsc' ? accDscT(o) : o.name;
+  dlg(`<div class="acf"><h3>تحذف «${esc(n)}»؟</h3><p>${t === 'xit' ? 'هيختفي من البنود الشهرية، والمصاريف اللي اتسجلت قبل كده بتفضل زي ما هي.' : 'هيختفي خالص من عند العميل، وهيتشال من الفاتورة اللي لسه مسودة.'}${t === 'rep' && acc.discs.some(x => x.bid === id) ? ' والخصم اللي عليه هيتحذف معاه.' : ''}</p><div class="hint">${t === 'xit' ? '' : 'الفواتير المعتمدة ما بتتغيرش.'}${t === 'rep' ? ' لو المندوب مشي وعايز تحتفظ بيه، استعمل «إيقاف» بدل الحذف.' : ''}</div>` + accEnd(`accSend('del',{t:'${t}',id:'${id}'},'✅ اتحذف')`, '🗑️ احذفه', 'red'));
 }
 // ---------- المناديب: تحميل وتفريغ، كل مندوب بسعره ----------
 const accReps = cid => acc.reps.filter(r => r.cid === cid);
@@ -667,6 +686,28 @@ async function acsSend(op, data, done) {
   catch (e) { toast(msg(e)); return null; }
   finally { accBusy = false; bs.forEach(b => { b.disabled = false; }); }
 }
+// المحاسب اللي مرتبه بالفرع
+const acsMine = eid => { const on = new Set(acs.brl.filter(b => b.on).map(b => b.id)); return acs.brs.filter(x => x.eid === eid && !x.e && on.has(x.bid)); };
+const acsMonT = e => accR(e.sal + (e.rate ? e.rate * acsMine(e.id).length : 0));
+const acsBrN = n => accN(n, 'فرع', 'فرعين', 'فروع');
+const acsPayT = h => [h.amount || h.sal ? accM(h.amount || h.sal) : '', h.rate ? accM(h.rate) + ' للفرع' : ''].filter(Boolean).join(' + ');
+const acsHold = bid => { const x = acs.brs.find(y => y.bid === bid && !y.e), e = x && acs.emps.find(y => y.id === x.eid); return e && !(e.end && e.end < acs.today) ? e : null; };
+// كل عميل ليه فروع متوزعة: كام فرع بكام، ومين من غير محاسب
+function acsCover() {
+  const cl = {}; acs.brl.forEach(b => { (cl[b.cid] = cl[b.cid] || { n: b.client, l: [] }).l.push(b); });
+  return Object.values(cl).filter(c => c.l.some(b => acs.brs.some(x => x.bid === b.id && !x.e))).map(c => { const on = c.l.filter(b => b.on), got = on.filter(b => acsHold(b.id)); return { n: c.n, k: got.length, a: accSum(got, b => acsHold(b.id).rate), gap: on.filter(b => !acsHold(b.id)) }; });
+}
+const acsGapT = () => acsCover().filter(c => c.gap.length).map(c => `<div class="acwarn">⚠️ ${esc(c.n)}: ${acsBrN(c.gap.length)} من غير محاسب: ${c.gap.slice(0, 8).map(b => esc(b.name)).join('، ')}${c.gap.length > 8 ? ' و' + (c.gap.length - 8) + ' كمان' : ''}</div>`).join('');
+function acsBrnDlg(eid) {
+  const e = acs.emps.find(x => x.id === eid), mine = new Set(acs.brs.filter(x => x.eid === eid && !x.e).map(x => x.bid)), l = acs.brl.filter(b => b.on || mine.has(b.id)), cs = [...new Map(l.map(b => [b.cid, b.client]))], many = cs.length > 1;
+  const c0 = many ? (l.find(b => mine.has(b.id)) || l.find(b => acs.brs.some(x => x.bid === b.id)) || cs.map(c => ({ cid: c[0], n: l.filter(b => b.cid === c[0]).length })).sort((a, b) => b.n - a.n)[0]).cid : '';
+  acsForm = { eid };
+  dlg(`<div class="acf"><h3>فروع ${esc(e.name)}</h3>${many ? `<label for="asC">العميل</label><select id="asC" onchange="acsBrnF()">${accOpt([['', 'كل العملاء']].concat(cs), c0)}</select>` : ''}<label for="asQ">علّم على الفروع اللي ماسكها</label><input id="asQ" placeholder="🔍 دوّر" oninput="acsBrnF()"><label class="ln"><input type="checkbox" id="asAll" onchange="document.querySelectorAll('.acpick label:not(.hidden) input').forEach(x=>x.checked=this.checked);acsBrnT()"> علّم على كل اللي ظاهر</label><div class="acpick" onchange="acsBrnT()">${l.map(b => { const h = acsHold(b.id); return `<label class="ln" data-c="${b.cid}"><input type="checkbox" value="${b.id}"${mine.has(b.id) ? ' checked' : ''}> <span>${esc(b.name)}${b.on ? '' : ' (متوقف)'}${h && h.id !== eid ? ` <small style="color:#7A4B00">مع ${esc(h.name)}</small>` : ''}</span></label>`; }).join('')}</div><div class="hint" id="asH"></div><label for="asY">من يوم</label><input id="asY" type="date" value="${mine.size ? acs.today : [acs.closedM.includes(acs.month) ? acs.cur + '-01' : acs.month + '-01', e.start].sort().pop()}"><div class="hint">الفرع اللي مع محاسب تاني هيتنقل منه من اليوم ده، وكل واحد ياخد أيامه.</div>` + accEnd('acsBrnSave()', '💾 احفظ'));
+  acsBrnF();
+}
+function acsBrnF() { const q = accNorm($('asQ').value), c = $('asC') ? $('asC').value : ''; document.querySelectorAll('.acpick label').forEach(x => x.classList.toggle('hidden', (c && x.dataset.c !== c) || !accNorm(x.textContent).includes(q))); $('asAll').checked = false; acsBrnT(); }
+function acsBrnT() { const e = acs.emps.find(x => x.id === acsForm.eid), n = document.querySelectorAll('.acpick input:checked').length; $('asH').innerHTML = `معاه <b>${acsBrN(n)}</b> × ${accM(e.rate)} = <b>${accP(accR(n * e.rate))}</b> في الشهر`; }
+function acsBrnSave() { acsSend('brnSet', { eid: acsForm.eid, day: $('asY').value, bids: [...document.querySelectorAll('.acpick input:checked')].map(x => x.value) }, '✅ اتحفظت الفروع'); }
 const acsPaid = (eid, m) => accSum(acs.paid.filter(p => p.eid === eid && p.month === m), p => p.amount);
 const acsLeft = s => Math.max(0, accR(Math.max(0, s.net) - acsPaid(s.eid, s.month)));
 function acsView() {
@@ -680,8 +721,8 @@ function acsView() {
 function acsSlips() {
   const l = acs.slips, boss = acs.lv === 3, T = f => accP(accSum(l, f)), left = accSum(l, acsLeft);
   if (!l.length) return '<div class="empty">مفيش مرتبات في الشهر ده</div>';
-  return `<div class="acbar"><span class="acchip${acs.closed ? ' inv' : ' arr'}">${acs.closed ? 'معتمد ' + accDay(acs.at.slice(0, 10)) : acs.canClose ? 'مستني المراجعة والاعتماد' : 'الشهر لسه شغال، الأرقام بتتغير'}</span>${acs.closed ? (left ? `<span class="acchip bad">باقي صرف ${accP(left)}</span>` : '<span class="acchip inv">اتصرف كله</span>') : ''}<span class="sp"></span><button class="btn soft" onclick="accMake(this,acsXlsx)">📊 إكسل</button>${boss && acs.canClose && !acs.closed ? '<button class="btn green" onclick="acsCloseDlg()">✅ اعتمد الشهر</button>' : ''}${boss && acs.closed && left ? '<button class="btn green" onclick="acsPayDlg()">💵 سجّل الصرف</button>' : ''}</div>` +
-    accTbl(['الموظف', 'الأساسي', 'مكافآت', 'خصومات', 'سلف', 'الصافي', ''], l.map((s, i) => [`<b>${esc(s.name)}</b>${s.days < 30 ? `<small>${accN(s.days, 'يوم', 'يومين', 'أيام')} شغل</small>` : ''}${s.carry ? `<small class="acdue">مرحّل من شهر فات ${accP(s.carry)}</small>` : ''}`, accP(s.base), s.bon ? accP(s.bon) : '-', s.ded ? `<span class="acdue">${accP(s.ded)}</span>` : '-', s.adv ? accP(s.adv) : '-', `<b>${accP(s.net)}</b>${acs.closed ? (acsLeft(s) ? `<small class="acdue">باقي ${accP(acsLeft(s))}</small>` : '<small class="acok">اتصرف</small>') : ''}`, `<button class="btn soft" onclick="acsSlipDlg(${i})">الكشف</button>`]), ['الإجمالي', T(s => s.base), T(s => s.bon), T(s => s.ded), T(s => s.adv), T(s => s.net), '']) +
+  return (acs.closed ? '' : acsGapT()) + `<div class="acbar"><span class="acchip${acs.closed ? ' inv' : ' arr'}">${acs.closed ? 'معتمد ' + accDay(acs.at.slice(0, 10)) : acs.canClose ? 'مستني المراجعة والاعتماد' : 'الشهر لسه شغال، الأرقام بتتغير'}</span>${acs.closed ? (left ? `<span class="acchip bad">باقي صرف ${accP(left)}</span>` : '<span class="acchip inv">اتصرف كله</span>') : ''}<span class="sp"></span><button class="btn soft" onclick="accMake(this,acsXlsx)">📊 إكسل</button>${boss && acs.canClose && !acs.closed ? '<button class="btn green" onclick="acsCloseDlg()">✅ اعتمد الشهر</button>' : ''}${boss && acs.closed && left ? '<button class="btn green" onclick="acsPayDlg()">💵 سجّل الصرف</button>' : ''}</div>` +
+    accTbl(['الموظف', 'المستحق', 'مكافآت', 'خصومات', 'سلف', 'الصافي', ''], l.map((s, i) => [`<b>${esc(s.name)}</b>${(s.br || []).length ? `<small>${acsBrN(s.br.length)}${s.fix ? ' + ثابت ' + accM(s.fix) : ''}</small>` : s.rate ? '<small class="acdue">لسه مالوش فروع</small>' : ''}${s.days < 30 ? `<small>${accN(s.days, 'يوم', 'يومين', 'أيام')} شغل</small>` : ''}${s.carry ? `<small class="acdue">مرحّل من شهر فات ${accP(s.carry)}</small>` : ''}`, accP(s.base), s.bon ? accP(s.bon) : '-', s.ded ? `<span class="acdue">${accP(s.ded)}</span>` : '-', s.adv ? accP(s.adv) : '-', `<b>${accP(s.net)}</b>${acs.closed ? (acsLeft(s) ? `<small class="acdue">باقي ${accP(acsLeft(s))}</small>` : '<small class="acok">اتصرف</small>') : ''}`, `<button class="btn soft" onclick="acsSlipDlg(${i})">الكشف</button>`]), ['الإجمالي', T(s => s.base), T(s => s.bon), T(s => s.ded), T(s => s.adv), T(s => s.net), '']) +
     (acs.closed ? acsPays() : '');
 }
 function acsPays() {
@@ -694,17 +735,24 @@ function acsAdjs() {
 }
 function acsEmps() {
   const l = acs.emps.slice().sort((a, b) => (a.end ? 1 : 0) - (b.end ? 1 : 0));
-  return `<div class="acbar"><span class="sp"></span>${acs.lv === 3 ? '<button class="btn ghost" onclick="acsEmpDlg()">＋ موظف</button>' : ''}</div>` + accTbl(['الموظف', 'المرتب الأساسي', 'الحالة', ''], l.map(e => [`<b>${esc(e.name)}</b><small>${esc(e.notes)}</small>`, accP(e.sal) + (e.hist.length > 1 ? `<small>${e.hist.map(h => accMon(h.from) + ': ' + accM(h.amount)).join(' • ')}</small>` : ''), e.end ? `<span class="acchip off">ساب ${accDay(e.end)}</span>` : `<span class="acchip inv">شغال</span><small>من ${accDay(e.start)}</small>`, acs.lv === 3 ? `<button class="btn soft" onclick="acsSalDlg('${e.id}')">المرتب</button> <button class="btn soft" onclick="acsEmpDlg('${e.id}')">تعديل</button>` : '']));
+  return acsGapT() + `<div class="acbar">${acsCover().map(c => `<span class="acchip">${esc(c.n)}: ${acsBrN(c.k)} مع المحاسبين = ${accP(c.a)} في الشهر</span>`).join('')}<span class="sp"></span>${acs.lv === 3 ? '<button class="btn ghost" onclick="acsEmpDlg()">＋ موظف</button>' : ''}</div>` + accTbl(['الموظف', 'المرتب في الشهر', 'الحالة', ''], l.map(e => [`<b>${esc(e.name)}</b><small>${esc(e.notes)}</small>`, `<b>${accP(acsMonT(e))}</b>` + (e.rate ? `<small>${e.sal ? 'ثابت ' + accM(e.sal) + ' + ' : ''}${acsBrN(acsMine(e.id).length)} × ${accM(e.rate)}</small>` : '') + (e.hist.length > 1 ? `<small>${e.hist.map(h => accMon(h.from) + ': ' + acsPayT(h)).join(' • ')}</small>` : ''), e.end ? `<span class="acchip off">ساب ${accDay(e.end)}</span>` : `<span class="acchip inv">شغال</span><small>من ${accDay(e.start)}</small>`, acs.lv === 3 ? (e.rate && !e.end ? `<button class="btn green" onclick="acsBrnDlg('${e.id}')">الفروع</button> ` : '') + `<button class="btn soft" onclick="acsSalDlg('${e.id}')">المرتب</button> <button class="btn soft" onclick="acsEmpDlg('${e.id}')">تعديل</button>` : '']));
 }
+// نوع المرتب: ثابت / بالفرع / الاتنين
+const acsKindF = (sal, rate) => `<label for="asK">نوع المرتب</label><select id="asK" onchange="acsKindU()">${accOpt([['f', 'ثابت'], ['b', 'بالفرع (محاسبين)'], ['x', 'ثابت + بالفرع']], rate ? (sal ? 'x' : 'b') : 'f')}</select><div class="two"><div id="asSx"><label for="asS">المرتب الثابت في الشهر</label><input id="asS" inputmode="decimal" value="${sal || ''}"></div><div id="asRx"><label for="asR">سعر الفرع في الشهر</label><input id="asR" inputmode="decimal" value="${rate || 600}"></div></div>`;
+function acsKindU() { const k = $('asK').value; $('asSx').classList.toggle('hidden', k === 'b'); $('asRx').classList.toggle('hidden', k === 'f'); }
+function acsKindV() { const k = $('asK').value, s = k === 'b' ? '' : $('asS').value, r = k === 'f' ? '' : $('asR').value; if (k !== 'b' && !accNumIn(s)) { toast('اكتب المرتب الثابت'); return null; } if (k !== 'f' && !accNumIn(r)) { toast('اكتب سعر الفرع'); return null; } return { s, r }; }
 function acsEmpDlg(id) {
   const e = id ? acs.emps.find(x => x.id === id) : { name: '', wa: '', email: '', start: acs.cur + '-01', end: '', notes: '' }, op = [acs.cur]; op.push(+acs.cur.slice(5) === 12 ? (+acs.cur.slice(0, 4) + 1) + '-01' : acs.cur.slice(0, 5) + ('0' + (+acs.cur.slice(5) + 1)).slice(-2));
-  dlg(`<div class="acf"><h3>${id ? 'بيانات الموظف' : 'موظف جديد'}</h3><label for="asN">الاسم</label><input id="asN" value="${esc(e.name)}">${id ? '' : `<div class="two"><div><label for="asS">المرتب الأساسي في الشهر</label><input id="asS" inputmode="decimal"></div><div><label for="asF">أول شهر نحسبه</label><select id="asF">${accOpt(op.map(m => [m, accMon(m)]), acs.cur)}</select></div></div>`}<div class="two"><div><label for="asB">بدأ شغل يوم</label><input id="asB" type="date" value="${e.start}"></div><div><label for="asE">آخر يوم (لو ساب)</label><input id="asE" type="date" value="${e.end}"></div></div><div class="two"><div><label for="asW">واتساب</label><input id="asW" inputmode="tel" dir="ltr" value="${esc(e.wa)}" placeholder="01xxxxxxxxx"></div><div><label for="asM">حسابه في الداش بورد</label><select id="asM">${accOpt([['', 'مش مربوط']].concat(acs.team.map(t => [t.email, t.name])), e.email)}</select></div></div><div class="hint">الربط بحساب الداش بورد اختياري، هنحتاجه بعدين لخصومات التأخير والغلطات.</div><label for="asT">ملاحظات</label><input id="asT" value="${esc(e.notes)}">` + accEnd(`acsEmpSave('${id || ''}')`, '💾 احفظ'));
+  dlg(`<div class="acf"><h3>${id ? 'بيانات الموظف' : 'موظف جديد'}</h3><label for="asN">الاسم</label><input id="asN" value="${esc(e.name)}">${id ? '' : acsKindF('', 0) + `<label for="asF">أول شهر نحسبه</label><select id="asF">${accOpt(op.map(m => [m, accMon(m)]), acs.cur)}</select>`}<div class="two"><div><label for="asB">بدأ شغل يوم</label><input id="asB" type="date" value="${e.start}"></div><div><label for="asE">آخر يوم (لو ساب)</label><input id="asE" type="date" value="${e.end}"></div></div><div class="two"><div><label for="asW">واتساب</label><input id="asW" inputmode="tel" dir="ltr" value="${esc(e.wa)}" placeholder="01xxxxxxxxx"></div><div><label for="asM">حسابه في الداش بورد</label><select id="asM">${accOpt([['', 'مش مربوط']].concat(acs.team.map(t => [t.email, t.name])), e.email)}</select></div></div><div class="hint">الربط بحساب الداش بورد اختياري، هنحتاجه بعدين لخصومات التأخير والغلطات.</div><label for="asT">ملاحظات</label><input id="asT" value="${esc(e.notes)}">` + accEnd(`acsEmpSave('${id || ''}')`, '💾 احفظ'));
+  if (!id) acsKindU();
 }
-function acsEmpSave(id) { const it = { id, name: $('asN').value, start: $('asB').value, end: $('asE').value, wa: $('asW').value, email: $('asM').value, notes: $('asT').value }; if (!id) { it.sal = $('asS').value; it.from = $('asF').value; } acsSend('empSave', { item: it }, '✅ اتحفظ'); }
+async function acsEmpSave(id) { const it = { id, name: $('asN').value, start: $('asB').value, end: $('asE').value, wa: $('asW').value, email: $('asM').value, notes: $('asT').value }; if (!id) { const v = acsKindV(); if (!v) return; it.sal = v.s; it.rate = v.r; it.from = $('asF').value; } const r = await acsSend('empSave', { item: it }, '✅ اتحفظ'); if (r && it.rate) acsBrnDlg(r.id); }
 function acsSalDlg(id) {
   const e = acs.emps.find(x => x.id === id), op = []; let m = acs.cur; for (let i = 0; i < 4; i++) { op.push([m, accMon(m)]); m = +m.slice(5) === 12 ? (+m.slice(0, 4) + 1) + '-01' : m.slice(0, 5) + ('0' + (+m.slice(5) + 1)).slice(-2); }
-  dlg(`<div class="acf"><h3>مرتب ${esc(e.name)}</h3><div class="two"><div><label for="asS">المرتب الجديد</label><input id="asS" inputmode="decimal" value="${e.sal}"></div><div><label for="asF">يمشي من شهر</label><select id="asF">${accOpt(op, acs.cur)}</select></div></div><div class="hint">الشهور اللي قبله بتفضل بالمرتب القديم.</div>` + accEnd(`acsSend('salSave',{eid:'${id}',amount:$('asS').value,from:$('asF').value},'✅ اتعدّل المرتب')`, '💾 احفظ'));
+  dlg(`<div class="acf"><h3>مرتب ${esc(e.name)}</h3>${acsKindF(e.sal, e.rate)}<label for="asF">يمشي من شهر</label><select id="asF">${accOpt(op, acs.cur)}</select><div class="hint">الشهور اللي قبله بتفضل بالمرتب القديم.</div>` + accEnd(`acsSalSave('${id}')`, '💾 احفظ'));
+  acsKindU();
 }
+function acsSalSave(id) { const v = acsKindV(); if (v) acsSend('salSave', { eid: id, amount: v.s, rate: v.r, from: $('asF').value }, '✅ اتعدّل المرتب'); }
 let acsForm = null;
 function acsAdjDlg(type) {
   acsForm = { type, rid: accRid() }; const l = acs.emps.filter(e => !e.end || e.end.slice(0, 7) >= acs.month).map(e => [e.id, e.name]);
@@ -716,7 +764,7 @@ function acsAdjDlg(type) {
 function acsAdjKind() { const d = $('asK1').checked; $('asDx').classList.toggle('hidden', !d); $('asAx').classList.toggle('hidden', d); acsAdjCalc(); }
 function acsAdjCalc() {
   const h = $('asH'); if (!h) return; const e = acs.emps.find(x => x.id === $('asP').value), a = accNumIn($('asA').value);
-  if (acsForm.type === 'خصم') { const d = accNumIn($('asD').value); h.innerHTML = e && d ? 'هيتخصم ' + accP(accR(e.sal / 30 * d)) + ' (مرتبه ' + accM(e.sal) + ' ÷ 30 × ' + d + ')' : 'اليوم = المرتب ÷ 30'; }
+  if (acsForm.type === 'خصم') { const d = accNumIn($('asD').value), sl = e && $('asY').value.slice(0, 7) === acs.month && acs.slips.find(x => x.eid === e.id), S = sl ? sl.sal : e ? acsMonT(e) : 0; h.innerHTML = e && d ? 'هيتخصم ' + accP(accR(S / 30 * d)) + ' (مرتبه ' + accM(S) + ' ÷ 30 × ' + d + ')' : 'اليوم = المرتب ÷ 30'; }
   else { const n = +$('asR').value; h.innerHTML = n > 1 && a ? 'كل شهر حوالي ' + accP(Math.floor(a / n)) + '، وأول قسط من شهر التاريخ اللي فوق' : ''; }
 }
 function acsAdjSave() {
@@ -738,14 +786,14 @@ function acsPayDlg() {
   dlg(`<div class="acf"><h3>صرف مرتبات ${accMon(acs.month)}</h3><div id="asL">${l.map(s => `<div class="acprc"><label class="ln" style="margin:0"><input type="checkbox" checked data-e="${s.eid}"> ${esc(s.name)}</label><input aria-label="المبلغ" inputmode="decimal" value="${acsLeft(s)}"></div>`).join('')}</div><div class="two"><div><label for="asG">طريقة الدفع</label><select id="asG">${accOpt(acs.pays)}</select></div><div><label for="asY">التاريخ</label><input id="asY" type="date" value="${acs.today}" max="${acs.today}"></div></div><div class="hint">شيل العلامة من اللي ما قبضش، ولو قبض جزء اكتب اللي قبضه بس.</div>` + accEnd('acsPaySave()', '💵 سجّل', 'green'));
 }
 function acsPaySave() { const list = [...document.querySelectorAll('#asL .acprc')].filter(x => x.querySelector('[data-e]').checked).map(x => ({ eid: x.querySelector('[data-e]').dataset.e, amount: x.lastChild.value })); if (!list.length) return toast('علّم على موظف واحد على الأقل'); acsSend('payAdd', { rid: acsForm.rid, m: acs.month, day: $('asY').value, pay: $('asG').value, list }, '✅ اتسجل الصرف'); }
-const acsXlsx = () => accSheetFile('مرتبات ' + accMon(acs.month) + (acs.closed ? '' : ' - قبل الاعتماد'), [['م', 6], ['الموظف', 26], ['المرتب', 13], ['أيام الشغل', 12], ['المستحق', 13, 1], ['مكافآت', 12, 1], ['خصومات', 12, 1], ['سلف', 12, 1], ['مرحّل', 12, 1], ['الصافي', 14, 1], ['اتصرف', 13, 1]], acs.slips.map((s, i) => [i + 1, s.name, s.sal, s.days, s.base, s.bon, s.ded, s.adv, s.carry, s.net, acsPaid(s.eid, s.month)]));
+const acsXlsx = () => accSheetFile('مرتبات ' + accMon(acs.month) + (acs.closed ? '' : ' - قبل الاعتماد'), [['م', 6], ['الموظف', 26], ['المرتب', 13], ['عدد الفروع', 12], ['أيام الشغل', 12], ['المستحق', 13, 1], ['مكافآت', 12, 1], ['خصومات', 12, 1], ['سلف', 12, 1], ['مرحّل', 12, 1], ['الصافي', 14, 1], ['اتصرف', 13, 1]], acs.slips.map((s, i) => [i + 1, s.name, s.sal, (s.br || []).length, s.days, s.base, s.bon, s.ded, s.adv, s.carry, s.net, acsPaid(s.eid, s.month)]));
 // كشف الموظف
 let acsCur = null;
 const acsName = s => 'كشف مرتب - ' + s.name.replace(/[\\/:*?"<>|]/g, ' ') + ' - ' + accMon(s.month) + (acs.closed ? '' : ' - قبل الاعتماد');
 function acsHtml(s) {
   const tr = (t, m, a, c) => `<tr class="${c || ''}"><td>${esc(t)}${m ? `<small>${esc(m)}</small>` : ''}</td><td class="n">${accP(a)}</td></tr>`;
   return `<div class="aiv" dir="rtl"><div class="ib"><div class="top"><img src="${window.ACC_LOGO || 'logo_wide.png'}" alt="مدقق"><div class="t"><b>كشف مرتب ${accMon(s.month)}</b>${acs.closed ? 'اتعتمد ' + accDay(acs.at.slice(0, 10)) : 'قبل الاعتماد'}</div></div><div class="to"><div><span>الموظف</span><b>${esc(s.name)}</b></div><span>المبالغ بالجنيه المصري</span></div></div><div class="ib"><table><thead><tr><th>البند</th><th class="n">القيمة</th></tr></thead><tbody>` +
-    tr('المرتب الأساسي', s.days < 30 ? accM(s.sal) + ' ÷ 30 × ' + accN(s.days, 'يوم', 'يومين', 'أيام') : '', s.base) + s.adj.filter(a => a.t === 'مكافأة').map(a => tr('مكافأة: ' + a.s, accDay(a.d), a.a)).join('') + s.adj.filter(a => a.t === 'خصم').map(a => tr('خصم: ' + a.s, accDay(a.d) + (a.k ? ' • ' + ({ .25: 'ربع يوم', .5: 'نص يوم' }[a.k] || accN(a.k, 'يوم', 'يومين', 'أيام')) : ''), -a.a)).join('') + s.adj.filter(a => a.t === 'سلفة').map(a => tr(a.s, accDay(a.d), -a.a)).join('') + (s.carry ? tr('مرحّل من شهر فات', '', s.carry) : '') +
+    (s.rate && !s.fix ? '' : tr('المرتب الأساسي', s.days < 30 ? accM(s.fix == null ? s.sal : s.fix) + ' ÷ 30 × ' + accN(s.days, 'يوم', 'يومين', 'أيام') : '', accR(s.base - (s.bt || 0)))) + (s.rate ? tr(`${acsBrN(s.br.length)} × ${accM(s.rate)}`, s.br.map(b => b.n + (b.d < 30 ? ' (' + accN(b.d, 'يوم', 'يومين', 'أيام') + ': ' + accM(b.a) + ')' : '')).join(' • '), s.bt) : '') + s.adj.filter(a => a.t === 'مكافأة').map(a => tr('مكافأة: ' + a.s, accDay(a.d), a.a)).join('') + s.adj.filter(a => a.t === 'خصم').map(a => tr('خصم: ' + a.s, accDay(a.d) + (a.k ? ' • ' + ({ .25: 'ربع يوم', .5: 'نص يوم' }[a.k] || accN(a.k, 'يوم', 'يومين', 'أيام')) : ''), -a.a)).join('') + s.adj.filter(a => a.t === 'سلفة').map(a => tr(a.s, accDay(a.d), -a.a)).join('') + (s.carry ? tr('مرحّل من شهر فات', '', s.carry) : '') +
     `</tbody></table></div><div class="ib"><div class="due"><span>الصافي</span><b>${accP(s.net)} جنيه</b></div></div></div>`;
 }
 function acsSlipDlg(i) {
