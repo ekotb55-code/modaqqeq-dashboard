@@ -20,7 +20,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '.acdue{color:#B3261E}.acok{color:#1A7A38}.acchip{display:inline-block;border-radius:999px;padding:1px 10px;font-size:12px;font-weight:700;background:var(--sky);color:var(--blue-2)}.acchip.off{background:#ECEFF3;color:#56616E}.acchip.inv{background:#E3F4E8;color:#1A7A38}.acchip.arr{background:#FFF0D6;color:#7A4B00}' +
   '.acwrap{overflow-x:auto}.actbl{width:100%;border-collapse:collapse;font-size:14px}.actbl th{text-align:start;color:var(--muted);font-size:12.5px;padding:7px 8px;border-bottom:2px solid var(--line);white-space:nowrap}.actbl td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}.actbl tr.x td{color:#8A95A1;text-decoration:line-through}.actbl tr.x td:last-child{text-decoration:none}.actbl small{color:var(--muted);display:block}.actbl button,.acsm{padding:4px 11px!important;font-size:13px!important}' +
   '.acwarn{background:#FFF6E0;color:#6B4600;border-radius:12px;padding:9px 13px;margin-bottom:10px;font-weight:600;font-size:14px}.acbig{font-size:26px;font-weight:800}' +
-  '.acf label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin:10px 0 3px}.acf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.acf textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit}.acf label.ln{display:flex;gap:8px;align-items:center;font-size:15px}.acf input[type=checkbox],.acf input[type=radio]{width:19px;height:19px;flex:none}.acf .end{display:flex;gap:8px;margin-top:16px}.acf .hint{color:var(--muted);font-size:13px;margin-top:4px}.acx{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:6px;margin-top:6px}.acpick{max-height:210px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px 10px}' +
+  '.acf label{display:block;font-size:13px;font-weight:700;color:var(--navy);margin:10px 0 3px}.acf .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.acf textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;font:inherit}.acf label.ln{display:flex;gap:8px;align-items:center;font-size:15px}.acf input[type=checkbox],.acf input[type=radio]{width:19px;height:19px;flex:none}.acf .end{display:flex;gap:8px;margin-top:16px}.acf .hint{color:var(--muted);font-size:13px;margin-top:4px}.acx{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:6px;margin-top:6px}.acpk{position:relative}.acpkl{position:absolute;top:calc(100% + 4px);inset-inline:0;max-height:260px;overflow-y:auto;background:#fff;border:1.5px solid var(--blue);border-radius:12px;box-shadow:0 12px 30px rgba(11,61,110,.22);z-index:5;padding:4px}.acpkl div{padding:9px 12px;border-radius:8px;cursor:pointer}.acpkl div:hover{background:var(--bg)}.acpkl div.on{background:var(--sky);color:var(--blue-2);font-weight:700}.acpkl p{margin:0;padding:10px 12px;color:var(--muted)}.acpick{max-height:210px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:4px 10px}' +
   '#dlg .box:has(.acinvdlg){width:min(880px,100%);max-height:94vh}.acpaper{border:1px solid var(--line);overflow-x:auto;margin:10px 0;background:#fff}' +
   '@media(max-width:700px){.accards{grid-template-columns:1fr 1fr}.accards b{font-size:20px}.acrow.go>span{display:none}.acrow{grid-template-columns:minmax(0,1fr) auto}.acrow .c2{grid-column:1}.acrow .c4{grid-column:1/-1}#pageAcc .pane{padding:12px}}' +
   /* ورقة الفاتورة: عرض ثابت 794 = A4 */
@@ -188,12 +188,49 @@ function accSvcDlg(id) {
   const s = id ? acc.services.find(x => x.id === id) : { name: '', kind: 'بالمرة', price: '', active: 'نعم' };
   dlg('<div class="acf"><h3>' + (id ? 'تعديل خدمة' : 'خدمة جديدة') + '</h3><label for="acN">اسم الخدمة</label><input id="acN" value="' + esc(s.name) + '"><div class="two"><div><label for="acV">النوع</label><select id="acV">' + accOpt([['شهري', 'اشتراك شهري'], ['بالمرة', 'بالمرة (زي الجرد)']], s.kind) + '</select></div><div><label for="acP">السعر المعتاد</label><input id="acP" inputmode="decimal" value="' + esc(s.price) + '" placeholder="اختياري"></div></div><label class="ln"><input type="checkbox" id="acA"' + (s.active !== 'لا' ? ' checked' : '') + '> شغالة</label>' + accEnd('accSend(\'svcSave\',{item:{id:\'' + (id || '') + '\',name:$(\'acN\').value,kind:$(\'acV\').value,price:$(\'acP\').value,active:$(\'acA\').checked}},\'✅ اتحفظت\')', '💾 احفظ'));
 }
+// خانة اختيار بالبحث: اكتب أي حروف من الاسم. القيمة في input مخفي بنفس الـ id، و data-ok = اتختار من القايمة فعلًا
+const accPk = {};
+function accPick(id, list, val, hint, done) {
+  const cur = val == null ? null : list.find(o => o[0] === val);
+  accPk[id] = { list, done, at: -1, seen: [] };
+  return '<div class="acpk"><input type="hidden" id="' + id + '" value="' + esc(cur ? cur[0] : '') + '"' + (cur ? ' data-ok="1"' : '') + '><input id="' + id + 'q" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + id + 'l" placeholder="' + esc(hint) + '" value="' + esc(cur ? cur[1] : '') + '" onfocus="this.select();accPkShow(\'' + id + '\',true)" onclick="accPkShow(\'' + id + '\',true)" oninput="accPkType(\'' + id + '\')" onkeydown="accPkKey(event,\'' + id + '\')" onblur="accPkOut(\'' + id + '\')"><div id="' + id + 'l" class="acpkl hidden" role="listbox" onmousedown="event.preventDefault()"></div></div>';
+}
+const accPkNorm = t => accNorm(t).replace(/[ًٌٍَُِّْـ]/g, '').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g, ' ');
+// all: لسه ما كتبش حاجة ← القايمة كلها. اللي بيبدأ بالحروف الأول، وبعده اللي فيه الحروف في أي حتة
+function accPkFind(id, all) {
+  const l = accPk[id].list, q = all ? '' : accPkNorm($(id + 'q').value); if (!q) return l;
+  const ws = q.split(' '), rank = n => n.startsWith(q) ? 0 : n.split(' ').some(w => w.startsWith(ws[0])) ? 1 : 2;
+  return l.map((o, i) => ({ o, i, n: accPkNorm(o[1]) })).filter(x => ws.every(w => x.n.includes(w))).sort((a, b) => rank(a.n) - rank(b.n) || a.i - b.i).map(x => x.o);
+}
+function accPkShow(id, all) {
+  const k = accPk[id], b = $(id + 'l'); k.seen = accPkFind(id, all); k.at = all ? k.seen.findIndex(o => $(id).dataset.ok && o[0] === $(id).value) : k.seen.length ? 0 : -1;
+  b.innerHTML = k.seen.map((o, i) => '<div role="option" id="' + id + 'o' + i + '" onclick="accPkSet(\'' + id + '\',' + i + ')">' + esc(o[1]) + '</div>').join('') || '<p>مفيش اسم فيه الحروف دي</p>';
+  b.classList.remove('hidden'); $(id + 'q').setAttribute('aria-expanded', 'true'); accPkMark(id);
+}
+function accPkMark(id) {
+  const k = accPk[id], b = $(id + 'l'); [...b.children].forEach((x, i) => { x.classList.toggle('on', i === k.at); });
+  const x = $(id + 'o' + k.at), q = $(id + 'q'); if (x) { q.setAttribute('aria-activedescendant', x.id); b.scrollTop = Math.max(0, x.offsetTop - 90); } else { q.removeAttribute('aria-activedescendant'); b.scrollTop = 0; }
+}
+function accPkHide(id) { $(id + 'l').classList.add('hidden'); $(id + 'q').setAttribute('aria-expanded', 'false'); }
+function accPkType(id) { const h = $(id), had = h.value; h.value = ''; delete h.dataset.ok; accPkShow(id); if (had && accPk[id].done) accPk[id].done(); }
+function accPkSet(id, i) {
+  const k = accPk[id], o = k.seen[i], h = $(id); if (!o) return;
+  const ch = !h.dataset.ok || h.value !== o[0]; h.value = o[0]; h.dataset.ok = '1'; $(id + 'q').value = o[1]; accPkHide(id); if (ch && k.done) k.done();
+}
+function accPkKey(e, id) {
+  const k = accPk[id], open = !$(id + 'l').classList.contains('hidden');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) return accPkShow(id, true); k.at = Math.max(0, Math.min(k.seen.length - 1, k.at + (e.key === 'ArrowDown' ? 1 : -1))); accPkMark(id); }
+  else if (e.key === 'Enter' && open) { e.preventDefault(); accPkSet(id, k.at); }
+  else if (e.key === 'Escape' && open) { e.stopPropagation(); accPkHide(id); }
+}
+// خرج من الخانة من غير ما يختار: لو اللي كتبه بيطلّع اسم واحد بس ناخده، غير كده تفضل من غير اختيار والتسجيل يقف
+function accPkOut(id) { if (!$(id)) return; if (!$(id).dataset.ok && $(id + 'q').value.trim() && accPk[id].seen.length === 1) accPkSet(id, 0); accPkHide(id); }
 // خدمة / دفعة / مصروف / خصم
 let accForm = null;
 function accMovDlg(type, cid) {
   accForm = { type, rid: accRid() };
   const T = { 'خدمة': 'خدمة على عميل', 'دفعة': 'دفعة من عميل', 'مصروف': 'مصروف دفعناه عن العميل', 'خصم': 'خصم لعميل' }[type], sv = acc.services.filter(s => s.active !== 'لا').sort((a, b) => (a.kind === 'شهري') - (b.kind === 'شهري')).map(s => s.name);
-  dlg('<div class="acf"><h3>' + T + '</h3><label for="acC">العميل</label><select id="acC" onchange="accMovCli()">' + (cid ? '' : '<option value="">اختار العميل</option>') + accOpt(acc.clients.filter(c => c.active !== 'لا' || c.id === cid || c.bal).map(c => [c.id, c.name]), cid || '') + '</select><div id="acBx"></div>' +
+  dlg('<div class="acf"><h3>' + T + '</h3><label for="acCq">العميل</label>' + accPick('acC', acc.clients.filter(c => c.active !== 'لا' || c.id === cid || c.bal).map(c => [c.id, c.name]), cid || null, '🔍 اكتب اسم العميل', accMovCli) + '<div id="acBx"></div>' +
     (type === 'خدمة' ? '<label for="acV">الخدمة</label><select id="acV" onchange="accMovSvc()">' + accOpt(sv.concat([['*', 'حاجة تانية...']])) + '</select><input id="acN" class="hidden" style="margin-top:6px" placeholder="اكتب الخدمة">' : type === 'دفعة' ? '' : '<label for="acN">البيان</label><input id="acN" placeholder="' + (type === 'مصروف' ? 'مثلًا: سيرفر' : 'سبب الخصم') + '">') +
     '<div class="two"><div><label for="acP">المبلغ</label><input id="acP" inputmode="decimal"></div><div><label for="acS">التاريخ</label><input id="acS" type="date" value="' + acc.today + '" max="' + acc.today + '"></div></div>' +
     (type === 'خدمة' ? '<div id="acXs"></div><button class="btn soft acsm" style="margin-top:8px" onclick="accMovX()">＋ إضافة على الخدمة (زي السهر)</button>' : '') +
@@ -203,7 +240,7 @@ function accMovDlg(type, cid) {
 }
 function accMovCli() {
   const c = accCli($('acC').value), bs = c ? acc.branches.filter(b => b.cid === c.id) : [];
-  $('acBx').innerHTML = !c ? '' : accForm.type === 'دفعة' ? '<div class="hint">المتبقي عليه: ' + accBal(c.bal) + '</div>' : c.group === 'نعم' ? '<label for="acB">الفرع</label><select id="acB">' + accOpt([['', 'على المجموعة كلها']].concat(bs.map(b => [b.id, b.name + (b.on ? '' : ' (متوقف)')])), accForm.type === 'خدمة' && bs.length ? (bs.find(b => b.on) || {}).id : '') + '</select>' : '<input type="hidden" id="acB" value="' + (bs[0] ? bs[0].id : '') + '">';
+  $('acBx').innerHTML = !c ? '' : accForm.type === 'دفعة' ? '<div class="hint">المتبقي عليه: ' + accBal(c.bal) + '</div>' : c.group === 'نعم' ? '<label for="acBq">الفرع</label>' + accPick('acB', [['', 'على المجموعة كلها']].concat(bs.map(b => [b.id, b.name + (b.on ? '' : ' (متوقف)')])), accForm.type === 'خدمة' && bs.length ? null : '', '🔍 اكتب حرفين من اسم الفرع') : '<input type="hidden" id="acB" data-ok="1" value="' + (bs[0] ? bs[0].id : '') + '">';
 }
 function accMovSvc() {
   const v = $('acV').value, s = acc.services.find(x => x.name === v), p = $('acP');
@@ -213,7 +250,8 @@ function accMovSvc() {
 function accMovX() { $('acXs').insertAdjacentHTML('beforeend', '<div class="acx"><input aria-label="اسم الإضافة" value="' + ($('acXs').children.length ? '' : 'سهر') + '"><input aria-label="مبلغ الإضافة" inputmode="decimal" placeholder="المبلغ"><button class="btn soft acsm" aria-label="شيل الإضافة" onclick="this.parentNode.remove()">✕</button></div>'); }
 function accMovSave() {
   const f = accForm, v = $('acV') ? $('acV').value : '';
-  if (!$('acC').value) return toast('اختار العميل');
+  if (!$('acC').value) return toast('اختار العميل من القايمة');
+  if ($('acB') && !$('acB').dataset.ok) return toast('اختار الفرع من القايمة');
   accSend('movAdd', { rid: f.rid, type: f.type, cid: $('acC').value, bid: $('acB') ? $('acB').value : '', name: v && v !== '*' ? v : $('acN') ? $('acN').value : '', amount: $('acP').value, day: $('acS').value, pay: $('acPay') ? $('acPay').value : '', note: $('acNt').value, extras: [...document.querySelectorAll('.acx')].map(x => ({ name: x.children[0].value, amount: x.children[1].value })) }, '✅ اتسجلت');
 }
 function accCancelDlg(id) {
