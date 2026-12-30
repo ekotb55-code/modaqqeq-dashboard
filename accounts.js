@@ -326,17 +326,33 @@ function accInvDlg(k, id) {
   const v = k === 'i' ? acc.invoices.find(x => x.id === id) : acc.drafts.find(x => x.cid === id); if (!v) return;
   accInvCur = v;
   dlg('<div class="acinvdlg"><div class="acbar" style="margin:0"><h3 style="margin:0">' + (v.no ? 'فاتورة ' + esc(v.no) : 'راجع المسودة') + '</h3><span class="sp"></span>' +
-    '<button class="btn soft" onclick="accPdf(this)">⬇️ PDF</button><button class="btn soft" onclick="accXlsx(this)">📊 إكسل</button><button class="btn soft" onclick="accPrint()">🖨️ طباعة</button>' + (v.no ? '<button class="btn green" onclick="accWa()">واتساب</button>' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
-    (v.no ? '' : '<div class="hint" style="color:var(--muted);margin-top:8px">لسه مسودة: أي ملف أو ورقة من هنا بيبقى مكتوب عليها «مسودة للمراجعة». اعتمدها قبل ما تبعتها للعميل.</div>') + (v.warn || []).map(w => '<div class="acwarn" style="margin-top:10px">⚠️ ' + esc(w) + '</div>').join('') + (v.later ? '<div class="acwarn" style="margin-top:10px">فيه ' + v.later + ' حركة بتاريخ بعد ' + accMon(v.month) + '، هتنزل في الفاتورة الجاية.</div>' : '') + '<div class="acpaper" id="accPaper">' + accInvHtml(v) + '</div></div>');
+    '<button class="btn soft" onclick="accPdf(this)">⬇️ PDF</button><button class="btn soft" onclick="accXlsx(this)">📊 إكسل</button><button class="btn soft" onclick="accPrint()">🖨️ طباعة</button><button class="btn' + (v.no ? ' green' : ' soft') + '" onclick="accWa()">💬 واتساب</button>' + (v.no ? '' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
+    (v.no ? '' : '<div class="hint" style="color:var(--muted);margin-top:8px">لسه مسودة: أي ملف أو ورقة من هنا بيبقى مكتوب عليها «مسودة للمراجعة». لو هتبعتها للعميل نهائي، اعتمدها الأول.</div>') + (v.warn || []).map(w => '<div class="acwarn" style="margin-top:10px">⚠️ ' + esc(w) + '</div>').join('') + (v.later ? '<div class="acwarn" style="margin-top:10px">فيه ' + v.later + ' حركة بتاريخ بعد ' + accMon(v.month) + '، هتنزل في الفاتورة الجاية.</div>' : '') + '<div class="acpaper" id="accPaper">' + accInvHtml(v) + '</div></div>');
 }
 async function accApprove() {
   const v = accInvCur, r = await accSend('invApprove', { month: v.month, list: [{ cid: v.cid, due: v.due }] }, '✅ اتعتمدت');
   if (r) accInvDlg('i', r.id);
 }
+// مشاركة واتساب: الملف بيتجهّز أول ما النافذة تفتح، علشان المتصفح ما بيسمحش بالمشاركة غير بعد الضغطة على طول
+let accWaF = null;
 function accWa() {
-  const v = accInvCur, c = accCli(v.cid), t = 'السلام عليكم، فاتورة مدقق رقم ' + v.no + ' عن شهر ' + accMon(v.month) + '.\n' + (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : 'الحساب خالص، شكرًا لكم.');
-  dlg('<div class="acf"><h3>ابعت الفاتورة لـ ' + esc(v.client) + '</h3><p style="white-space:pre-line;background:var(--bg);border-radius:12px;padding:10px 14px">' + esc(t) + '</p><div class="hint">1) نزّل ملف PDF &nbsp; 2) افتح الشات وابعت الرسالة وارفق الملف</div>' + (c && c.wa ? '' : '<div class="acwarn">مفيش رقم واتساب للعميل، هتختار الشات بنفسك.</div>') +
-    '<div class="end" style="flex-wrap:wrap"><button class="btn" onclick="accPdf(this)">⬇️ PDF</button><a class="btn green" style="text-decoration:none;border-radius:12px;padding:9px 16px;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/' + esc(c ? c.wa : '') + '?text=' + encodeURIComponent(t) + '">افتح واتساب</a><button class="btn ghost" onclick="closeDlg()">رجوع</button></div></div>');
+  const v = accInvCur, c = accCli(v.cid), back = 'accInvDlg(\'' + (v.no ? 'i' : 'd') + '\',\'' + (v.no ? v.id : v.cid) + '\')';
+  const t = 'السلام عليكم،\n' + (v.no ? 'فاتورة مدقق رقم ' + v.no : 'مسودة فاتورة مدقق للمراجعة') + ' عن شهر ' + accMon(v.month) + '.\n' + (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لكم: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص، شكرًا لكم.');
+  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { can = false; }
+  accWaF = null;
+  dlg('<div class="acf" id="acWaBox"><h3>مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب</h3><label for="acWaT">الرسالة</label><textarea id="acWaT" rows="4">' + esc(t) + '</textarea>' + (v.no ? '' : '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، والملف مكتوب عليه «مسودة للمراجعة».</div>') +
+    (can ? '<button class="btn green" id="acWaS" style="width:100%;margin-top:12px" disabled onclick="accWaShare()">⏳ بجهّز ملف الفاتورة...</button><div class="hint">بيفتح قايمة المشاركة ومعاها ملف PDF، اختار منها واتساب.</div>' : '') +
+    '<button class="btn ' + (can ? 'ghost' : 'green') + '" id="acWaC" style="width:100%;margin-top:12px" disabled onclick="accWaChat()">⏳ بجهّز ملف الفاتورة...</button><div class="hint">' + (c && c.wa ? 'بيفتح شات ' + esc(v.client) : 'مفيش رقم واتساب متسجل للعميل، هتختار الشات بنفسك. بيفتح واتساب') + ' بالرسالة وينزّل الملف عندك، وإنت ترفقه في الشات.</div><div class="end"><button class="btn ghost" onclick="' + back + '">رجوع للفاتورة</button></div></div>');
+  const box = $('acWaBox');
+  accPdfFile(v).then(f => { if (!box.isConnected) return; accWaF = f; if ($('acWaS')) { $('acWaS').disabled = false; $('acWaS').textContent = '📤 شارك ملف الفاتورة'; } $('acWaC').disabled = false; $('acWaC').textContent = '💬 افتح الشات ونزّل الملف'; })
+    .catch(e => { console.error(e); if (!box.isConnected) return; toast('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني'); [$('acWaS'), $('acWaC')].forEach(b => { if (b) b.textContent = 'الملف ما اتجهزش'; }); });
+}
+async function accWaShare() {
+  try { await navigator.share({ files: [accWaF], text: $('acWaT').value }); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة مش شغالة على الجهاز ده - استعمل «افتح الشات»'); }
+}
+function accWaChat() {
+  const c = accCli(accInvCur.cid), a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = 'https://wa.me/' + (c ? c.wa : '') + '?text=' + encodeURIComponent($('acWaT').value);
+  accSaveFile(accWaF); document.body.appendChild(a); a.click(); a.remove();
 }
 const accLoad1 = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني')); document.head.appendChild(s); });
 // ملف PDF: كل حتة بتتصور لوحدها علشان الجدول ما يتقطعش في نص سطر
