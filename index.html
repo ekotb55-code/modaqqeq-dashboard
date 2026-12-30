@@ -1213,6 +1213,7 @@
     <p>داش بورد الدعم</p>
     <input id="lEmail" type="text" placeholder="رقم الموبايل أو اسمك أو الإيميل" autocomplete="username">
     <input id="lPass" type="password" placeholder="كلمة السر" dir="ltr" autocomplete="current-password">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0 0 14px;cursor:pointer"><input id="lKeep" type="checkbox" style="width:20px;height:20px;margin:0;flex:none"> افتكرني على الجهاز ده</label>
     <button class="btn" id="lBtn" onclick="doLogin()">دخول</button>
     <div class="err" id="lErr"></div>
   </div>
@@ -1245,7 +1246,7 @@
       <button class="btn soft hidden" id="installBtn" onclick="installApp()" title="ثبّت الداش بورد كتطبيق على جهازك">📲 ثبّت التطبيق</button>
       <button class="btn soft" id="helpBtn" onclick="startTour(true)" title="الجولة الإرشادية - إزاي تشتغل على الداش بورد">؟</button>
       <span class="who" id="who" onclick="pickMyPhoto()" title="دوس علشان تغيّر صورتك"></span>
-      <button class="btn ghost" onclick="logout()">خروج</button>
+      <button class="btn ghost" onclick="logout(true)">خروج</button>
     </div>
     <div class="accent"></div>
   </header>
@@ -1365,13 +1366,33 @@ async function api(action, data, post) {
   const bid = BUSY_LBL[action] ? busyOn(BUSY_LBL[action]) : 0;
   try { return await apiRaw(action, data, post); } finally { if (bid) busyOff(bid); }
 }
-async function apiRaw(action, data, post) {
+// «افتكرني»: الجلسة خلصت ← نجددها بمفتاح الجهاز من غير ما الموظف يكتب كلمة السر (مرة واحدة لكل الطلبات)
+let keepJob = null;
+function keepRenew() {
+  const k = ls('dashKeep'), email = ls('dashKeepMail');
+  if (!k || !email) return Promise.resolve(false);
+  if (!keepJob) keepJob = (async () => {
+    try {
+      const j = await (await fetch(API + '?action=dKeep', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ email: email, keep: k }) })).json();
+      if (!j.ok) { if ((j.error || '').indexOf('ادخل بكلمة السر') !== -1 || (j.error || '').indexOf('مش من الدعم') !== -1) { ls('dashKeep', null); ls('dashKeepMail', null); } return false; }
+      token = j.token; me = j.name; ls('dashToken', token); ls('dashName', me); return true;
+    } catch (e) { return false; }
+  })().finally(() => { keepJob = null; });
+  return keepJob;
+}
+async function apiRaw(action, data, post, again) {
   let res;
   if (post) res = await fetch(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(data) });
   else res = await fetch(API + '?action=' + action + '&data=' + encodeURIComponent(JSON.stringify(data)));
   const j = await res.json();
   if (!j.ok) {
-    if ((j.error || '').indexOf('انتهت الجلسة') !== -1) { toast(j.error); setTimeout(logout, 1500); }
+    if ((j.error || '').indexOf('انتهت الجلسة') !== -1) {
+      if (!again && data && data.token) {
+        const fresh = data.token !== token || await keepRenew(); // طلب تاني جدد الجلسة قبلنا؟ نستعمل الجديدة
+        if (fresh && token) return apiRaw(action, Object.assign({}, data, { token: token }), post, true);
+      }
+      toast(j.error); setTimeout(logout, 1500);
+    }
     throw new Error(j.error || 'خطأ');
   }
   return j;
@@ -1718,14 +1739,19 @@ async function doLogin() {
   const b = $('lBtn'), err = $('lErr');
   err.textContent = ''; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
   try {
-    const r = await api('dLogin', { email: $('lEmail').value, password: $('lPass').value }, true);
+    const keep = $('lKeep').checked;
+    const r = await api('dLogin', { email: $('lEmail').value, password: $('lPass').value, keep: keep }, true);
+    ls('dashKeep', r.keep || null); ls('dashKeepMail', r.keep ? r.email : null);
     token = r.token; me = r.name; ls('dashToken', token); ls('dashName', me); ls('dashEmail', $('lEmail').value);
     showApp();
   } catch (e) { err.textContent = msg(e); }
   b.disabled = false; b.textContent = 'دخول';
 }
 $('lPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
-async function logout() {
+// mine = دوس «خروج» بإيده: الجهاز ينساه. غير كده (الجلسة خلصت) المفتاح بيفضل ويجدد لوحده بعد التحميل
+async function logout(mine) {
+  if (mine === true) { ls('dashKeep', null); ls('dashKeepMail', null); }
+  else if (ls('dashKeep')) { ls('dashToken', null); token = ''; location.reload(); return; }
   // الجهاز ده مايوصلوش إشعارات تاني بعد الخروج
   const p = ls('pushTok');
   if (p) { try { await api('dPushUnreg', { push: p }, true); } catch (e) {} ls('pushTok', null); }
@@ -9486,8 +9512,17 @@ function drawPerf_() {
 // لو كان داخل قبل كده
 (function () {
   $('lEmail').value = ls('dashEmail') || '';
-  const t = ls('dashToken');
-  if (t) { token = t; me = ls('dashName') || ''; showApp(); }
+  // بعد ما كل السكريبتات تتحمّل: showApp بتنادي حاجات متعرّفة تحت (التجديدات والإشعارات)
+  document.addEventListener('DOMContentLoaded', async () => {
+    const t = ls('dashToken');
+    if (t) { token = t; me = ls('dashName') || ''; showApp(); return; }
+    if (!ls('dashKeep')) return;
+    const b = $('lBtn'); b.disabled = true; b.innerHTML = '<span class="spin"></span>';
+    // حارس: لو الجلسة لسه متجددة من أقل من دقيقة ورجعنا هنا يبقى فيه مشكلة تانية - نسيبه يدخل بإيده
+    const last = Number(ls('dashKeepAt')) || 0, ok = Date.now() - last > 60000 && await keepRenew();
+    b.disabled = false; b.textContent = 'دخول';
+    if (ok) { ls('dashKeepAt', String(Date.now())); showApp(); }
+  });
 })();
 // ---------- تقرير الجرد الذكي: التحليل (بيشتغل على بيانات شيت جرد الفرع اللي جاية من dJrpData) ----------
 const JRP_ARCH_CAT = 'أرشيف أصناف قديمة';
