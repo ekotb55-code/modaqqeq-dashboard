@@ -398,7 +398,7 @@ function accSetTab() {
     acc.services.map(s => '<tr><td><b>' + esc(s.name) + '</b>' + (s.active === 'لا' ? ' <span class="acchip off">موقوفة</span>' : '') + '</td><td>' + esc(s.kind) + '</td><td>' + (s.price !== '' ? accP(+s.price) : '-') + '</td><td><button class="btn soft" onclick="accSvcDlg(\'' + s.id + '\')">تعديل</button></td></tr>').join('') + '</tbody></table></div>' +
     '<div class="acbar" style="margin:24px 0 6px"><b>مين يشوف الحسابات معاك</b></div>' + (acc.team || []).map((t, i) => { const sel = (k, v, l, L) => '<label class="acpm">' + l + '<select id="accPm' + k + i + '" onchange="accSend(\'permSave\',{k:\'' + k + '\',email:acc.team[' + i + '].email,v:+this.value},\'✅ اتحفظت الصلاحية\').then(r=>r||accRender())">' + accOpt((L || lv).map((x, n) => [String(n), x]), String(v)) + '</select></label>'; return '<div class="acrow acpr"><b>' + esc(t.name) + '</b>' + (t.v === 3 ? '<span class="acchip inv">صاحب الحسابات</span>' : sel('acc', t.v, 'العملاء') + sel('pay', t.p || 0, 'المرتبات') + sel('off', t.o || 0, 'خزنة المكتب', ['مخفي', 'بيصرف منها'])) + '</div>'; }).join('') +
     '<div class="acf" style="margin-top:24px;max-width:420px"><label for="accLow">نبّهني لو خزنة المكتب نزلت عن</label><div style="display:flex;gap:8px"><input id="accLow" inputmode="decimal" value="' + (acc.offLow || '') + '" placeholder="مثلًا: 300"><button class="btn" onclick="accSend(\'offLow\',{low:$(\'accLow\').value},\'✅ اتحفظ\')">💾 احفظ</button></div></div>' +
-    '<div class="acf" style="margin-top:24px"><label for="accNote">بيانات الدفع اللي تظهر تحت في الفاتورة</label><textarea id="accNote" rows="3" placeholder="مثلًا: إنستاباي على رقم ...">' + esc(acc.payNote) + '</textarea><div class="end"><button class="btn" onclick="accSend(\'noteSave\',{note:$(\'accNote\').value},\'✅ اتحفظ\')">💾 احفظ</button></div></div>';
+    accPayForm();
 }
 
 // ---------- النوافذ ----------
@@ -611,6 +611,39 @@ function accInvHtml(v) {
   return h + '</div>';
 }
 const accR = n => Math.round(n * 100) / 100;
+// بيانات التحويل: متخزنة سطور في «بيانات الدفع» (payNote)، فبتظهر في الفاتورة والرسالة من نفس المكان
+const ACC_PN = 'التحويل على إنستاباي أو فودافون كاش على رقم: ', ACC_PL = 'لينك إنستاباي: ';
+function accPayParse() {
+  const r = { num: '', link: '', more: [] };
+  String(acc.payNote || '').split('\n').forEach(l => { if (!r.num && l.startsWith(ACC_PN)) r.num = l.slice(ACC_PN.length).trim(); else if (!r.link && l.startsWith(ACC_PL)) r.link = l.slice(ACC_PL.length).trim(); else r.more.push(l); });
+  r.more = r.more.join('\n').trim(); return r;
+}
+function accPayForm() {
+  const p = accPayParse();
+  return '<div class="acf" style="margin-top:24px"><h3>💸 بيانات التحويل</h3><div class="hint">بتظهر تحت في الفاتورة وفي رسالة الواتساب.</div>' +
+    '<label for="accPNum">رقم إنستاباي وفودافون كاش</label><input id="accPNum" type="tel" dir="ltr" value="' + esc(p.num) + '" placeholder="01xxxxxxxxx">' +
+    '<label for="accPLink">لينك إنستاباي</label><input id="accPLink" type="url" dir="ltr" value="' + esc(p.link) + '" placeholder="https://ipn.eg/...">' +
+    '<label for="accNote">كلام زيادة (اختياري)</label><textarea id="accNote" rows="2">' + esc(p.more) + '</textarea><div class="end"><button class="btn" onclick="accPaySave()">💾 احفظ</button></div></div>';
+}
+function accPaySave() {
+  const num = $('accPNum').value.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[\s-]/g, ''), link = $('accPLink').value.trim(), more = $('accNote').value.trim();
+  if (num && !/^01[0125]\d{8}$/.test(num)) return toast('الرقم مش مظبوط: لازم 11 رقم ويبدأ بـ01');
+  if (link && !/^https:\/\/\S+$/.test(link)) return toast('اللينك لازم يبدأ بـ https:// ومن غير مسافات');
+  const note = [num && ACC_PN + num, link && ACC_PL + link, more].filter(Boolean).join('\n');
+  if (note.length > 400) return toast('الكلام طويل - اختصر الكلام الزيادة');
+  accSend('noteSave', { note }, '✅ اتحفظ');
+}
+// رسالة الواتساب: بيانات التحويل للفاتورة المعتمدة اللي عليها فلوس بس
+function accMsg(v) {
+  const p = accPayParse(), pay = [];
+  if (v.no && v.due > 0) {
+    if (p.num) pay.push('التحويل على إنستاباي أو فودافون كاش على الرقم ده:\n' + p.num);
+    if (p.link) pay.push((p.num ? 'أو على لينك إنستاباي ده على طول:\n' : 'التحويل على لينك إنستاباي ده:\n') + p.link);
+    if (p.more) pay.push(p.more);
+  }
+  return ['السلام عليكم، إزي حضرتك يا فندم؟\nكل شهر وحضرتك طيب 🌷', 'دي ' + (v.no ? 'فاتورة مدقق رقم ' + v.no : 'مسودة فاتورة مدقق للمراجعة') + ' عن شهر ' + accMon(v.month) + '.\n' +
+    (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لحضرتك: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص.')].concat(pay, 'شكرًا لحضرتك.').join('\n\n');
+}
 let accInvCur = null;
 function accInvDlg(k, id) {
   const v = k === 'i' ? acc.invoices.find(x => x.id === id) : acc.drafts.find(x => x.cid === id); if (!v) return;
@@ -628,14 +661,14 @@ let accWaF = null, accWaTo = '';
 function accWa() {
   const v = accInvCur, c = accCli(v.cid);
   accShare({ title: 'مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب', wa: c ? c.wa : '', who: v.client, draft: !v.no, make: () => accPdfFile(v), imgs: () => accImgFiles(v), back: () => accInvDlg(v.no ? 'i' : 'd', v.no ? v.id : v.cid),
-    text: 'السلام عليكم،\n' + (v.no ? 'فاتورة مدقق رقم ' + v.no : 'مسودة فاتورة مدقق للمراجعة') + ' عن شهر ' + accMon(v.month) + '.\n' + (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لكم: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص، شكرًا لكم.') });
+    text: accMsg(v) });
 }
 let accShBack = null, accSh = null;
 const accShImg = () => !!accSh && accSh.kind === 'img';
 function accShare(o) {
   accWaTo = o.wa || ''; accShBack = o.back; accSh = Object.assign({ kind: o.imgs ? 'img' : 'pdf', got: {} }, o);
   dlg('<div class="acf" id="acWaBox"><h3>' + esc(o.title) + '</h3>' + (o.imgs ? '<label>تتبعت إزاي؟</label><div class="acseg" id="acWaK"><button type="button" data-k="img" onclick="accShKind(\'img\')">🖼️ صورة</button><button type="button" data-k="pdf" onclick="accShKind(\'pdf\')">📄 ملف PDF</button></div>' : '') +
-    '<label for="acWaT">الرسالة</label><textarea id="acWaT" rows="4">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، ومكتوب عليها «مسودة للمراجعة».</div>' : '') + '<div id="acWaB"></div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
+    '<label for="acWaT">الرسالة</label><textarea id="acWaT" rows="' + (o.imgs ? 9 : 4) + '">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، ومكتوب عليها «مسودة للمراجعة».</div>' : '') + '<div id="acWaB"></div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
   accShKind(accSh.kind);
 }
 function accShKind(k) {
