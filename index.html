@@ -4195,14 +4195,14 @@ function tourSteps() {
 }
 let tourI = 0, tourL = [];
 let tourKey = 'dashTour1';
-// ---------- الشرح بالصوت (مصري ومتشكّل) + الجولة بتظهر تاني مع كل تحديث ----------
+// ---------- الشرح بالصوت (مصري ومتشكّل) + الجولة بتظهر أول مرة بس ----------
 // رقم النسخة = تاريخ نشر الصفحة (بيتغير لوحده مع كل تحديث)
 const TOUR_VER = (() => {
   const t = Date.parse(document.lastModified);
   if (!t || Math.abs(Date.now() - t) < 60000) return ls('tourVerLast') || 'x';
   const v = String(Math.floor(t / 60000)); ls('tourVerLast', v); return v;
 })();
-const tourSeen = k => ls(k) === TOUR_VER;
+const tourSeen = k => !!ls(k); // 31/12/2026: الجولة بتظهر أول مرة بس (مابقتش ترجع مع كل تحديث) - تتعاد من زرار الشرح
 let tourVoice = ls('mdqTourVoice') !== '0', tourArVoice = null;
 function tourPickVoice() { try { const vs = speechSynthesis.getVoices().filter(v => /^ar/i.test(v.lang)); tourArVoice = vs.find(v => /^ar[-_]EG/i.test(v.lang)) || vs[0] || null; } catch (e) {} }
 if ('speechSynthesis' in window) { tourPickVoice(); try { speechSynthesis.addEventListener('voiceschanged', tourPickVoice); } catch (e) {} }
