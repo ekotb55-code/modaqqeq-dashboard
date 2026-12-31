@@ -1610,6 +1610,7 @@ function dRows(list) {
       '<div class="dhead" role="button" tabindex="0" aria-expanded="' + on + '" onclick="dToggle(\'' + r.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();dToggle(\'' + r.id + '\')}">' +
       (arCan('diff') ? '<span onclick="event.stopPropagation()" onkeydown="event.stopPropagation()" style="display:inline-flex">' + arCk('diff', r) + '</span>' : '') + '<span class="dar">◀</span><b>طلب رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</b>' +
       '<span>' + esc(r.title) + '</span><span style="color:var(--muted)">بعتها ' + esc(r.by) + ' · ' + dt(r.at) + '</span>' +
+      (r.note ? '<span class="chip ' + (/^🚫/.test(r.note) ? 'c-bad' : 'c-wait') + '" style="white-space:normal">' + esc(r.note) + '</span>' : '') + // 🚫 الفاتورة كلها اترفعت على الفرع غلط (RecvGuard.gs)
       '<span class="dsums">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dSum(r, k)).join('') + '</span>' + (r.arch ? '<span class="arby">🗄️ ' + arWho(r) + '</span>' : '') +
       '<span onclick="event.stopPropagation()" onkeydown="event.stopPropagation()">' + arBtn('diff', r) + '</span></div>' +
       (on ? '<div class="dparts">' + ['ret', 'sale'].filter(k => r[k].status !== 'مفيش').map(k => dPart(r, k)).join('') + '</div>' : '') + '</div>';
