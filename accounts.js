@@ -35,6 +35,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="accCss">' +
   '#dlg .box:has(.acinvdlg){width:min(880px,100%);max-height:94vh}.acpaper{border:1px solid var(--line);overflow-x:auto;margin:10px 0;background:#fff}' +
   '@media(max-width:700px){.accards{grid-template-columns:1fr 1fr}.achubs{grid-template-columns:1fr 1fr}.achub{padding:12px}.achub b{font-size:15px}.acrow.acpr{grid-template-columns:1fr 1fr}.acrow.acpr>b{grid-column:1/-1}.accards b{font-size:20px}.acrow.go>span{display:none}.acrow{grid-template-columns:minmax(0,1fr) auto}.acrow .c2{grid-column:1}.acrow .c4{grid-column:1/-1}#pageAcc .pane{padding:12px}}' +
   /* ورقة الفاتورة: عرض ثابت 794 = A4 */
+  '.acseg{display:flex;gap:8px;margin:4px 0 12px}.acseg button{flex:1;background:#fff;border:1.5px solid var(--line);color:var(--text)}.acseg button.on{background:var(--sky);border-color:var(--blue);color:var(--blue-2)}' +
   '.aiv{width:794px;background:#fff;color:#17212E;font-family:Cairo,"Segoe UI",Tahoma,sans-serif;font-size:14.5px;line-height:1.6;direction:rtl;text-align:right}.aiv .ib{padding:0 44px 16px;background:#fff}.aiv .top{display:flex;justify-content:space-between;align-items:center;padding-top:30px;padding-bottom:18px;border-bottom:4px solid #1479D3;margin-bottom:18px}.aiv .top img{width:215px;display:block}.aiv .top .t{text-align:left}.aiv .top .t b{display:block;font-size:27px;color:#0B3D6E;line-height:1.3}.aiv .to{display:flex;justify-content:space-between;align-items:flex-end}.aiv .to b{font-size:21px;color:#0B3D6E;display:block;line-height:1.4}.aiv .to span{color:#56616E}' +
   '.aiv table{width:100%;border-collapse:collapse}.aiv th{background:#0B3D6E;color:#fff;font-size:13px;padding:7px 11px;text-align:right}.aiv td{padding:7px 11px;border-bottom:1px solid #DFE7F1;vertical-align:top}.aiv td.n,.aiv th.n{text-align:left;white-space:nowrap;width:120px}.aiv td small{color:#56616E;display:block;line-height:1.45}.aiv .q{width:44px;text-align:center;padding-left:4px;padding-right:4px}.aiv td.q{color:#56616E}.aiv tr.s td{font-weight:700;background:#F1F6FC}.aiv .due{display:flex;justify-content:space-between;align-items:center;background:#1479D3;color:#fff;padding:12px 20px;font-size:19px;font-weight:700}.aiv .due b{font-size:29px;line-height:1.3}.aiv h4{margin:0;font-size:18px;color:#0B3D6E}.aiv .note{color:#3B4754;font-size:13.5px;white-space:pre-line}.aiv.an td{padding:4px 11px;font-size:13.5px}' +
   '</style>');
@@ -615,7 +616,7 @@ function accInvDlg(k, id) {
   const v = k === 'i' ? acc.invoices.find(x => x.id === id) : acc.drafts.find(x => x.cid === id); if (!v) return;
   accInvCur = v;
   dlg('<div class="acinvdlg"><div class="acbar" style="margin:0"><h3 style="margin:0">' + (v.no ? 'فاتورة ' + esc(v.no) : 'راجع المسودة') + '</h3><span class="sp"></span>' +
-    '<button class="btn soft" onclick="accPdf(this)">⬇️ PDF</button><button class="btn soft" onclick="accXlsx(this)">📊 إكسل</button><button class="btn soft" onclick="accPrint()">🖨️ طباعة</button><button class="btn' + (v.no ? ' green' : ' soft') + '" onclick="accWa()">💬 واتساب</button>' + (v.no ? '' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
+    '<button class="btn soft" onclick="accImg(this)">🖼️ صورة</button><button class="btn soft" onclick="accPdf(this)">⬇️ PDF</button><button class="btn soft" onclick="accXlsx(this)">📊 إكسل</button><button class="btn soft" onclick="accPrint()">🖨️ طباعة</button><button class="btn' + (v.no ? ' green' : ' soft') + '" onclick="accWa()">💬 واتساب</button>' + (v.no ? '' : acc.lv === 3 && !v.warn.length ? '<button class="btn green" onclick="accApprove()">✅ اعتمد</button>' : '') + '<button class="btn ghost" onclick="closeDlg()">رجوع</button></div>' +
     (v.no ? '' : '<div class="hint" style="color:var(--muted);margin-top:8px">لسه مسودة: أي ملف أو ورقة من هنا بيبقى مكتوب عليها «مسودة للمراجعة». لو هتبعتها للعميل نهائي، اعتمدها الأول.</div>') + (v.warn || []).map(w => '<div class="acwarn" style="margin-top:10px">⚠️ ' + esc(w) + '</div>').join('') + (v.tip || []).map(w => '<div class="acwarn" style="margin-top:10px">ℹ️ ' + esc(w) + '</div>').join('') + (v.later ? '<div class="acwarn" style="margin-top:10px">فيه ' + v.later + ' حركة بتاريخ بعد ' + accMon(v.month) + '، هتنزل في الفاتورة الجاية.</div>' : '') + '<div class="acpaper" id="accPaper">' + accInvHtml(v) + '</div></div>');
 }
 async function accApprove() {
@@ -626,30 +627,66 @@ async function accApprove() {
 let accWaF = null, accWaTo = '';
 function accWa() {
   const v = accInvCur, c = accCli(v.cid);
-  accShare({ title: 'مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب', wa: c ? c.wa : '', who: v.client, draft: !v.no, make: () => accPdfFile(v), back: () => accInvDlg(v.no ? 'i' : 'd', v.no ? v.id : v.cid),
+  accShare({ title: 'مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب', wa: c ? c.wa : '', who: v.client, draft: !v.no, make: () => accPdfFile(v), imgs: () => accImgFiles(v), back: () => accInvDlg(v.no ? 'i' : 'd', v.no ? v.id : v.cid),
     text: 'السلام عليكم،\n' + (v.no ? 'فاتورة مدقق رقم ' + v.no : 'مسودة فاتورة مدقق للمراجعة') + ' عن شهر ' + accMon(v.month) + '.\n' + (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لكم: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص، شكرًا لكم.') });
 }
-let accShBack = null;
+let accShBack = null, accSh = null;
+const accShImg = () => !!accSh && accSh.kind === 'img';
 function accShare(o) {
-  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { can = false; }
-  accWaF = null; accWaTo = o.wa || ''; accShBack = o.back;
-  dlg('<div class="acf" id="acWaBox"><h3>' + esc(o.title) + '</h3><label for="acWaT">الرسالة</label><textarea id="acWaT" rows="4">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، والملف مكتوب عليه «مسودة للمراجعة».</div>' : '') +
-    (can ? '<button class="btn green" id="acWaS" style="width:100%;margin-top:12px" disabled onclick="accWaShare()">⏳ بجهّز الملف...</button><div class="hint">بيفتح قايمة المشاركة ومعاها ملف PDF، اختار منها واتساب.</div>' : '') +
-    '<button class="btn ' + (can ? 'ghost' : 'green') + '" id="acWaC" style="width:100%;margin-top:12px" disabled onclick="accWaChat()">⏳ بجهّز الملف...</button><div class="hint">' + (o.wa ? 'بيفتح شات ' + esc(o.who) : 'مفيش رقم واتساب متسجل، هتختار الشات بنفسك. بيفتح واتساب') + ' بالرسالة وينزّل الملف عندك، وإنت ترفقه في الشات.</div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
-  const box = $('acWaBox');
-  o.make().then(f => { if (!box.isConnected) return; accWaF = f; if ($('acWaS')) { $('acWaS').disabled = false; $('acWaS').textContent = '📤 شارك الملف'; } $('acWaC').disabled = false; $('acWaC').textContent = '💬 افتح الشات ونزّل الملف'; })
-    .catch(e => { console.error(e); if (!box.isConnected) return; toast('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني'); [$('acWaS'), $('acWaC')].forEach(b => { if (b) b.textContent = 'الملف ما اتجهزش'; }); });
+  accWaTo = o.wa || ''; accShBack = o.back; accSh = Object.assign({ kind: o.imgs ? 'img' : 'pdf', got: {} }, o);
+  dlg('<div class="acf" id="acWaBox"><h3>' + esc(o.title) + '</h3>' + (o.imgs ? '<label>تتبعت إزاي؟</label><div class="acseg" id="acWaK"><button type="button" data-k="img" onclick="accShKind(\'img\')">🖼️ صورة</button><button type="button" data-k="pdf" onclick="accShKind(\'pdf\')">📄 ملف PDF</button></div>' : '') +
+    '<label for="acWaT">الرسالة</label><textarea id="acWaT" rows="4">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، ومكتوب عليها «مسودة للمراجعة».</div>' : '') + '<div id="acWaB"></div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
+  accShKind(accSh.kind);
 }
+function accShKind(k) {
+  const o = accSh, box = $('acWaBox'), img = k === 'img', what = img ? 'الصورة' : 'الملف'; o.kind = k; accWaF = null;
+  document.querySelectorAll('#acWaK button').forEach(b => { b.classList.toggle('on', b.dataset.k === k); b.setAttribute('aria-pressed', b.dataset.k === k); });
+  let can = false; try { can = !!navigator.canShare && navigator.canShare({ files: [img ? new File(['x'], 'x.png', { type: 'image/png' }) : new File(['x'], 'x.pdf', { type: 'application/pdf' })] }); } catch (e) { can = false; }
+  const pc = matchMedia('(hover: hover) and (pointer: fine)').matches; // الكمبيوتر: فتح الشات الأول، وبعده نافذة مشاركة ويندوز
+  const cp = img && accCanCopy(), to = o.wa ? 'بيفتح شات ' + esc(o.who) : 'مفيش رقم واتساب متسجل، هتختار الشات بنفسك. بيفتح واتساب', b = (id, c, f) => '<button class="btn ' + c + '" id="' + id + '" style="width:100%;margin-top:12px" disabled onclick="' + f + '()">⏳ بجهّز ' + what + '...</button>';
+  const share = !can ? '' : b('acWaS', pc ? 'ghost' : 'green', 'accWaShare') + '<div class="hint">' + (pc ? 'بيفتح نافذة المشاركة بتاعة ويندوز. واتساب بيظهر فيها لو متسطب كبرنامج من Microsoft Store.' : 'بيفتح قايمة المشاركة، اختار منها واتساب.') + ' الرسالة بتتنسخ كمان: لو ما ظهرتش مع ' + what + '، الزقها.</div>',
+    chat = b('acWaC', can && !pc ? 'ghost' : 'green', 'accWaChat') + '<div class="hint">' + to + ' والرسالة مكتوبة. ' + (cp ? '<b>الصورة بتبقى منسوخة: دوس Ctrl+V في الشات وابعت.</b>' : 'و' + what + ' بينزل عندك، وإنت ترفقه في الشات.') + '</div>';
+  $('acWaB').innerHTML = (pc ? chat + share : share + chat) + b('acWaD', 'soft', 'accWaDown') + '<div class="hint" id="acWaN"></div>';
+  (o.got[k] = o.got[k] || (img ? o.imgs() : o.make().then(f => [f]))).then(fs => {
+    if (!box.isConnected || o.kind !== k) return; accWaF = fs; const two = img && fs.length > 1, w = two ? 'الصورتين' : what;
+    [['acWaS', '📤 شارك ' + w + ' والرسالة'], ['acWaC', cp ? '💬 افتح الشات والصورة منسوخة' : '💬 افتح الشات ونزّل ' + w], ['acWaD', '⬇️ نزّل ' + w + ' بس']].forEach(x => { if ($(x[0])) { $(x[0]).disabled = false; $(x[0]).textContent = x[1]; } });
+    if (two) $('acWaN').textContent = 'كشف الفروع طويل، فنازل صورة لوحده.' + (cp ? ' مع «افتح الشات» الفاتورة بتتنسخ، وصورة الكشف بتنزل عندك ترفقها.' : '');
+  }).catch(e => { console.error(e); o.got[k] = null; if (!box.isConnected || o.kind !== k) return; toast('مقدرتش أجهّز ' + what + ' - اتأكد من النت وجرّب تاني'); ['acWaS', 'acWaC', 'acWaD'].forEach(i => { if ($(i)) $(i).textContent = what + (img ? ' ما اتجهزتش' : ' ما اتجهزش'); }); });
+}
+// نسخ الصورة للزق في واتساب: كمبيوتر بس (الموبايل بيشارك على طول)
+const accCanCopy = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) && matchMedia('(hover: hover)').matches;
 async function accWaShare() {
-  try { await navigator.share({ files: [accWaF], text: $('acWaT').value }); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة مش شغالة على الجهاز ده - استعمل «افتح الشات»'); }
+  const t = $('acWaT').value; try { navigator.clipboard.writeText(t).catch(() => {}); } catch (e) { /* من غير نسخ */ }
+  try { await navigator.share({ files: accWaF, text: t }); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة مش شغالة على الجهاز ده - استعمل «افتح الشات»'); }
 }
-function accWaChat() {
-  const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = 'https://wa.me/' + accWaTo + '?text=' + encodeURIComponent($('acWaT').value);
-  accSaveFile(accWaF); document.body.appendChild(a); a.click(); a.remove();
+async function accWaDown() { for (const f of accWaF) { accSaveFile(f); await new Promise(ok => setTimeout(ok, 500)); } }
+async function accWaChat() {
+  const fs = accWaF, url = 'https://wa.me/' + accWaTo + '?text=' + encodeURIComponent($('acWaT').value); let done = false;
+  if (accShImg() && accCanCopy()) try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': fs[0] })]); done = true; } catch (e) { done = false; }
+  (done ? fs.slice(1) : fs).forEach(accSaveFile);
+  if (accShImg()) toast(done ? '✅ الصورة اتنسخت - دوس Ctrl+V في الشات' : 'الصورة نزلت عندك - ارفقها في الشات');
+  const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = url; document.body.appendChild(a); a.click(); a.remove();
 }
 const accLoad1 = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني')); document.head.appendChild(s); });
 // ملف PDF: كل حتة بتتصور لوحدها علشان الجدول ما يتقطعش في نص سطر
 const accPdfFile = v => accPdfFrom(accInvHtml(v), accName(v));
+// الفاتورة صور PNG: الكشف القصير مع الفاتورة في صورة واحدة، والطويل صورة لوحده علشان الكلام يفضل مقروء
+async function accImgFiles(v) {
+  if (!window.html2canvas) await accLoad1('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
+  const box = document.createElement('div'); box.style.cssText = 'position:absolute;top:0;left:-9999px;width:794px;background:#fff'; box.innerHTML = accInvHtml(v); document.body.appendChild(box);
+  try {
+    await Promise.all([...box.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    const pg = [...box.children]; pg.forEach(x => { x.style.paddingBottom = '14px'; });
+    const els = pg.length > 1 && box.offsetHeight > 1500 ? pg : [box], out = [];
+    for (const el of els) {
+      const cv = await window.html2canvas(el, { scale: 2, backgroundColor: '#ffffff', logging: false }), b = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+      if (!b) throw new Error('الصورة ما اتعملتش');
+      out.push(new File([b], accName(v) + (out.length ? ' - كشف الفروع' : '') + '.png', { type: 'image/png' }));
+    }
+    return out;
+  } finally { box.remove(); }
+}
 async function accPdfFrom(html, name) {
   if (!window.html2canvas) await accLoad1('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js');
   if (!window.jspdf) await accLoad1('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js');
@@ -721,10 +758,10 @@ async function accSheetFile(title, cols, rows) {
 }
 async function accMake(btn, make) {
   const t = btn.textContent; btn.disabled = true; btn.textContent = '⏳ بجهّز...';
-  try { await accSaveFile(await make(accInvCur)); toast('✅ الملف جاهز'); } catch (e) { console.error(e); toast(/[\u0600-\u06FF]/.test(msg(e)) ? msg(e) : 'مقدرتش أجهّز الملف - جرّب تاني'); }
+  try { const fs = [].concat(await make(accInvCur)); for (const f of fs) { await accSaveFile(f); if (fs.length > 1) await new Promise(ok => setTimeout(ok, 500)); } toast(fs.length > 1 ? '✅ نزلت الصورتين' : '✅ الملف جاهز'); } catch (e) { console.error(e); toast(/[\u0600-\u06FF]/.test(msg(e)) ? msg(e) : 'مقدرتش أجهّز الملف - جرّب تاني'); }
   btn.disabled = false; btn.textContent = t;
 }
-const accPdf = btn => accMake(btn, accPdfFile), accXlsx = btn => accMake(btn, accXlsxFile);
+const accImg = btn => accMake(btn, accImgFiles), accPdf = btn => accMake(btn, accPdfFile), accXlsx = btn => accMake(btn, accXlsxFile);
 // طباعة: الفاتورة لوحدها في إطار مخفي علشان شاشة الداش بورد ما تتطبعش معاها
 const accPrint = () => accPrintHtml(accInvHtml(accInvCur), accName(accInvCur));
 async function accPrintHtml(html, title) {
