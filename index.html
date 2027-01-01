@@ -1271,7 +1271,6 @@
           <button class="btn soft hidden" id="tkNewBtn" onclick="tkNewDlg()" title="افتح تذكرة دعم لفرع (مثلًا كلّمك في التليفون)">＋ تذكرة</button>
           <button class="btn soft hidden" id="taskNewBtn" onclick="taskNewDlg()" title="تاسك لمحل أو لكذا محل (ومكررة لو عاوز)">＋ تاسك</button>
           <button class="btn soft hidden" id="tkTypesBtn" onclick="tkTypesDlg()" title="أنواع المشاكل وأهمية العملاء">⚙️</button>
-          <button class="btn soft hidden" id="bsBtn" onclick="bsDlg()" title="تحديث فروع أبو سمره من الرئيسي (الأصناف والأسعار والوحدات)">🔄 تحديث فروع أبو سمرة</button>
         </div>
         <div id="list"></div>
       </div>
@@ -2047,7 +2046,7 @@ async function loadList(quiet) {
     if (cur && !quiet) openInv(cur.invoice.id, true);
     if (curTk && !quiet) openTk(curTk.ticket.id, true);
     if (curTask && !cur && !curTk) renderTaskPane();
-    $('tkTypesBtn').classList.toggle('hidden', myRole !== 'مدير'); $('tkNewBtn').classList.toggle('hidden', isQA()); $('bsBtn').classList.toggle('hidden', isQA()); $('taskNewBtn').classList.toggle('hidden', isQA());
+    $('tkTypesBtn').classList.toggle('hidden', myRole !== 'مدير'); $('tkNewBtn').classList.toggle('hidden', isQA()); $('taskNewBtn').classList.toggle('hidden', isQA());
   } catch (e) { if (!quiet) toast(msg(e)); }
 }
 // الفلاتر = الكروت الملونة اللي فوق (بتعدّ على حسب المحل والبحث المختارين)
@@ -2077,7 +2076,7 @@ const CARD_TABS = [
 ];
 // التذاكر بتتفلتر بقواعدها هي (tkInTab)
 const isPs = v => v.kind === 'task' && (v.type === 'بيع منصة' || v.type === 'مرتجع منصة'); // البيع والمرتجع في نفس الكارت
-CARD_TABS.forEach(x => { const f = x.f; x.f = v => x.k === ST_NEW ? !v.kind && f(v)
+CARD_TABS.forEach(x => { const f = x.f; x.f = v => x.k === 'tasks' && isPs(v) ? false : x.k === ST_NEW ? !v.kind && f(v)
   : x.k === 'new_lu' ? v.kind === 'lu' && luInTab(ST_NEW, v)
   : x.k === 'new_ps' ? isPs(v) && taskInTab(ST_NEW, v)
   : x.k === 'new_task' ? ((v.kind === 'task' && !isPs(v)) || v.kind === 'jr' ? taskInTab(ST_NEW, v) : v.kind === 'tk' ? tkInTab(ST_NEW, v) : false)
@@ -2547,7 +2546,7 @@ function renderDetail() {
 // ---------- ترتيب أصناف الفاتورة (سحب أو أسهم) - بيتحفظ على السيرفر علشان الجودة تشوفه ----------
 let loPend = {}, loTimer = 0, loDragN = null, lnScroll = { id: '', top: 0 };
 // رقم نسخة الداش بورد (بيظهر جنب «بتعرض» علشان نعرف التحديث وصل ولا لأ) - زوّده مع كل تعديل
-const DASH_BUILD = '29/12 - 2';
+const DASH_BUILD = '1/1 - 1';
 function loApplyLocal(lines, order) {
   const pos = {};
   order.forEach((n, i) => { pos[String(n)] = i; });
@@ -4180,8 +4179,8 @@ function tourSteps() {
     { el: '#navStores', t: 'المحلات 🏪', b: 'لوحة زي تريلو: عمود لكل محل وكل فاتورة كارت بالأحداث بتاعتها بالترتيب. ومنها تفتح شات الفرع العام.' },
     { el: '#navPerf', t: 'الأداء 🏆', b: 'سرعة الاستلام والإدخال لكل موظف، تقييم الجودة، ونسبة الفواتير اللي عدّت من أول مرة.' },
     { el: '#navRep', t: 'تقارير الفروع 📊', b: 'تقرير PDF لأي فرع في أي فترة. وفيها «🔍 تقرير الجرد الذكي»: تختار الفرع فيطلعلك أخطاء الجرد بالتفصيل (مين فتح إيه ومين سجّل كام وإمتى)، وإكسل للفرع يكتب فيه العدد الصح، وترفع رده وتعدّل بزرار أو بإيدك.' },
-    { el: '#bsBtn', t: 'مزامنة التصنيع 🏭', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص» - أو تدوس «🔄 افحص كل الفروع» فيلف عليهم واحد واحد ويطلعلك جدول بكل فرع، واللي فيه مشكلة مكتوب سببها.\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.\nبعد فحص كل الفروع: «🏭 عرّف الناقص في كل الفروع» بدوسة واحدة، و«🖨 اطبع التقرير» بلوجو مدقق. ولو حد طلبات جوجل خلص بيقف، و«▶ كمّل» يكمّل من نفس الفرع.' },
-    { el: '#bsBtn', t: 'ظبّط أصناف الفرع على المخزن 🧹', b: 'من «🔄 تحديث فروع أبو سمرة» ← «🧹 ظبّط أصناف الفرع على المخزن»: تختار الفرع وتدوس «🔍 معاينة» (مش بتغيّر حاجة).\nأي صنف باركوده مش في المخزن بيتأرشف واسمه يبدأ بـ«ارشيف»، واللي اتأرشف غلط بيرجع لتصنيفه.\nشيل علامة الصح من اللي مش عايزه، ودوس «✅ نفّذ» - التنفيذ بيكمّل لوحده حتى لو قفلت الشاشة. وفيه «⬇️ إكسل» بلوجو مدقق.' },
+    { el: '#navItems', t: 'مزامنة التصنيع 🏭', b: 'من «أصناف أبو سمرة» ← «🏭 مزامنة التصنيع»: تختار الفرع وتدوس «افحص» - أو تدوس «🔄 افحص كل الفروع» فيلف عليهم واحد واحد ويطلعلك جدول بكل فرع، واللي فيه مشكلة مكتوب سببها.\nبيقارن تعريفات التصنيع في الفرع بالمخزن، ويوريك الناقص والمختلف - من غير ما يغيّر حاجة.\nبعدها «🧪 جرّب صنف واحد» أو «🏭 عرّف الكل»: الناقص بيتعرّف في الفرع زي المخزن بالظبط.\nالمختلف أو اللي مكوّنه مش موجود في الفرع بيظهر في التقرير بس.\nبعد فحص كل الفروع: «🏭 عرّف الناقص في كل الفروع» بدوسة واحدة، و«🖨 اطبع التقرير» بلوجو مدقق. ولو حد طلبات جوجل خلص بيقف، و«▶ كمّل» يكمّل من نفس الفرع.' },
+    { el: '#navItems', t: 'ظبّط أصناف الفرع على المخزن 🧹', b: 'من «أصناف أبو سمرة» ← «🧹 ظبّط أصناف الفرع على المخزن»: تختار الفرع وتدوس «🔍 معاينة» (مش بتغيّر حاجة).\nأي صنف باركوده مش في المخزن بيتأرشف واسمه يبدأ بـ«ارشيف»، واللي اتأرشف غلط بيرجع لتصنيفه.\nشيل علامة الصح من اللي مش عايزه، ودوس «✅ نفّذ» - التنفيذ بيكمّل لوحده حتى لو قفلت الشاشة. وفيه «⬇️ إكسل» بلوجو مدقق.' },
     { el: '#navOrd', t: 'الطلبات الدورية 🔁', b: 'طلبات الموزع الرئيسي اللي بتتعمل لوحدها للفروع في مواعيدها، وتتابع منها اتعملت ولا لأ.\nأول ما تفتحها هتلاقي ليها جولة شرح لوحدها.' },
     { el: '#navRnw', t: 'التجديدات 🔔', b: 'كل السيرفرات والدعم والاشتراكات اللي بتتجدد، بميعادها ومبلغها والجهة اللي بنجدد عندها.\nالعلامة الحمرا جنبها = عدد البنود اللي ميعادها قرّب أو فات.\n🔴 فات ميعاده، 🟠 قرّب، 🟢 لسه بدري - ومترتبة بالأقرب.\nوبيوصلك إشعار قبل الميعاد بأسبوع، وقبله بيوم، ويوم الميعاد، وكل يوم لو الميعاد فات.\nالإضافة والتعديل و«✅ اتجدد» للمدير بس، و«اتجدد» بيحسب الميعاد الجاي لوحده.' },
     { el: '#navTeam', t: 'دردشة الفريق 💬', b: 'زي واتساب بين فريق الدعم والجودة: جروب للفريق كله ورسايل خاصة.\nاكتب @ وبعدها اسم زميلك علشان تعمل له منشن (هيوصله تنبيه)، وتقدر تبعت صور وفيديو وملفات ورسالة صوتية 🎤، وترد على أي رسالة ↩️.' },
@@ -4219,8 +4218,8 @@ function tourSpeak(st) {
 }
 function tourToggleVoice() { tourVoice = !tourVoice; ls('mdqTourVoice', tourVoice ? '1' : '0'); if (tourVoice) tourSpeak(tourL[tourI]); else tourHush(); tourShow(tourI); }
 const TOUR_SAY = {
-  'ظبّط أصناف الفرع على المخزن 🧹': 'ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. تِخْتار الفَرْع، وتِدوس مُعايْنَة، وِدي مِش بِتْغَيَّر حاجَة. أَيّ صِنْف الباركود بِتاعُه مِش في المَخْزَن، بِيِتْأَرْشِف، واسْمُه يِبْدَأ بِكِلْمِة أَرْشيف. واللي اتْأَرْشِف غَلَط، بِيِرْجَع لِتَصْنيفُه. شيل عَلامِة الصَّحّ مِن اللي مِش عايْزُه، ودوس نَفِّذ. التَّنْفيذ بِيْكَمِّل لِوَحْدُه، حَتّى لَوْ قَفَلْت الشّاشَة. وفيه كَمان إِكْسِل بِلوجو مُدَقِّق.',
-  'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار تَحْديث فُروع أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. أَوْ تِدوس اِفْحَص كُلّ الفُروع، فَيِلِفّ عَلِيهُم واحِد واحِد، ويِطْلَعْلَك جَدْوَل بِكُلّ فَرْع، واللي فيه مُشْكِلَة مَكْتوب سَبَبْها. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ. وبَعْد فَحْص كُلّ الفُروع، دُوس عَرَّف النّاقِص في كُلّ الفُروع، بِدوسَة واحْدَة، واطْبَع التَّقْرير بِلوجو مُدَقِّق. ولَوْ حَدّ طَلَبات جوجِل خِلِص، بِيُقَف، ودُوس كَمِّل، يِكَمِّل مِن نَفْس الفَرْع.',
+  'ظبّط أصناف الفرع على المخزن 🧹': 'ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. مِن زُرار أَصْناف أَبو سَمْرَة، اخْتار ظَبَّط أَصْناف الفَرْع عَلى المَخْزَن. تِخْتار الفَرْع، وتِدوس مُعايْنَة، وِدي مِش بِتْغَيَّر حاجَة. أَيّ صِنْف الباركود بِتاعُه مِش في المَخْزَن، بِيِتْأَرْشِف، واسْمُه يِبْدَأ بِكِلْمِة أَرْشيف. واللي اتْأَرْشِف غَلَط، بِيِرْجَع لِتَصْنيفُه. شيل عَلامِة الصَّحّ مِن اللي مِش عايْزُه، ودوس نَفِّذ. التَّنْفيذ بِيْكَمِّل لِوَحْدُه، حَتّى لَوْ قَفَلْت الشّاشَة. وفيه كَمان إِكْسِل بِلوجو مُدَقِّق.',
+  'مزامنة التصنيع 🏭': 'مُزامْنِة التَّصْنيع. مِن زُرار أَصْناف أَبو سَمْرَة، اخْتار مُزامْنِة التَّصْنيع. تِخْتار الفَرْع، وتِدوس اِفْحَص. أَوْ تِدوس اِفْحَص كُلّ الفُروع، فَيِلِفّ عَلِيهُم واحِد واحِد، ويِطْلَعْلَك جَدْوَل بِكُلّ فَرْع، واللي فيه مُشْكِلَة مَكْتوب سَبَبْها. هُوَّ بِيْقارِن تَعْريفات التَّصْنيع في الفَرْع بِالمَخْزَن، ويِوَرّيك النّاقِص والمُخْتَلِف، مِن غير ما يِغَيَّر حاجَة. بَعْدَها جَرَّب صِنْف واحِد، أَوْ عَرَّف الكُلّ، والنّاقِص بِيِتْعَرَّف في الفَرْع زَيّ المَخْزَن بِالظَّبْط. والمُخْتَلِف، أَوْ اللي مُكَوِّنُه مِش مَوْجود في الفَرْع، بِيِظْهَر في التَّقْرير بَسّ. وبَعْد فَحْص كُلّ الفُروع، دُوس عَرَّف النّاقِص في كُلّ الفُروع، بِدوسَة واحْدَة، واطْبَع التَّقْرير بِلوجو مُدَقِّق. ولَوْ حَدّ طَلَبات جوجِل خِلِص، بِيُقَف، ودُوس كَمِّل، يِكَمِّل مِن نَفْس الفَرْع.',
   'التجديدات 🔔': 'التَّجْديدات. هِنا كُلّ السِّيرْفَرات، والدَّعْم، والاشْتِراكات اللي بِتِتْجَدِّد، بِميعادْها، ومَبْلَغْها، والجِهَة اللي بِنْجَدِّد عَنْدَها. العَلامَة الحَمْرا جَنْبَها، هِيَّ عَدَد البُنود اللي ميعادْها قَرَّب أَوْ فات. الأَحْمَر فات ميعادُه، والبُرْتُقاني قَرَّب، والأَخْضَر لِسَّه بَدْري. وبِيوصَلَك إِشْعار قَبْل الميعاد بِأُسْبوع، وقَبْلُه بِيوم، ويوم الميعاد، وكُلّ يوم لَوْ الميعاد فات. الإِضافَة والتَّعْديل، وزُرار اتْجَدِّد، لِلمُدير بَسّ. واتْجَدِّد بِيِحْسِب الميعاد الجّايّ لِوَحْدُه.',
   'hello_inv': 'أَهْلًا بِيك. دي جُولَة سَريعَة خُطْوَة بِخُطْوَة، تِعَرَّفَك الدّاش بورْد، وخَطّ سِير فَواتير المُشْتَرَيات. الفَرْع بِيْصَوَّر الفاتورَة ويِبْعَتْها، فَتِظْهَر هِنا جِديدَة ومَعاها عَدّاد الوَقْت. الدَّعْم يِدوس اسْتِلام، فَتِبْقى بِيِتِمّ الإِدْخال بِاسْمُه. يِدَخَّلْها عَلى السِّيسْتِم، ويِكْتِب رَقَم السِّيسْتِم والرَّصيد، ويِرْفَع صورِة الإِثْبات، فَتِبْقى تَمّ الإِدْخال. لَوْ فِيه قِسْم جُودَة، بِتْروح مِسْتَنِّيَة الجُودَة، والجُودَة تِعْتِمِد أَوْ تْرَجَّعْها. وبَعْد الاعْتِماد، الفَرْع بِيُوصَلُه إِشْعار. ولَوْ الصّورَة مِش واضْحَة، دُوس رَفْض مَعَ السَّبَب، فَتِرْجَع لِلفَرْع.',
   'مراحل الفاتورة 🎯': 'مَراحِل الشُّغْل. أَوِّل أَرْبَع كُروت، هُمَّا الشُّغْل الجِديد مِتْقَسِّم: مُشْتَرَيات، وتَحْميل وتَفْريغ، وبيع مَنَصّات، وتاسْكات. كُلّ واحِد بِعَدَدُه. وبَعْدُهُم: بِيِتِمّ الإِدْخال، والجُودَة، وتَمّ الإِدْخال. دُوس عَلى أَيّ كارْت، عَلَشان يِعْرِضْلَك شُغْلُه بَسّ.',
@@ -4724,7 +4723,7 @@ async function cmDelete(id) {
 function goCard(kind, id) {
   page('inv');
   const find = () => document.getElementById(kind + '-' + id);
-  pickTab('tasks');
+  pickTab(kind === 'task' && tasks.some(x => x.id === id && isPs(x)) ? 'new_ps' : 'tasks');
   let el = find();
   if (!el) { pickTab('الكل'); el = find(); }
   if (!el) return toast(kind === 'jr' ? 'طلب الجرد ده مش ظاهر - يمكن خلص أو اتلغى' : 'التاسك ده مش ظاهر - يمكن خلص');
@@ -5303,7 +5302,7 @@ function taskCard(v, board) {
   if (!board) {
     return '<div class="card' + (taskSel('task', v.id) ? ' sel' : '') + '" id="task-' + esc(v.id) + '" style="border-inline-start:5px solid #6C4BD8" onclick="openTask(\'task\',\'' + esc(v.id) + '\')">' +
       '<div class="top"><span class="sup"><span class="lbl">فرع:</span> ' + sdot(v.store) + esc(v.store) + cmTag('task', v.id) + '</span>' + tpBadge(v) + (lk ? '<span class="badge" style="background:#ECEFF1;color:#455A64" title="خلّص الأول: ' + esc(lk) + '">🔒 مقفولة</span>' : st) + '</div>' +
-      '<div class="sub"><span class="lbl">تاسك:</span> 📋 ' + psPlatBadge(v) + esc(v.title) + '</div><div class="meta">الميعاد ' + dt(v.due) + '</div></div>';
+      '<div class="sub"><span class="lbl">' + (isPs(v) ? 'منصات:</span> 🛒 ' : 'تاسك:</span> 📋 ') + psPlatBadge(v) + esc(v.title) + '</div><div class="meta">الميعاد ' + dt(v.due) + '</div></div>';
   }
   return '<div class="bcard k-task' + (done ? ' done' : '') + (late ? ' late' : '') + (!done && v.prio === 'u' ? ' tp-u' : !done && v.prio === 'h' ? ' tp-h' : '') + '" onclick="bTap(this,event,()=>this.classList.toggle(\'open\'))">' +
     '<div class="bt"><b><span class="kind">📋</span>' + esc(v.title) + (v.to ? ' <small style="color:#4527A0">' + esc(taskToLabel(v.to)) + '</small>' : '') + cmTag('task', v.id) + '</b>' + tpBadge(v) + (lk ? '<span class="badge" style="background:#ECEFF1;color:#455A64">🔒 مقفولة</span>' : st) + '</div>' +
@@ -5359,7 +5358,7 @@ function sumData() {
   tkMine.filter(v => taskDue(v) || tToday.indexOf(v) !== -1).forEach(v => {
     const g = v.group || v.id; if (seenG[g]) { if (v.store) S.stores[v.store] = (S.stores[v.store] || 0) + 1; return; } seenG[g] = 1;
     const n = tkMine.filter(x => (x.group || x.id) === g).length, due = taskDue(v), u = v.prio === 'u', l = taskLate(v);
-    add(!due ? 6 : u ? 1 : l ? 3 : v.prio === 'h' ? 3.5 : 5, { ic: v.rec ? '🔁' : '📋', c: u ? '#C62828' : v.prio === 'h' ? '#E67E00' : l ? '#C62828' : '#6C4BD8', t: v.title,
+    add(!due ? 6 : u ? 1 : l ? 3 : v.prio === 'h' ? 3.5 : 5, { ic: isPs(v) ? '🛒' : v.rec ? '🔁' : '📋', c: u ? '#C62828' : v.prio === 'h' ? '#E67E00' : l ? '#C62828' : '#6C4BD8', t: v.title,
       store: n > 1 ? '' : v.store, sub: (n > 1 ? n + ' محل' : esc(v.store)) + ' • ' + (due ? 'معادها من ' + ago(v.due || v.createdAt) : 'النهارده ' + new Date(v.due).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })),
       tag: u ? '🔴 عاجلة' : v.prio === 'h' ? '🟠 مهمة' : l ? '⚠️ متأخرة' : '', go: "goCard('task','" + esc(v.id) + "')" });
   });
@@ -5374,10 +5373,12 @@ function sumData() {
     add(3.8, { ic: '💬', c: '#00838F', t: 'تعليق جديد' + (cmCounts[k].by ? ' من ' + cmCounts[k].by : ''), store: '', sub: it ? esc((kind === 'task' ? it.title : 'فاتورة ' + it.supplier) + ' - ' + it.store) : '', tag: '', go: "noteGo({cm:'" + esc(k) + "'})" });
   });
   S.items.sort((a, b) => a.rank - b.rank);
+  const psN = new Set(tkMine.filter(v => isPs(v) && (taskDue(v) || tToday.indexOf(v) !== -1)).map(v => v.group || v.id)).size;
   S.tiles = [
     { k: 'tu', ic: '🔴', l: 'عاجل', n: tkU.length + tUrg.length, s: 'تذاكر وتاسكات', tb: '#FDECEA', tc: '#B3261E' },
     { k: 'late', ic: '⏰', l: 'متأخر', n: invLate.length + tkLt.length + tLate.length, s: 'كل الأنواع', tb: '#FFF1DE', tc: '#B35C00' },
-    { k: 'task', ic: '📋', l: 'تاسكات', n: Object.keys(seenG).length, s: tToday.length ? tToday.length + ' جاية النهارده' : tRec.length ? tRec.length + ' دورية' : '', tb: '#EDE7F6', tc: '#4527A0' },
+    { k: 'task', ic: '📋', l: 'تاسكات', n: Object.keys(seenG).length - psN, s: tToday.length ? tToday.length + ' جاية النهارده' : tRec.length ? tRec.length + ' دورية' : '', tb: '#EDE7F6', tc: '#4527A0' },
+    { k: 'ps', ic: '🛒', l: 'بيع ومرتجع منصات', n: psN, s: '', tb: '#FCE4EC', tc: '#A8285A' },
     { k: 'inv', ic: '🧾', l: 'فواتير للإدخال', n: invP.length, s: invP.filter(v => v.status === ST_WORK).length ? invP.filter(v => v.status === ST_WORK).length + ' بتتدخل' : '', tb: '#E3F0FC', tc: '#0B3D6E' },
     { k: 'qa', ic: '🔍', l: 'قسم الجودة', n: invQA.length, s: invQALate.length ? invQALate.length + ' متأخرة' : '', tb: '#EDE7F6', tc: '#5E35B1' },
     { k: 'br', ic: '↩️', l: 'عند الفرع', n: invRej.length + invRev.length, s: (invRej.length ? invRej.length + ' مرفوضة' : '') + (invRej.length && invRev.length ? ' • ' : '') + (invRev.length ? invRev.length + ' مراجعة' : ''), tb: '#EFEBE9', tc: '#5D4037' },
@@ -5396,7 +5397,7 @@ function sumDlg(f) {
   const hi = (h >= 4 && h < 12 ? 'صباح الخير' : 'مساء الخير') + ' يا ' + esc(String(me || '').split(' ')[0]) + (h >= 4 && h < 12 ? ' ☀️' : ' 🌙');
   const line = !S.total ? 'مفيش حاجة مستنياك دلوقتي' : 'مستنيك دلوقتي ' + S.total + (S.total === 1 ? ' حاجة' : S.total <= 10 ? ' حاجات' : ' حاجة') + (S.hot ? '، منهم ' + S.hot + ' عاجل 🔴' : '');
   const pick = {
-    tu: x => /عاجل|مستعجل/.test(x.tag), late: x => /متأخر/.test(x.tag), task: x => x.ic === '📋' || x.ic === '🔁', inv: x => x.ic === '🧾', qa: x => x.ic === '🔍', br: x => x.ic === '↩️' || x.ic === '👀', tk: x => x.ic === '🛠️', jr: x => x.ic === '📦', cm: x => x.ic === '💬'
+    tu: x => /عاجل|مستعجل/.test(x.tag), late: x => /متأخر/.test(x.tag), task: x => x.ic === '📋' || x.ic === '🔁', ps: x => x.ic === '🛒', inv: x => x.ic === '🧾', qa: x => x.ic === '🔍', br: x => x.ic === '↩️' || x.ic === '👀', tk: x => x.ic === '🛠️', jr: x => x.ic === '📦', cm: x => x.ic === '💬'
   };
   const L = sumFilter ? S.items.filter(pick[sumFilter]) : S.items.filter(x => x.rank < 6).slice(0, 5);
   const it = x => '<div class="sumit" style="--ic:' + x.c + '" onclick="closeDlg();' + x.go + '"><span class="ic">' + x.ic + '</span><span class="tx"><b>' + esc(x.t) + (x.store ? ' - ' + esc(x.store) : '') + '</b><small>' + x.sub + '</small></span>' + (x.tag ? '<span class="tg">' + x.tag + '</span>' : '') + '</div>';
@@ -5501,7 +5502,7 @@ function tpCheck() {
   if (!best) return;
   const v = best.v, lv = tpLv(v);
   tpTone(lv);
-  const head = v.prio === 'u' ? '🔴 تاسك عاجلة' : v.rec ? '🔁 تاسك دورية جه معادها' : v.prio === 'h' ? '🟠 تاسك مهمة' : '📋 تاسك جه معادها';
+  const head = isPs(v) ? '🛒 بيع ومرتجع منصات' : v.prio === 'u' ? '🔴 تاسك عاجلة' : v.rec ? '🔁 تاسك دورية جه معادها' : v.prio === 'h' ? '🟠 تاسك مهمة' : '📋 تاسك جه معادها';
   toast(head + ': ' + v.title + ' - ' + (best.n > 1 ? best.n + ' محل' : v.store) + (n > 1 ? ' • و' + (n - 1) + ' كمان' : ''));
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
     try { showNote(head, { body: v.title + ' - ' + (best.n > 1 ? best.n + ' محل' : v.store), tag: 'tp-' + (v.group || v.id), renotify: true, requireInteraction: lv >= 2.5 }, { task: v.id }); } catch (e) {}
@@ -6069,7 +6070,7 @@ async function tasksDlg() {
   let reps = [];
   try { const r = await api('dTasks', { token }); tasks = r.tasks; jrs = r.jrs; reps = r.repeats || []; } catch (e) { return toast(msg(e)); }
   const groups = {};
-  tasks.filter(x => x.status !== 'اتلغت').forEach(x => { (groups[x.group] = groups[x.group] || []).push(x); });
+  tasks.filter(x => x.status !== 'اتلغت' && !isPs(x)).forEach(x => { (groups[x.group] = groups[x.group] || []).push(x); });
   const G = Object.values(groups).filter(L => L.some(x => x.status === TASK_OPEN)).sort((a, b) => String(a[0].due).localeCompare(String(b[0].due)));
   const days = ['الحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
   dlg('<h3>📋 التاسكات المفتوحة</h3>' + (G.length ? G.map(L => {
@@ -10491,5 +10492,6 @@ async function rnwLogDlg(id) {
 <script src="accounts.js?v=14"></script>
 <script src="links.js?v=1"></script>
 <script src="sup-phone.js?v=1"></script>
+<script src="home.js?v=1"></script>
 </body>
 </html>
