@@ -5883,15 +5883,48 @@ function psPick(v, kind, r, extra) {
     psSell(v, Object.assign({}, extra || {}, isItem ? { itemId: val } : { platformId: val }));
   };
 }
+// التاسك المتكررة مجموعتها "<id التكرار>-<اليوم>": كل يوم مجموعة لوحده
+const taskRepId = v => (/^(R\d+)-\d{4}-\d{2}-\d{2}$/.exec(String(v.group || '')) || [])[1] || '';
+// كل النسخ المفتوحة من نفس التاسك: كل الفروع (ولو متكررة: كل الأيام كمان)
+function taskCancelSet(v) {
+  const rid = taskRepId(v);
+  const open = tasks.filter(x => x.kind === 'task' && x.status === TASK_OPEN && (rid ? taskRepId(x) === rid : x.group === v.group));
+  const rep = rid ? (ordReps || []).find(x => x.id === rid) : null;
+  const on = !!(rep && rep.active);
+  return { rid, on, open, stores: [...new Set(open.map(x => x.store).concat(on ? rep.stores : []))] };
+}
 async function taskCancel(id) {
-  const v = tasks.find(x => x.id === id); if (!v) return;
-  const grp = tasks.filter(x => x.group === v.group && x.status === TASK_OPEN).length;
-  dlg('<h3>إلغاء التاسك؟</h3><p>' + esc(v.title) + ' - ' + esc(v.store) + '</p><div class="acts">' +
-    '<button class="btn" onclick="taskCancelGo(\'' + esc(id) + '\',false)">إلغاء للمحل ده بس</button>' +
-    (grp > 1 ? '<button class="btn" onclick="taskCancelGo(\'' + esc(id) + '\',true)">إلغاء لكل المحلات (' + grp + ')</button>' : '') +
+  let v = tasks.find(x => x.id === id); if (!v) return;
+  if (taskRepId(v)) {
+    try { const r = await api('dTasks', { token }, true); ordReps = r.repeats || []; if (r.tasks) tasks = r.tasks; } catch (e) { return toast(msg(e)); }
+    v = tasks.find(x => x.id === id); if (!v || v.status !== TASK_OPEN) { taskApply({}); return toast('التاسك دي اتقفلت خلاص'); }
+  }
+  const c = taskCancelSet(v), many = c.stores.length > 1;
+  dlg('<h3>إلغاء التاسك؟</h3><p>' + esc(v.title) + ' - ' + esc(v.store) + '</p>' +
+    (c.on ? '<p style="color:var(--muted);font-size:13px">🔁 التاسك دي متكررة: «إلغاء للمحل ده بس» بيلغي المرة دي بس، وهتنزل تاني في ميعادها.</p>' : '') +
+    '<div class="acts" style="flex-wrap:wrap"><button class="btn" onclick="taskCancelGo(\'' + esc(id) + '\')">إلغاء للمحل ده بس</button>' +
+    (many || c.on ? '<button class="btn red" onclick="taskCancelAll(\'' + esc(id) + '\')">' + (many ? 'إلغاء لكل الفروع (' + c.stores.length + ')' : 'إلغاء ووقف التكرار') + '</button>' : '') +
     '<button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
 }
-async function taskCancelGo(id, allG) { try { const r = await api('dTaskCancel', { token, id, all: allG }, true); closeDlg(); taskApply(r); toast('اتلغت'); } catch (e) { toast(msg(e)); } }
+function taskCancelAll(id) {
+  const v = tasks.find(x => x.id === id); if (!v) return closeDlg();
+  const c = taskCancelSet(v), n = c.stores.length;
+  dlg('<h3>⚠️ متأكد؟</h3><p><b>' + esc(v.title) + '</b></p><p>التاسك هتتلغي من ' + (n > 1 ? 'كل الفروع (' + n + ')' : esc(c.stores[0] || v.store)) + (c.on ? ' ومش هتتكرر تاني' : '') + '.</p>' +
+    '<p style="color:var(--muted);font-size:13px">اللي اتعمل منها خلاص هيفضل متسجل.</p>' +
+    '<div class="acts"><button class="btn red" id="dlgOk">أيوه، الغيها</button><button class="btn soft" onclick="closeDlg()">رجوع</button></div>');
+  $('dlgOk').onclick = async () => {
+    const ok = $('dlgOk'); ok.disabled = true; ok.textContent = 'جاري الإلغاء...';
+    try {
+      // وقف التكرار الأول علشان ما تنزلش نسخة جديدة وإحنا بنلغي
+      if (c.on) { const r = await api('dRepeatStop', { token, id: c.rid }, true); if (r.repeats) ordReps = r.repeats; }
+      const one = {}; c.open.forEach(x => { one[x.group] = x.id; });
+      let r = {};
+      for (const k of Object.keys(one)) { r = await api('dTaskCancel', { token, id: one[k], all: true }, true); if (r.tasks) tasks = r.tasks; }
+      closeDlg(); taskApply(r); toast('✅ اتلغت' + (n > 1 ? ' من كل الفروع' : '') + (c.on ? ' والتكرار اتوقف' : ''));
+    } catch (e) { closeDlg(); taskApply({}); toast('الإلغاء ما كملش، جرب تاني: ' + msg(e)); }
+  };
+}
+async function taskCancelGo(id) { try { const r = await api('dTaskCancel', { token, id, all: false }, true); closeDlg(); taskApply(r); toast('اتلغت'); } catch (e) { toast(msg(e)); } }
 function taskApply(r) {
   if (r.tasks) tasks = r.tasks; if (r.jrs) jrs = r.jrs;
   if (curTask) renderTaskPane();
