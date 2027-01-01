@@ -108,6 +108,8 @@
         return new Uint8Array(b);
       },
       // الإشعار اللي فتح التطبيق
+      // مفتوح من داش بورد الدعم (?sup=1 جوه شاشة الموبايل): بيانات الدخول المؤقتة من نفس التاب
+      supGrab() { try { return sessionStorage.getItem('mdqSup') || ''; } catch (e) { return ''; } },
       openTarget() { return new URLSearchParams(location.search).get('open') || ''; },
       // تنزيل ملف (تقرير إكسل) باسمه الصح
       saveFile(name, mime, bytes) {
