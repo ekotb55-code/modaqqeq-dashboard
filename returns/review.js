@@ -1,0 +1,124 @@
+// ===== 🔍 مراجعة المرتجع + 🕐 ميعاد المرتجع (2/1/2027) =====
+// للفروع اللي على النظام الجديد بس (r.rv = 1 من السيرفر). السيرفر: RetReview.gs
+// بيستخدم من index.html: api / esc / sn / dt / num / money / toast / msg / $ / all / cur / curLines / arCan / render / load
+(function () {
+  const css = document.createElement('style');
+  css.textContent = `
+  .rvwin { background: #fff; border-radius: 18px; padding: 12px 16px; margin: 0 0 12px; box-shadow: 0 4px 14px rgba(11,61,110,.07); border-inline-start: 5px solid #D9480F; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+  .rvwin b { color: var(--navy); } .rvwin .t { flex: 1; min-width: 220px; line-height: 1.8; } .rvwin small { color: var(--muted); font-size: 13px; }
+  .rvbox label { display: block; font-weight: 700; margin-top: 12px; color: var(--navy); } .rvbox .p { display: flex; gap: 8px; margin-top: 4px; } .rvbox select, .rvbox input { flex: 1; min-width: 0; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); font: inherit; background: #fff; }
+  .rvl { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
+  .rvl.ch { border-color: #F0883E; background: #FFF8EF; } .rvl.del { border-color: var(--red); background: #FFF1F1; } .rvl.del .n b { text-decoration: line-through; } .rvl.bad { border-color: var(--red); }
+  .rvl .n { flex: 1; min-width: 190px; } .rvl .n small { display: block; color: var(--muted); font-weight: 600; } .rvl .n .w { color: var(--red); font-weight: 800; font-size: 13px; }
+  .rvl .q { display: flex; gap: 6px; align-items: center; } .rvl .q input { width: 84px; text-align: center; font: inherit; font-weight: 800; font-size: 17px; padding: 8px 4px; border-radius: 10px; border: 1.5px solid var(--line); }
+  .rvl .nt { flex-basis: 100%; } .rvl .nt input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #F0883E; font: inherit; } .rvl .nt input.miss { border-color: var(--red); background: #FFF1F1; }
+  .rvch { background: #FFF8EF; border-radius: 12px; padding: 8px 12px; margin: 6px 0; line-height: 1.9; }
+`;
+  document.head.appendChild(css);
+  const DAYS = [[6, 'السبت'], [0, 'الأحد'], [1, 'الاثنين'], [2, 'الثلاثاء'], [3, 'الأربعاء'], [4, 'الخميس'], [5, 'الجمعة']];
+  let W = null, ed = null; // W = الميعاد · ed = { id, sig, lines, q: {n: كمية}, t: {n: ملاحظة}, miss }
+
+  // ---------- 🕐 الميعاد ----------
+  async function winLoad() { try { W = await api('rvwWinGet'); } catch (e) { W = null; } winDraw(); }
+  function winDraw() {
+    const on = W && (W.all || (W.stores || []).length);
+    const h = !on ? '' : '<div class="rvwin"><div class="t">🕐 <b>ميعاد المرتجع:</b> ' + esc(W.win ? W.text : 'مش متحدد — الفروع تقدر تعمل مرتجع في أي وقت') +
+      '<br><small>' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي لحد ' + esc(W.to) : '🔴 مقفول دلوقتي (الفوارغ بس) · بيفتح ' + esc(W.next)) + ' · بيتكرر كل أسبوع' + (W.win.by ? ' · حدّده ' + esc(W.win.by) : '') : '') +
+      (W.all ? '' : (W.win ? ' · ' : '') + 'شغال على: ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</small></div>' +
+      (W.canEdit ? '<button class="btn soft" onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر الميعاد' : 'حدّد الميعاد') + '</button>' : '') + '</div>';
+    ['rvWinRet', 'rvWinSch'].forEach(id => { const e = $(id); if (e) e.innerHTML = h; });
+  }
+  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  function box(html) {
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;inset:0;background:rgba(11,30,50,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40';
+    b.innerHTML = '<div class="mbox rvbox" style="max-width:460px">' + html + '</div>'; document.body.appendChild(b);
+    b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
+    return b;
+  }
+  window.rvWinEdit = function () {
+    const w = W.win || { fd: 4, fm: 0, td: 1, tm: 60 }, sel = (id, v) => '<select id="' + id + '">' + DAYS.map(d => '<option value="' + d[0] + '"' + (d[0] === v ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select>';
+    const b = box('<h3 style="margin:0;color:var(--navy)">🕐 ميعاد المرتجع</h3><div style="color:var(--muted);font-size:13px;line-height:1.8">بيتكرر كل أسبوع لحد ما حد يغيّره. بعد الميعاد الفرع يقدر يعدّل الفوارغ بس.</div>' +
+      '<label>يبدأ من<span class="p">' + sel('rvFd', w.fd) + '<input type="time" id="rvFm" value="' + hm(w.fm) + '"></span></label>' +
+      '<label>لحد<span class="p">' + sel('rvTd', w.td) + '<input type="time" id="rvTm" value="' + hm(w.tm) + '"></span></label>' +
+      '<div style="color:var(--muted);font-size:13px;margin-top:10px">آخر وردية الأحد الساعة 1 بالليل = الاثنين 1:00 صباحًا.</div><div id="rvWe" style="color:var(--red);font-weight:700;min-height:22px;margin-top:8px"></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn green" id="rvWs">حفظ</button>' + (W.win ? '<button class="btn ghost" id="rvWc" style="color:var(--red)">شيل الميعاد</button>' : '') + '<button class="btn ghost" data-x>رجوع</button></div>');
+    const q = i => b.querySelector('#' + i), mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : ''; };
+    const send = async (btn, d) => { btn.disabled = true; q('rvWe').textContent = ''; try { W = await api('rvwWinSet', d); b.remove(); winDraw(); toast('اتحفظ ✓ ' + W.text); } catch (e) { q('rvWe').textContent = msg(e); btn.disabled = false; } };
+    q('rvWs').onclick = e => send(e.target, { fd: q('rvFd').value, fm: mins(q('rvFm').value), td: q('rvTd').value, tm: mins(q('rvTm').value) });
+    if (q('rvWc')) q('rvWc').onclick = e => { if (confirm('تشيل الميعاد؟ الفروع هتقدر تعمل مرتجع في أي وقت.')) send(e.target, { clear: true }); };
+  };
+
+  // ---------- 🔍 المراجعة ----------
+  const need = r => r.rv && r.wh !== 'المخزن أكد' && !r.rep && !r.rvAt && !r.arch;
+  const ready = r => r.rv && r.wh !== 'المخزن أكد' && !r.rep && !!r.rvAt && !r.arch;
+  window.rvNeed = need; window.rvReady = ready;
+  window.rvChip = r => need(r) ? '<span class="chip c-wait">🔍 مستني المراجعة</span>' : '<span class="chip c-warn" title="راجعه ' + esc(r.rvBy) + ' · ' + dt(r.rvAt) + '">✓ اتراجع · مستني المندوب</span>' + (r.rvEmp ? '<div style="margin-top:4px"><span class="chip c-bad" title="' + esc(r.rvEmp) + '">🛢️ الفوارغ اتعدّلت</span></div>' : '');
+  window.rvBtn = r => !arCan('ret') ? '' : need(r) ? '<button class="btn green" onclick="openRet(\'' + esc(r.id) + '\')">🔍 مراجعة</button> ' : '';
+  const chText = c => '<b>' + esc(c.name) + '</b>: ' + (c.to === 0 ? 'اتحذف (كان ' + num(c.from) + ')' : num(c.from) + ' ← ' + num(c.to)) + ' — ' + esc(c.note);
+  window.rvInfo = r => !r.rv ? '' : (r.rvAt ? '<div class="sch-note">🔍 راجعه <b>' + esc(r.rvBy) + '</b> · ' + dt(r.rvAt) + '</div>' : '') +
+    ((r.rvCh || []).length ? '<div class="rvch">✏️ تعديلات المراجع:<br>' + r.rvCh.map(chText).join('<br>') + '</div>' : '') +
+    (r.rvEmp ? '<div class="rvch">🛢️ الفوارغ اتعدّلت بعد المراجعة: ' + esc(r.rvEmp) + '</div>' : '') +
+    (r.rvSign ? '<div class="rvch">🔒 الأصناف المرفوضة أكدها من الفرع: <b>' + esc(r.rvSign) + '</b></div>' : '');
+
+  window.rvOpen = async function (id) {
+    const j = await api('rvwOpen', { id });
+    cur = j.ret; curLines = j.lines;
+    ed = need(j.ret) && arCan('ret') ? { id, sig: j.sig, lines: j.lines, q: {}, t: {}, miss: false } : null;
+    drawModal();
+  };
+  const qOf = l => l.n in ed.q ? ed.q[l.n] : l.qty, ch = l => qOf(l) !== l.qty;
+  window.rvEditing = r => !!ed && ed.id === r.id && need(r);
+  function line(l) {
+    const q = qOf(l), c = ch(l), miss = ed.miss && c && !(ed.t[l.n] || '').trim();
+    return '<div class="rvl' + (l.bad ? ' bad' : '') + (c ? q === 0 ? ' del' : ' ch' : '') + '" data-n="' + l.n + '"><div class="n"><b>' + esc(l.name) + '</b><small>' + esc(String(l.barcode).split(/[,،]/)[0]) + ' · ' + money(l.price) + ' ج' + (l.empty ? ' · 🛢️ فارغ' : '') + (c ? ' · الفرع كاتب ' + num(l.qty) : '') + '</small>' +
+      (l.bad ? '<span class="w">⛔ ' + esc(l.bad) + (l.maybe ? ' (أو لسه متكوّد جديد - بيتأكد وقت الحفظ)' : ' - احذفه') + '</span>' : '') + '</div>' +
+      '<div class="q">' + (q === 0 ? '<button class="btn soft sm" data-a="back">↩️ رجّعه</button>' : '<input type="text" inputmode="numeric" autocomplete="off" aria-label="الكمية" value="' + q + '"><button class="btn ghost sm" style="color:var(--red)" data-a="del">🗑️ حذف</button>') + '</div>' +
+      (c ? '<div class="nt"><input class="' + (miss ? 'miss' : '') + '" data-t maxlength="200" autocomplete="off" placeholder="الملاحظة (لازم) - السبب اللي هيوصل للفرع" value="' + esc(ed.t[l.n] || '') + '"></div>' : '') + '</div>';
+  }
+  window.rvBody = function () {
+    setTimeout(wire, 0);
+    return '<div class="sch-note">عدّل الكمية أو احذف الصنف، واكتب ملاحظة على كل تغيير. بعد التأكيد الفرع بيوصله التعديل، والمندوب بيشوف الأصناف المؤكدة بس.</div><div id="rvLs">' + ed.lines.map(line).join('') + '</div><div id="rvSum" style="font-weight:800;margin:10px 2px"></div>';
+  };
+  function sum() {
+    const ls = ed.lines.filter(l => qOf(l) > 0), n = ed.lines.filter(ch).length, e = $('rvSum'); if (!e) return;
+    e.textContent = ls.length + ' صنف · ' + num(ls.reduce((a, l) => a + qOf(l), 0)) + ' قطعة' + (n ? ' · ' + n + ' تعديل' : ' · من غير تعديل');
+    const b = $('rvOk'); if (b) b.textContent = ls.length ? '✓ تأكيد المرتجع' : '🚫 إلغاء المرتجع كله';
+  }
+  function redo(l, focus) {
+    const o = document.querySelector('.rvl[data-n="' + l.n + '"]'); if (!o) return;
+    o.outerHTML = line(l); sum();
+    if (focus) { const t = document.querySelector('.rvl[data-n="' + l.n + '"] [data-t]'); if (t) t.focus(); }
+  }
+  function wire() {
+    const box = $('rvLs'); if (!box || !ed) return; sum();
+    const at = e => { const x = e.target.closest('.rvl'); return x && ed.lines.find(l => l.n === +x.dataset.n); };
+    box.onclick = e => { const a = e.target.closest('[data-a]'), l = a && at(e); if (!l) return; if (a.dataset.a === 'del') ed.q[l.n] = 0; else { delete ed.q[l.n]; delete ed.t[l.n]; } redo(l, a.dataset.a === 'del'); };
+    box.oninput = e => { const l = at(e); if (l && e.target.hasAttribute('data-t')) { ed.t[l.n] = e.target.value; e.target.classList.remove('miss'); } };
+    box.onchange = e => {
+      const l = at(e); if (!l || e.target.hasAttribute('data-t')) return;
+      const v = String(e.target.value).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+      if (!/^\d{1,6}$/.test(v)) { toast('الكمية لازم رقم صحيح'); return redo(l); }
+      if (+v === l.qty) { delete ed.q[l.n]; } else ed.q[l.n] = +v;
+      redo(l, +v !== l.qty);
+    };
+  }
+  window.rvSave = async function () {
+    if (!ed || ed.busy) return;
+    const c = ed.lines.filter(ch), miss = c.filter(l => !(ed.t[l.n] || '').trim());
+    if (miss.length) { ed.miss = true; miss.forEach(l => redo(l)); const t = document.querySelector('.rvl [data-t].miss'); if (t) t.focus(); return toast('اكتب ملاحظة على: ' + miss.map(l => l.name).join(' • ')); }
+    const gone = ed.lines.every(l => qOf(l) === 0);
+    if (!confirm(gone ? 'كل الأصناف محذوفة - المرتجع كله هيتلغى والفرع هيتبلّغ. تمام؟' : 'تأكيد المرتجع رقم ' + cur.no + ' (' + sn(cur.store) + ')' + (c.length ? '\n' + c.length + ' تعديل هيوصلوا للفرع بملاحظاتهم.' : ' من غير تعديل.') + '\nبعدها هيظهر للمندوب.')) return;
+    const id = ed.id, b = $('rvOk'); ed.busy = true; if (b) { b.disabled = true; b.textContent = 'بيحفظ…'; }
+    try {
+      const j = await api('rvwDone', { id, sig: ed.sig, items: c.map(l => ({ n: l.n, qty: qOf(l), note: ed.t[l.n].trim() })) });
+      ed = null; toast(j.empty ? 'المرتجع اتلغى والفرع اتبلّغ' : 'اتراجع ✓ ووصل للمندوب');
+      if (j.empty) { all = all.filter(x => x.id !== id); closeModal(); render(); } else repUpd(id, j.ret);
+    } catch (e) {
+      if (ed) ed.busy = false; if (b) { b.disabled = false; sum(); }
+      alert('❌ ' + msg(e));
+      if (/الفرع عدّل|بدأ يستلم|راجعه|اتسلم|اتلغى/.test(msg(e))) { closeModal(); load(); }
+    }
+  };
+  window.rvWinLoad = winLoad;
+})();

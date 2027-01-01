@@ -594,6 +594,7 @@
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
     <div id="retSec">
+      <div id="rvWinRet"></div>
       <div class="arbar" id="retBar"></div>
       <div id="retHero"></div>
       <div class="stats" id="stats"></div>
@@ -716,6 +717,7 @@
       <div id="psBox"><div class="empty">بيحمّل…</div></div>
     </div>
     <div id="schSec" class="hidden">
+      <div id="rvWinSch"></div>
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
       <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
@@ -792,7 +794,7 @@ async function dpBoot() {
   if (!had) dpFirst();
   dpBooted = true;
 }
-function dpFirst() { if (dpCan('ret')) load(); if (dpCan('diff')) loadDiffs(true); }
+function dpFirst() { if (dpCan('ret') || dpCan('sch')) rvWinLoad(); if (dpCan('ret')) load(); if (dpCan('diff')) loadDiffs(true); }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // ===== 🏷️ اسم العرض + ترتيب المحلات (13/12/2026) =====
@@ -950,10 +952,10 @@ function render() {
       '<td class="num hide-sm">' + money(r.sub) + '</td><td class="num hide-sm">' + money(r.rateVal) + '</td>' +
       '<td class="num"><b>' + money(r.total) + '</b></td>' +
       '<td>' + (r.prints ? '<span class="chip c-ok">اتطبع ' + r.prints + '</span>' : '<span class="chip c-warn">لسه</span>') + '</td>' +
-      '<td>' + (r.wh === 'المخزن أكد' ? (r.repDone ? '<span class="chip c-ok">🚚 المندوب ' + esc(r.rep) + ' استلم</span>' : '<span class="chip c-ok">✓ أكد</span>') : r.rep ? '<span class="chip c-warn">🚚 ' + esc(r.rep) + ' بيستلم</span>' : '<span class="chip c-wait">مستني</span>') + arrCell(r) + '</td>' +
+      '<td>' + (rvNeed(r) || rvReady(r) ? rvChip(r) : r.wh === 'المخزن أكد' ? (r.repDone ? '<span class="chip c-ok">🚚 المندوب ' + esc(r.rep) + ' استلم</span>' : '<span class="chip c-ok">✓ أكد</span>') : r.rep ? '<span class="chip c-warn">🚚 ' + esc(r.rep) + ' بيستلم</span>' : '<span class="chip c-wait">مستني</span>') + arrCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + posCell(r) + '</td>' +
       '<td onclick="event.stopPropagation()">' + brCell(r) + '</td>' +
-      '<td onclick="event.stopPropagation()">' + (r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button> ') + arBtn('ret', r) + '</td>' +
+      '<td onclick="event.stopPropagation()">' + (r.rv ? rvBtn(r) : r.wh === 'المخزن أكد' ? '' : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">تأكيد</button> ') + arBtn('ret', r) + '</td>' +
       '</tr>').join('') + '</tbody></table>';
 }
 
@@ -1228,6 +1230,7 @@ function posCell(r) {
   if (pp && pp.id === r.id) return ppHtml();
   if (posDone(r)) return '<span class="chip c-ok" title="' + esc(r.posBranch || '') + '">اترفع #' + esc(r.posId) + '</span>';
   if (r.posId === 'جاري الرفع') return '<button class="btn soft" onclick="pushRet(\'' + esc(r.id) + '\')">⚠️ راجع وارفع</button>';
+  if (rvReady(r)) return arCan('ret') ? '<button class="btn soft" title="البضاعة وصلت المخزن من غير مندوب" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ وصلت من غير مندوب - ارفع</button>' : '';
   if (r.wh !== 'المخزن أكد') return '<button class="btn" disabled title="أكّد المرتجع الأول" style="opacity:.35;cursor:not-allowed;filter:grayscale(1)">🔒 ارفع</button>';
   return '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع</button>';
 }
@@ -1356,28 +1359,28 @@ async function openRet(id) {
   cur = r; curLines = [];
   $('modal').classList.remove('hidden');
   $('mbox').innerHTML = '<div class="empty">بيحمّل الأصناف…</div>';
-  try { const j = await api('retDLines', { id }); cur = j.ret; curLines = j.lines || []; drawModal(); }
+  try { if (r.rv && !r.arch) { await rvOpen(id); return; } const j = await api('retDLines', { id }); cur = j.ret; curLines = j.lines || []; drawModal(); }
   catch (e) { $('mbox').innerHTML = '<div class="empty">' + esc(msg(e)) + '</div>'; }
 }
 function drawModal() {
   const r = cur;
   $('mbox').innerHTML =
     '<div class="mhead"><h3>مرتجع رقم ' + r.no + ' · ' + esc(sn(r.store)) + '</h3><span class="chip ' + (r.type === 'تالف' ? 'c-bad' : 'c-ok') + '">' + esc(r.type) + '</span>' +
-    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ ' + (r.repDone ? '' : 'المخزن ') + 'أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : '<span class="chip c-wait">مستني المخزن</span>') + (r.arch ? '<span class="chip c-warn">🗄️ في الأرشيف · ' + arWho(r) + '</span>' : '') + '</div>' +
-    repInfo(r) +
+    (r.wh === 'المخزن أكد' ? '<span class="chip c-ok">✓ ' + (r.repDone ? '' : 'المخزن ') + 'أكد · ' + esc(r.whBy) + ' · ' + dt(r.whAt) + '</span>' : rvNeed(r) || rvReady(r) ? rvChip(r) : '<span class="chip c-wait">مستني المخزن</span>') + (r.arch ? '<span class="chip c-warn">🗄️ في الأرشيف · ' + arWho(r) + '</span>' : '') + '</div>' +
+    repInfo(r) + rvInfo(r) +
     (r.posBranch ? '<div style="margin-bottom:6px;font-weight:700;color:' + (/✓/.test(r.posBranch) ? 'var(--green)' : 'var(--red)') + '">' + esc(r.posBranch) + '</div>' : '') +
     '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
-    '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
+    (rvEditing(r) ? rvBody() : '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
     curLines.map(l => '<tr><td class="num">' + l.n + '</td><td>' + esc(l.name) + '</td><td class="num">' + esc(l.barcode) + '</td><td class="num">' + num(l.qty) + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.total) + '</td></tr>').join('') +
     '</tbody></table>' +
     '<div style="max-width:360px;margin:12px 0 0 auto">' +
     '<div class="tot"><span>المجموع (' + r.items + ' صنف · ' + num(r.qty) + ' قطعة)</span><b class="num">' + money(r.sub) + '</b></div>' +
     '<div class="tot"><span>+ نسبة المخزن ' + num(r.rate) + '%</span><b class="num">' + money(r.rateVal) + '</b></div>' +
-    '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>' +
+    '<div class="tot big"><span>الإجمالي</span><span class="num">' + money(r.total) + ' ج</span></div></div>') +
     '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-    (r.arch ? '' : r.wh === 'المخزن أكد' ? (r.posId || r.repDone ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
+    (rvEditing(r) ? '<button class="btn green" id="rvOk" onclick="rvSave()">✓ تأكيد المرتجع</button>' : rvReady(r) ? (arCan('ret') ? '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">↩️ رجّعه للمراجعة</button>' : '') : r.arch || (r.rv && r.wh !== 'المخزن أكد') ? '' : r.wh === 'المخزن أكد' ? (r.posId || r.repDone ? '' : '<button class="btn ghost" onclick="confirmRet(\'' + esc(r.id) + '\', true)">رجّعه «مستني»</button>') : '<button class="btn green" onclick="confirmRet(\'' + esc(r.id) + '\')">✓ تأكيد الاستلام</button>') +
     (posDone(r) ? '<span class="chip c-ok" style="align-self:center">نسخة المخزن: اترفع #' + esc(r.posId) + (r.brNo ? ' · مرتجع الفرع #' + esc(r.brNo) : '') + ' · ' + esc(r.posBy) + ' · ' + dt(r.posAt) + '</span>'
-      : r.arch ? '' : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
+      : r.arch || (r.rv && !rvReady(r) && r.wh !== 'المخزن أكد') ? '' : '<button class="btn" onclick="pushRet(\'' + esc(r.id) + '\')">⬆️ ارفع على نسخة المخزن</button>') +
     '<button class="btn soft" onclick="printOne()">🖨️ اطبع</button>' +
     '<button class="btn soft" onclick="exportOne()">⬇️ إكسل</button>' +
     (arCan('ret') ? '<button class="btn ghost" data-id="' + esc(r.id) + '" onclick="arGo(\'ret\', [this.dataset.id])">' + (r.arch ? '↩️ رجّعه من الأرشيف' : '📥 أرشفة') + '</button>' : '') +
@@ -1394,6 +1397,7 @@ async function confirmRet(id, undo) {
     if (cur && cur.id === id) { cur = j.ret; drawModal(); }
     render();
     toast(undo ? 'رجع «مستني المخزن»' : 'اتأكد ✓');
+    if (undo && j.ret && j.ret.rv && cur && cur.id === id) openRet(id);
   } catch (e) { toast(msg(e)); }
 }
 
@@ -3428,7 +3432,8 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="rep.js?v=6"></script>
+<script src="review.js?v=1"></script>
+<script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>
 <script src="perms.js?v=3"></script>

@@ -534,11 +534,41 @@
       (sh.length ? '<b style="color:var(--red)">🚫 مش كامل - اتلغى (ما تاخدش منه حاجة)</b>' + sh.map(l => '<div class="rp-row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">' + esc(l.name) + '</span><b>' + num(l.qty) + '</b></div>').join('') : '') +
       '<p style="font-weight:700;color:var(--red)">⚠️ ' + (got.length ? 'بعد التأكيد المرتجع بيترفع على السيستم وما ينفعش يترجع.' : 'كل الأصناف مش كاملة - المرتجع كله هيتلغى.') + '</p><button class="btn green" data-v="1">✓ ' + (got.length ? 'أكدت الاستلام' : 'الغي المرتجع') + '</button><button class="btn ghost" data-v="">رجوع</button>');
     if (v !== '1' || !S.cur) return;
-    const id = S.cur.id; S.confirming = true;
+    if (sh.length && S.cur.rv) return signSheet(); // 🔒 حد من الفرع لازم يأكد الأصناف المرفوضة
+    return sendConfirm();
+  }
+  // 🔒 المندوب رفض أصناف: يدّي الموبايل للفرع، يشوف الأصناف ويكتب اسمه وكلمة المرور (زي التحصيل). كلمة المرور ما بتتحفظش في أي مكان
+  const ids = l => l.map(x => x.n).sort((a, b) => a - b).join(',');
+  async function signSheet(user, bad) {
+    const rej = S.lines.filter(isShort), all = rej.length === S.lines.length; if (!S.cur) return;
+    let cred = null;
+    const names = typeof crNames === 'function' ? crNames(S.cur.store) : [];
+    await sheet('<h3>🔒 تأكيد الفرع · ' + esc(sn(S.cur.store)) + '</h3><p style="font-weight:700;line-height:1.9;margin:0 0 8px">ادّي الموبايل لحد من الفرع.<br>المندوب <b>' + esc(me) + '</b> ما استلمش الأصناف دي' + (all ? '، والمرتجع كله هيتلغى' : '') + '. شيلها من المرتجع عندك:</p>' +
+      rej.map(l => '<div class="rp-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">🚫 ' + esc(l.name) + '</span><b>' + num(l.qty) + '</b></div>').join('') +
+      (names.length ? '<div class="rp-row" style="margin-top:12px">' + names.map((n, i) => '<button class="btn soft" type="button" style="width:auto;padding:8px 14px;font-size:15px" data-nm="' + i + '">' + esc(n) + '</button>').join('') + '</div>' : '') +
+      '<label style="display:block;margin-top:12px">اسم المستخدم بتاعك<input id="sgU" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(user || '') + '"></label><label style="display:block">كلمة المرور<input id="sgP" type="password" autocomplete="off"></label>' +
+      '<div class="err" id="sgE" style="min-height:22px">' + esc(bad || '') + '</div><button class="btn green" type="button" id="sgOk">✓ أأكد إني شلتها من المرتجع</button><button class="btn ghost" data-v="">رجوع</button>', el => {
+      const q = i => el.querySelector('#' + i);
+      el.querySelectorAll('[data-nm]').forEach(b => { b.onclick = () => { q('sgU').value = names[+b.dataset.nm]; q('sgP').focus(); }; });
+      const go = () => { const u = q('sgU').value.trim(), p = q('sgP').value; if (!u || !p) { q('sgE').textContent = 'اكتب اسم المستخدم وكلمة المرور'; return; } cred = { cUser: u, cPass: p }; q('sgP').value = ''; shClose('1'); };
+      q('sgOk').onclick = go; q('sgP').onkeydown = e => { if (e.key === 'Enter') go(); };
+    });
+    if (!cred || !S.cur) return;
+    return sendConfirm(Object.assign(cred, { rej: ids(rej) }));
+  }
+  async function sendConfirm(cred) {
+    const id = S.cur.id, store = S.cur.store; S.confirming = true;
     const o = document.createElement('div'); o.className = 'rp-ov'; o.style.alignItems = 'center';
     o.innerHTML = '<div class="rp-sh" style="border-radius:24px;width:86%;text-align:center"><img src="../icon.png" alt="مدقق" style="width:64px"><h3 style="margin-top:10px">بيتأكد ويترفع على السيستم…</h3><p style="font-weight:600">ممكن ياخد دقيقة - ما تقفلش الصفحة</p></div>'; document.body.appendChild(o);
     try {
-      const j = await api('repConfirm', { id });
+      const j = await api('repConfirm', Object.assign({ id }, cred || {}));
+      const cu = cred && cred.cUser; cred = null;
+      if (j.need) { // الفرع لسه ما أكدش، أو البيانات غلط
+        o.remove(); S.confirming = false; beep(false);
+        if (/اتغيرت/.test(j.bad || '') || !cu) { try { take((await api('repGet', { id })).lines); } catch (x) {} S.cur.rv = 1; }
+        return signSheet(cu, j.bad);
+      }
+      if (cu && typeof crNameAdd === 'function') crNameAdd(store, cu); // الاسم بس
       try { localStorage.removeItem(pk(id)); } catch (e) {}
       o.remove(); leave(); S.confirming = false; beep(true);
       const r = j.ret;
