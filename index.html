@@ -7188,16 +7188,18 @@ async function amExcel() {
 // الفروع جاية من تاب «ربط برامج البيع» كل مرة، والمجموعات بتترفع إكسل مرة وبتفضل محفوظة.
 let igI = null, igR = null, igSkip = new Set(), igTimer = null, igBusy = false, igHalt = false;
 // المحلات المتعلّم عليها: اللي كل مجموعاته اتعملت بيتشال لوحده، وigMan = اللي اتعلّم/اتشال بالإيد
-let igMan = {};
+let igMan = {}, igBad = {}; // igBad = سبب فشل آخر معاينة لكل محل
+// آخر نتيجة للمحل بالملف المحفوظ دلوقتي؟ (سيرفر أقدم من الإصدار 4: بعدد المجموعات)
+const igCur = b => { const x = igI.sum[b]; return !!x && (x.cur === undefined ? Object.keys(x.n || {}).reduce((a, k) => a + x.n[k], 0) === igI.groups.length : x.cur); };
 function igDone(b) {
   const x = igI.sum[b], n = (x && x.n) || {}, ok = n['اتعمل ✓'] || 0, all = Object.keys(n).reduce((a, k) => a + n[k], 0);
   let up = ''; try { up = localStorage.getItem('igUp') || ''; } catch (e) { /* عادي */ } // ملف مجموعات جديد بعد آخر معاينة = يتعمل تاني
-  return ok > 0 && ok === all && all === igI.groups.length && (!up || String(x.at || '') > up);
+  return ok > 0 && ok === all && igCur(b) && (!up || String(x.at || '') > up);
 }
 const igBusyBr = b => (igI.queue || []).indexOf(b) >= 0;
 const igOn = b => b in igMan ? igMan[b] : !igDone(b);
 const igPicked = () => igI.branches.filter(b => igOn(b) && !igBusyBr(b));
-const igReady = b => (igI.sum[b] && igI.sum[b].n['مستني']) || 0;
+const igReady = b => (igCur(b) && igI.sum[b].n['مستني']) || 0;
 function igMark(c) { igMan[c.dataset.b] = c.checked; igAllBtns(); }
 function igMarkAll(on) { igI.branches.forEach(b => { igMan[b] = on; }); igAll(); }
 function igAllBtns() {
@@ -7213,7 +7215,7 @@ async function igDlg() {
   try { igI = await arApi('igInfo', { token }); }
   catch (e) { return toast(/طلب مش معروف/.test(msg(e)) ? 'سيرفر التجميع لسه ما اتنشرش' : msg(e)); }
   if (!(igI.ver >= 2)) return toast('سيرفر التجميع محتاج يتحدّث الأول (ملف Merge ← إصدار جديد)');
-  igR = null; igMan = {};
+  igR = null; igMan = {}; if (!igBusy) igBad = {};
   dlg('<div class="mfsdlg amdlg igdlg"><div class="mfstop"><h3>🔗 تجميع أصناف</h3>' +
     '<p class="mfsdesc">أصناف الألوان والروايح بتتجمع في صنف واحد «مشكل/ملون»: <b>الكميات</b> بتتجمع (السالب = صفر) والقديم بيتصفّر، <b>الباركودات الفرعية</b> بتتنقل، و<b>الحد الأدنى</b> = أعلى حد. وفي الآخر القديم اسمه يبدأ بـ«ارشيف» وتصنيفه يبقى <b>«أرشيف أصناف قديمة»</b>.</p>' +
     '<div class="mfsrow"><label for="igBr">الفرع</label><select id="igBr" onchange="igPick()"><option value="">— كل الفروع —</option>' +
@@ -7237,15 +7239,17 @@ function igAll(prog) {
     const s = igI.sum[b], c = (s && s.n) || {}, q = Q.indexOf(b), scan = prog && igP && igP.m[b], run = igI.busy ? igI.busy.indexOf(b) >= 0 : q === 0;
     const p = [['مستني', '⏳ جاهزة', '#1460A8'], ['اتعمل ✓', '✅ اتعملت', '#2E7D32'], ['محتاجة حل', '⛔ محتاجة حل', '#B26A00'], ['فشل', '❌ فشلت', '#C62828'], ['اترجع ↩️', '↩️ رجعت', '#6A1B9A'], ['شغال', '🔄 شغالة', '#B26A00']]
       .filter(x => c[x[0]]).map(x => '<b style="color:' + x[2] + '">' + x[1] + ' ' + c[x[0]] + '</b>').join(' • ');
+    const cur = igCur(b), why = igBad[b] && !scan ? '<div style="color:#C62828;font-size:12.5px;font-weight:700">⚠️ المعاينة فشلت: ' + esc(igBad[b]) + '</div>' : '';
+    const st = cur ? p : '<span style="color:var(--muted)">' + (s ? 'لسه ما اتعملوش معاينة بالملف الجديد' : 'لسه ما اتعملوش معاينة') + '</span>';
     return '<tr' + (scan || run ? ' style="background:#FFF4D6"' : '') + '><td style="width:34px"><input type="checkbox" style="width:auto" data-b="' + esc(b) + '" ' + (igOn(b) ? 'checked ' : '') + (prog || q >= 0 ? 'disabled ' : '') + 'onchange="igMark(this)"></td><td><b>' + esc(b) + '</b>' + (b === igI.wh ? '<div class="bc" style="direction:rtl">الكميات ما بتتلمسش هنا</div>' : '') + '</td><td>' +
-      (scan ? '⏳ بيتعمله معاينة... <b class="igTime" data-b="' + esc(b) + '" style="direction:ltr;display:inline-block"></b>' : q >= 0 ? '⏳ ' + (!run ? 'مستني دوره في التنفيذ' : 'بيتنفذ: خلص <b>' + (c['اتعمل ✓'] || 0) + '</b> من ' + ((c['اتعمل ✓'] || 0) + (c['مستني'] || 0) + (c['شغال'] || 0) + (c['فشل'] || 0)) + ' مجموعة') : p || '<span style="color:var(--muted)">لسه ما اتعملوش معاينة</span>') + (s && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
+      (scan ? '⏳ بيتعمله معاينة... <b class="igTime" data-b="' + esc(b) + '" style="direction:ltr;display:inline-block"></b>' + (igP.s[b] ? ' • قرا ' + igP.s[b] : '') : q >= 0 ? '⏳ ' + (!run ? 'مستني دوره في التنفيذ' : 'بيتنفذ: خلص <b>' + (c['اتعمل ✓'] || 0) + '</b> من ' + ((c['اتعمل ✓'] || 0) + (c['مستني'] || 0) + (c['شغال'] || 0) + (c['فشل'] || 0)) + ' مجموعة') : st) + why + (s && cur && !prog ? '<div class="bc" style="direction:rtl">' + esc(s.at || '') + '</div>' : '') +
       '</td><td><button class="btn soft" style="padding:4px 10px;font-size:12px" data-b="' + esc(b) + '" onclick="igOpen(this.dataset.b)">افتح</button></td></tr>';
   }).join('');
   box.innerHTML = '<div class="mfsres" style="background:#EEF4FB">📄 المجموعات المحفوظة: <b>' + igI.groups.length + '</b> مجموعة فيها <b>' + n + '</b> صنف قديم. ' +
     '<button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="$(\'igFile\').click()">⬆️ ' + (igI.groups.length ? 'ارفع ملف جديد مكانها' : 'ارفع ملف المجموعات') + '</button>' +
     '<div style="color:var(--muted);font-size:12.5px">العمود الأول: الصنف القديم • العمود الأخير: الصنف المجمع.</div></div>' +
     '<div class="mfsres" style="background:#FFF4D6">⚠️ الفروع بتتحدّث من «' + esc(igI.wh) + '». لازم التجميع يتعمل فيها كمان، وإلا التحديث ممكن يرجّع الباركودات أو الأسعار القديمة، و«ظبّط أصناف الفرع» ممكن ترجّع القديم من الأرشيف. وقّف التحديث التلقائي لحد ما تخلّص.</div>' +
-    '<div class="mfsmeta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (prog && igP ? '<b style="color:#1460A8">🔍 خلصت معاينة ' + igP.done + ' من ' + igP.n + ' محل</b>' : '') + 'المتعلّم عليه: <b id="igCnt"></b>' + (prog ? '' :
+    '<div class="mfsmeta" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + (prog && igP ? '<b style="color:#1460A8">🔍 خلصت معاينة ' + igP.done + ' من ' + igP.n + ' محل' + (igP.bad ? ' • <span style="color:#C62828">فشل ' + igP.bad + '</span>' : '') + '</b>' : '') + 'المتعلّم عليه: <b id="igCnt"></b>' + (prog ? '' :
       '<button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="igMarkAll(true)">علّم الكل</button><button class="btn soft" style="padding:4px 10px;font-size:12px" onclick="igMarkAll(false)">شيل الكل</button>') + '<span>المحل اللي خلص علامته بتتشال لوحدها.</span></div>' +
     '<div style="overflow-x:auto"><table class="mfstab"><thead><tr><th></th><th>الفرع</th><th>الحالة</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>';
   igAllBtns(); igClock();
@@ -7258,6 +7262,7 @@ async function igAllPoll() {
 function igOpen(b) { $('igBr').value = b; igPick(); }
 async function igUpload(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
+  if (igBusy) return toast('المعاينة شغالة - استنى لما تخلص أو وقّفها الأول');
   try {
     const wb = XLSX.read(await f.arrayBuffer(), { type: 'array' });
     const R = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }).map(r => r.map(c => String(c).replace(/\s+/g, ' ').trim()));
@@ -7266,7 +7271,7 @@ async function igUpload(inp) {
     const groups = Object.keys(G).map(to => ({ to, from: G[to] }));
     if (!groups.length) return toast('الملف مفيهوش أصناف: العمود الأول القديم والعمود الأخير المجمع');
     if (!confirm('الملف فيه ' + groups.length + ' مجموعة و' + groups.reduce((a, g) => a + g.from.length, 0) + ' صنف قديم.\nهيتحفظوا مكان المجموعات اللي قبل كده. نكمّل؟')) return;
-    igI = await arApi('igGroups', { token, groups }); igMan = {};
+    igI = await arApi('igGroups', { token, groups }); igMan = {}; igBad = {};
     try { const d = new Date(), z = x => String(x).padStart(2, '0'); localStorage.setItem('igUp', d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + ':' + z(d.getMinutes())); } catch (e) { /* عادي */ }
     igAll(); toast('المجموعات اتحفظت ✅ - اعمل معاينة');
   } catch (e) { toast(msg(e)); }
@@ -7282,23 +7287,33 @@ function igClock() {
 }
 // محل علّق أكتر من 4 دقايق: نسيبه ونكمّل اللي بعده
 const igLimit = (p, ms) => Promise.race([p, new Promise((r, j) => setTimeout(() => j(new Error('السيستم بتاعه اتأخر أكتر من 4 دقايق - اتخطيناه، جرّبه تاني لوحده')), ms))]);
+// معاينة محل: الملف الكبير السيرفر بيقراه على كذا طلب (more)
+async function igScanB(b, price, step) {
+  let more = null;
+  for (let i = 0; i < 60; i++) {
+    const r = await igLimit(arApi('igScan', { token, branch: b, price, more }), window.IG_MAX || 240000);
+    if (!r.more) return r;
+    more = r.more; if (step) step(r);
+  }
+  throw new Error('المعاينة ما خلصتش - جرّب تاني');
+}
 async function igFresh() { // أخبار التنفيذ والمعاينة شغالة
   if (!igP) return;
   try { const n = await arApi('igInfo', { token }); if (igP && $('igBr') && !$('igBr').value) { igI = n; igAll(true); } } catch (e) { /* المرة الجاية */ }
 }
 async function igScanAll() {
   const L = igPicked(); if (igBusy || !L.length) return;
-  igBusy = true; igHalt = false; const bad = [], price = igPrice();
+  igBusy = true; igHalt = false; igBad = {}; const bad = [], price = igPrice();
   const t1 = setInterval(igClock, 1000), t2 = setInterval(igFresh, 20000);
-  const wait = L.slice(); igP = { m: {}, done: 0, n: L.length };
+  const wait = L.slice(); igP = { m: {}, s: {}, done: 0, bad: 0, n: L.length };
   const paint = () => { if ($('igBr') && !$('igBr').value) igAll(true); };
   const one = async () => {
     while (wait.length && !igHalt && $('igBr')) {
       const b = wait.shift();
       if (igBusyBr(b)) { igP.done++; continue; }
       igP.m[b] = Date.now(); paint();
-      try { const r = await igLimit(arApi('igScan', { token, branch: b, price }), window.IG_MAX || 240000); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at }; delete igMan[b]; }
-      catch (e) { bad.push(b + ': ' + msg(e)); }
+      try { const r = await igScanB(b, price, x => { igP.s[b] = x.done + ' من ' + x.total + ' صنف'; paint(); }); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at, cur: r.cur }; delete igMan[b]; }
+      catch (e) { bad.push(b + ': ' + msg(e)); igBad[b] = msg(e); igP.bad++; }
       delete igP.m[b]; igP.done++; paint();
     }
   };
@@ -7333,10 +7348,11 @@ function igPaint() {
   const wh = r.branch === r.wh, num = v => v === undefined || v === null ? '—' : esc(String(v));
   const ch = (a, b) => b === undefined || b === null || a === b ? num(a) : num(a) + ' ← <b style="color:#1460A8">' + num(b) + '</b>';
   let h = r.running ? '<p class="mfswait">⏳ ' + ((r.busy === undefined ? r.queue[0] === r.branch : r.busy) ? 'التنفيذ شغال' : 'مستني دوره') + ' - تقدر تقفل الشاشة، السيرفر بيكمّل لوحده.</p>' : '';
+  if (r.cur === false && r.rows.length) h += '<p class="mfsres" style="background:#FFF4D6">⚠️ النتيجة دي بتاعة ملف مجموعات قديم. اعمل «معاينة جديدة» عشان الملف الجديد.</p>';
   if (r.err) h += '<p class="mfsres" style="background:#FDECEA">⚠️ ' + esc(r.err) + '</p>';
   if (!r.rows.length) h += '<p class="mfsmeta">الفرع ده لسه ما اتعملوش معاينة. المعاينة مش بتغيّر حاجة في السيستم.</p>';
   r.rows.forEach(x => {
-    const v = x.view || { to: {}, old: [] }, a = v.after || {}, can = !r.running && IG_RUNNABLE.indexOf(x.st) >= 0;
+    const v = x.view || { to: {}, old: [] }, a = v.after || {}, can = !r.running && igCan(x);
     const col = { 'اتعمل ✓': '#2E7D32', 'فشل': '#C62828', 'محتاجة حل': '#B26A00', 'مستني': '#1460A8' }[x.st] || 'inherit';
     const line = (o, t) => '<tr' + (t ? ' style="background:#F0F7FF"' : '') + '><td>' + (t ? '🔗 <b>' + esc(o.name) + '</b>' : esc(o.name)) + (o.newName && v.after ? '<div style="color:#1460A8;font-size:12px">← ' + esc(o.newName) + '</div>' + (o.cat ? '<div style="color:var(--muted);font-size:12px">🗄️ ' + esc(o.cat) + ' ← ' + esc(v.cat || '') + '</div>' : '') : '') + (o.err ? '<div style="color:#C62828;font-size:12px">' + esc(o.err) + '</div>' : '') + '</td>' +
       '<td>' + (wh ? '<span style="color:var(--muted)">زي ما هي</span>' : o.err ? '—' : ch(o.qty, t ? a.qty : v.after ? 0 : null)) + '</td><td>' + (o.err ? '—' : ch(o.min, t ? a.min : null)) + '</td>' +
@@ -7350,12 +7366,14 @@ function igPaint() {
   });
   box.innerHTML = h; igBtns();
 }
-const igSel = () => igR.rows.filter(x => IG_RUNNABLE.indexOf(x.st) >= 0 && !igSkip.has(x.row));
+// «مستني» من ملف قديم ما بيتنفذش
+const igCan = x => IG_RUNNABLE.indexOf(x.st) >= 0 && !(igR.cur === false && x.st === 'مستني');
+const igSel = () => igR.rows.filter(x => igCan(x) && !igSkip.has(x.row));
 function igTog(c) { const n = +c.dataset.r; if (c.checked) igSkip.delete(n); else igSkip.add(n); igBtns(); }
 function igNone(on) { igR.rows.forEach(x => { if (on) igSkip.add(x.row); else igSkip.delete(x.row); }); igPaint(); }
 function igBtns() {
   if (igR.running) return igActs('<button class="btn" style="background:#C62828" onclick="igStop()">⏹ وقّف التنفيذ</button>');
-  const n = igSel().length, any = igR.rows.some(x => IG_RUNNABLE.indexOf(x.st) >= 0);
+  const n = igSel().length, any = igR.rows.some(igCan);
   igActs('<button class="btn soft" onclick="igScan()">🔍 ' + (igR.rows.length ? 'معاينة جديدة' : 'معاينة') + '</button>' +
     (any ? '<button class="btn soft" onclick="igNone(' + (n > 0) + ')">' + (n ? 'شيل علامة الكل' : 'علّم الكل') + '</button>' : '') +
     (n ? '<button class="btn" style="background:#C62828" onclick="igRun()">✅ نفّذ (' + n + ')</button>' : ''));
@@ -7368,7 +7386,7 @@ async function igScan() {
   const b = $('igBr').value; if (!b || igBusy) return;
   igBusy = true; clearInterval(igTimer); igActs('');
   $('amBox').innerHTML = '<p class="mfswait">⏳ بقرا الأصناف من سيستم ' + esc(b) + '... (دقيقة تقريبًا)</p>';
-  try { const r = await arApi('igScan', { token, branch: b, price: igPrice() }); igSkip = new Set(); if ($('igBr') && $('igBr').value === b) { igR = r; igPaint(); } toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم'); } catch (e) { igErr(e); igActs('<button class="btn soft" onclick="igScan()">🔍 جرّب تاني</button>'); }
+  try { const r = await igScanB(b, igPrice(), x => { if ($('igBr') && $('igBr').value === b) $('amBox').innerHTML = '<p class="mfswait">⏳ بقرا الأصناف من سيستم ' + esc(b) + '... خلص ' + x.done + ' من ' + x.total + '</p>'; }); delete igBad[b]; igSkip = new Set(); if ($('igBr') && $('igBr').value === b) { igR = r; igPaint(); } toast('المعاينة جاهزة ✅ - ما اتغيرش حاجة في السيستم'); } catch (e) { igErr(e); igActs('<button class="btn soft" onclick="igScan()">🔍 جرّب تاني</button>'); }
   igBusy = false;
 }
 async function igSend(action, rows, q) {
