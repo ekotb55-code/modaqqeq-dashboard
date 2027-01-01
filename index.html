@@ -1340,7 +1340,7 @@ const BUSY_LBL = {
   dInvoice: 'بنفتح الفاتورة', dPosBill: 'بنجيب الفاتورة من البرنامج', dPosLive: 'بنجهّز لينك الفاتورة', dLinesBulk: 'بنجهّز أصناف الفواتير', dPosPrep: 'بندوّر على أصناف الفاتورة في البرنامج',
   dLineEdit: 'بنحفظ تعديل الصنف', dLineOrder: 'بنحفظ ترتيب الأصناف', dDone: 'بنحفظ إدخال الفاتورة', dReject: 'بنرفض الفاتورة',
   dRnwSave: 'بنحفظ بند التجديد', dRnwDone: 'بنسجّل التجديد', dRnwDel: 'بنمسح البند',
-  dReceive: 'بنستلم الفاتورة', dQaApprove: 'بنحفظ مراجعة الجودة', dQaReturn: 'بنرجّع الفاتورة للدعم بملاحظات الجودة'
+  dReceive: 'بنستلم الفاتورة', dQaApprove: 'بنحفظ مراجعة الجودة', dQaReturn: 'بنرجّع الفاتورة للدعم بملاحظات الجودة', dQaAppeal: 'بنرجّع الفاتورة للجودة'
 };
 const busyJobs = {}; let busySeq = 0, busyTick = null;
 function busyPaint() {
@@ -1416,8 +1416,11 @@ function canQAInv(v) { return canQA() && !!v && v.doneBy !== me; }
 function qaLate(v) { return v.status === ST_QA && v.doneAt && mins(v.doneAt, now()) > QA_SLA_MIN; }
 // سجل الجودة: سطور "نوع|وقت|اسم|ملاحظة"
 function qaLogList(v) {
-  return String(v.qaLog || '').split('\n').filter(Boolean).map(l => { const p = l.split('|'); return { type: p[0], at: p[1], name: p[2], note: p[3] || '', who: p[4] || '' }; });
+  return String(v.qaLog || '').split('\n').filter(Boolean).map(l => { const p = l.split('|'); return { type: p[0], at: p[1], name: p[2], note: p[3] || '', who: p[4] || '' }; })
+    // الدعم اعترض (من غير ما يدخّلها تاني) والمراجعة اعتمدت: الرجوع اللي قبله كان غلط - ما بيتحسبش على الدعم
+    .map((x, i, L) => { if (x.type === 'رجوع' && L[i + 1] && L[i + 1].type === 'اعتراض' && L[i + 2] && L[i + 2].type === 'اعتماد') x.void = true; return x; });
 }
+const qaBadN = v => Math.max(0, (v.qaRejects || 0) - qaLogList(v).filter(x => x.void).length);
 function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 function now() { return Date.now() + skew; }
 // وقت الشغل بس بين وقتين (من غير الفترة من 1 بالليل لـ 9 الصبح)
@@ -3924,11 +3927,17 @@ function qaPanel(v) {
     h += '<div class="qaret"><b>↩️ الجودة رجّعت الفاتورة دي' + (v.qaRejects > 1 ? ' (' + v.qaRejects + ' مرات)' : '') + '</b><br>' +
       (last ? 'رجّعها <b>' + esc(last.name) + '</b> - ' + dt(last.at) + '<br>' : '') +
       'الملاحظة: <b>' + esc(v.qaNotes) + '</b>' + (v.qaChecks ? '<br><small>' + esc(v.qaChecks) + '</small>' : '') +
-      '<br><small>صلّح الغلط على السيستم وارفع سكرين جديد ودوس "تم الإدخال" تاني</small></div>';
+      '<br><small>لو فيه غلط: صلّحه على السيستم وارفع سكرين جديد ودوس "تم الإدخال" تاني</small>' +
+      (!isQA() && last && log[log.length - 1] === last && (!v.receivedBy || v.receivedBy === me || myRole === 'مدير')
+        ? '<div style="margin-top:8px"><button class="btn soft" id="qaApOpen" onclick="this.style.display=\'none\';$(\'qaApBox\').classList.remove(\'hidden\');$(\'qaApNote\').focus()">✋ الفاتورة سليمة - رجّعها للجودة</button>' +
+          '<div id="qaApBox" class="hidden"><textarea id="qaApNote" placeholder="اكتب للجودة ليه الفاتورة سليمة (داخلية - الفرع مش هيشوفها)" style="display:block;width:100%;min-height:60px"></textarea>' +
+          '<div class="err" id="qaApErr"></div><button class="btn" id="qaApGo" style="margin-top:6px" onclick="qaAppeal()">↪️ رجّعها للجودة بنفس السكرين</button> <small>من غير ما ترفع أي صورة</small></div></div>' : '') + '</div>';
   }
+  const ap = log.length && log[log.length - 1].type === 'اعتراض' ? log[log.length - 1] : null;
+  if (v.status === ST_QA && ap) h += '<div class="qabox" style="border-color:#F9A825;background:#FFF8E1"><b>✋ ' + esc(ap.name) + ' بيقول إن الفاتورة سليمة</b> - ' + dt(ap.at) + '<br>السبب: <b>' + esc(ap.note) + '</b><br><small>ملاحظة الجودة كانت: ' + esc(v.qaNotes) + '</small></div>';
   if (v.status === ST_QA) {
-    if (!canQAInv(v)) {
-      h += v.doneBy === me
+    if (!canQAInv(v) || (ap && ap.name === me)) {
+      h += ap && ap.name === me ? '<div class="qabox"><h3>🔍 مستنية المراجعة</h3>إنت اللي رجّعتها للجودة - لازم حد غيرك يعتمدها</div>' : v.doneBy === me
         ? '<div class="qabox"><h3>🔍 مستنية مراجعة زميل</h3>إنت اللي دخّلتها من ' + durTxt(mins(v.doneAt, now())) +
           ' - زميلك في الدعم أو الجودة هو اللي يراجعها (مينفعش حد يراجع على نفسه) قبل ما تبقى "تم الإدخال" وتوصل للفرع</div>'
         : '<div class="qabox"><h3>🔍 الفاتورة عند المراجعة</h3>دخّلها ' + esc(v.doneBy) + ' من ' + durTxt(mins(v.doneAt, now())) +
@@ -3951,10 +3960,10 @@ function qaPanel(v) {
     }
   }
   if (log.length) {
-    const icon = { 'للجودة': '📤', 'رجوع': '↩️', 'اعتماد': '✅' };
-    const txt = { 'للجودة': 'دخّلها وبعتها للجودة', 'رجوع': 'رجّعتها الجودة', 'اعتماد': 'اعتمدتها الجودة' };
+    const icon = { 'للجودة': '📤', 'رجوع': '↩️', 'اعتماد': '✅', 'اعتراض': '✋' };
+    const txt = { 'للجودة': 'دخّلها وبعتها للجودة', 'رجوع': 'رجّعتها الجودة', 'اعتماد': 'اعتمدتها الجودة', 'اعتراض': 'قال إنها سليمة ورجّعها للجودة' };
     h += '<details class="qalog"><summary>🔍 سجل الجودة (' + log.length + ')</summary>' +
-      log.map(x => (icon[x.type] || '•') + ' ' + esc(x.name) + ' ' + (txt[x.type] || x.type) + ' - ' + dt(x.at) + (x.note ? ' - ' + esc(x.note) : '')).join('<br>') + '</details>';
+      log.map(x => (icon[x.type] || '•') + ' ' + esc(x.name) + ' ' + (txt[x.type] || x.type) + ' - ' + dt(x.at) + (x.note ? ' - ' + esc(x.note) : '') + (x.void ? ' <b>(رجوع بالغلط - ما اتحسبش على الدعم)</b>' : '')).join('<br>') + '</details>';
   }
   return h;
 }
@@ -3975,6 +3984,16 @@ async function qaApprove() {
     cur = await api('dQaApprove', { token, id: cur.invoice.id, checks: qaPayload() }, true);
     qaChecks = {}; toast('✅ اتعتمدت - الفرع وصله إشعار إنها دخلت'); renderDetail(); loadList(true);
   } catch (e) { $('qaErr').textContent = msg(e); b.disabled = false; }
+}
+async function qaAppeal() {
+  const b = $('qaApGo'); $('qaApErr').textContent = '';
+  const note = $('qaApNote').value.trim();
+  if (note.length < 5) { $('qaApErr').textContent = 'اكتب للجودة ليه الفاتورة سليمة'; return; }
+  b.disabled = true;
+  try {
+    cur = await api('dQaAppeal', { token, id: cur.invoice.id, note }, true);
+    toast('↪️ رجعت للجودة بنفس السكرين والسبب'); renderDetail(); loadList(true);
+  } catch (e) { const m = msg(e); $('qaApErr').textContent = /طلب مش معروف|مش معروف/.test(m) ? 'الزرار ده لسه محتاج تحديث السيرفر' : m; b.disabled = false; }
 }
 async function qaReturn() {
   const b = $('qaRet'); $('qaErr').textContent = ''; b.disabled = true;
@@ -5087,6 +5106,7 @@ function invEvents(v) {
     ql.forEach(x => {
       if (x.type === 'للجودة') ev.push({ t: x.at, i: '📤', x: 'دخّلها ' + x.name + ' وبعتها للجودة' });
       else if (x.type === 'رجوع') ev.push({ t: x.at, i: '↩️', x: 'الجودة (' + x.name + ') رجّعتها: ' + x.note, cls: 'note' });
+      else if (x.type === 'اعتراض') ev.push({ t: x.at, i: '✋', x: x.name + ' قال إنها سليمة ورجّعها للجودة: ' + x.note, cls: 'note' });
       else if (x.type === 'اعتماد') ev.push({ t: x.at, i: '✅', x: 'اعتمدتها الجودة (' + x.name + ') - دخلت السيستم #' + v.systemNo + ' (بعد ' + durTxt(mins(t0(v), x.at)) + ')' });
     });
   } else if (v.doneAt) ev.push({ t: v.doneAt, i: '✅', x: 'دخلت السيستم #' + v.systemNo + ' - ' + v.doneBy + ' (بعد ' + durTxt(mins(t0(v), v.doneAt)) + ')' });
@@ -7314,7 +7334,7 @@ async function igScanAll() {
       if (igBusyBr(b)) { igP.done++; continue; }
       igP.m[b] = Date.now(); paint();
       try { const r = await igScanB(b, price, x => { igP.s[b] = x.done + ' من ' + x.total + ' صنف'; paint(); }); const c = {}; r.rows.forEach(x => { c[x.st] = (c[x.st] || 0) + 1; }); igI.sum[b] = { n: c, at: (r.rows[0] || {}).at, cur: r.cur }; delete igMan[b]; }
-      catch (e) { bad.push(b + ': ' + msg(e)); igBad[b] = msg(e); igP.bad++; }
+      catch (e) { bad.push(b + ': ' + msg(e)); igBad[b] = msg(e); igP.bad++; if (/رصيد السيرفر/.test(msg(e))) igHalt = true; } // الرصيد خلص: مفيش فايدة نكمّل
       delete igP.m[b]; igP.done++; paint();
     }
   };
@@ -7325,7 +7345,9 @@ async function igScanAll() {
 }
 async function igRunAll() {
   const L = igPicked().filter(igReady);
-  if (igBusy || !L.length || !confirm('هيتنفذ التجميع على ' + L.length + ' فرع:\n' + L.join('، ') + '\n\nالكميات والباركودات هتتغير في السيستم فعلًا، والأصناف القديمة هتتأرشف. نسخة الرجوع محفوظة لكل مجموعة. نبدأ؟')) return;
+  // التنفيذ حوالي 3.6 طلب للصنف، وحساب pos-assist مشترك مع الجرد والورديات
+  const est = Math.ceil(L.reduce((a, b) => a + igReady(b), 0) / (igI.groups.length || 1) * igI.groups.reduce((a, g) => a + g.from.length, 0) * 3.6 / 100) * 100;
+  if (igBusy || !L.length || !confirm('هيتنفذ التجميع على ' + L.length + ' فرع:\n' + L.join('، ') + '\n\n⚠️ محتاج لحد حوالي ' + est.toLocaleString('en') + ' طلب من رصيد النهارده' + (est > 8000 ? ' - كتير على يوم واحد وممكن يوقّف الجرد والورديات. الأحسن محلات أقل' : '') + '.' + '\n\nالكميات والباركودات هتتغير في السيستم فعلًا، والأصناف القديمة هتتأرشف. نسخة الرجوع محفوظة لكل مجموعة. نبدأ؟')) return;
   igBusy = true; const bad = [];
   for (const b of L) try {
     const r = await arApi('igStatus', { token, branch: b });
@@ -7356,7 +7378,7 @@ function igPaint() {
     const v = x.view || { to: {}, old: [] }, a = v.after || {}, can = !r.running && igCan(x);
     const col = { 'اتعمل ✓': '#2E7D32', 'فشل': '#C62828', 'محتاجة حل': '#B26A00', 'مستني': '#1460A8' }[x.st] || 'inherit';
     const line = (o, t) => '<tr' + (t ? ' style="background:#F0F7FF"' : '') + '><td>' + (t ? '🔗 <b>' + esc(o.name) + '</b>' : esc(o.name)) + (o.newName && v.after ? '<div style="color:#1460A8;font-size:12px">← ' + esc(o.newName) + '</div>' + (o.cat ? '<div style="color:var(--muted);font-size:12px">🗄️ ' + esc(o.cat) + ' ← ' + esc(v.cat || '') + '</div>' : '') : '') + (o.err ? '<div style="color:#C62828;font-size:12px">' + esc(o.err) + '</div>' : '') + '</td>' +
-      '<td>' + (wh ? '<span style="color:var(--muted)">زي ما هي</span>' : o.err ? '—' : ch(o.qty, t ? a.qty : v.after ? 0 : null)) + '</td><td>' + (o.err ? '—' : ch(o.min, t ? a.min : null)) + '</td>' +
+      '<td>' + (wh ? '<span style="color:var(--muted)">زي ما هي</span>' : o.err ? '—' : ch(o.qty, t ? a.qty : v.after ? 0 : null)) + '</td><td>' + (o.err ? '—' : v.after && o.min == null ? '<small style="color:var(--muted)">' + (t ? 'الأعلى - وقت التنفيذ' : 'وقت التنفيذ') + '</small>' : ch(o.min, t ? a.min : null)) + '</td>' +
       '<td>' + (o.err ? '—' : ch(o.sale, t ? a.sale : null)) + '</td><td>' + (o.err ? '—' : ch(o.pay, t ? a.pay : null)) + '</td>' +
       '<td class="bc">' + (o.subs || []).concat(t ? (a.moved || []).map(m => '+' + m) : []).map(esc).join('<br>') + '</td></tr>';
     h += '<details class="mfssec" open><summary>' + (can ? '<input type="checkbox" style="width:auto" data-r="' + x.row + '" ' + (igSkip.has(x.row) ? '' : 'checked') + ' onclick="event.stopPropagation()" onchange="igTog(this)"> ' : '') + esc(x.to) + ' <span style="color:' + col + '">(' + esc(x.st) + ')</span>' +
@@ -7631,7 +7653,7 @@ const RM_NAMES = {
   dMarkCancel: 'إلغاء علامة الجرد', dMarkGo: 'تنفيذ علامة الجرد', dMarks: 'طلبات علامة الجرد', dMerged: 'حفظ صورة الفاتورة المجمّعة', dPhoto: 'صورة موظف',
   dPosItem: 'صنف من السيستم', dPosPrep: 'تجهيز رفع المشتريات', dPosPrice: 'سعر صنف من السيستم', dPosPush: 'رفع فاتورة على السيستم',
   dPushGo: 'رفع الجرد على السيستم', dPushRecheck: 'إعادة فحص رفع الجرد', dPushReg: 'تسجيل الإشعارات', dPushStatus: 'حالة رفع الجرد', dPushTest: 'تجربة الإشعارات', dPushUnreg: 'إلغاء الإشعارات',
-  dQaApprove: 'موافقة المراجعة', dQaReturn: 'رجوع من المراجعة', dReceive: 'استلام فاتورة للإدخال', dReject: 'رفض فاتورة', dRepeatStop: 'إيقاف التكرار',
+  dQaApprove: 'موافقة المراجعة', dQaReturn: 'رجوع من المراجعة', dQaAppeal: 'رد الدعم على الجودة', dReceive: 'استلام فاتورة للإدخال', dReject: 'رفض فاتورة', dRepeatStop: 'إيقاف التكرار',
   dReport: 'التقارير', dReqMeter: 'ضغط السيرفر', dSetPhoto: 'تغيير صورة موظف',
   dShiftCopy: 'نسخ الورديات', dShiftDefs: 'إعدادات الورديات', dShiftRepeat: 'تكرار الورديات', dShiftSet: 'ضبط وردية', dShifts: 'الورديات',
   dShopReview: 'مراجعة الأسعار', dStoreColor: 'لون الفرع', dStorePrio: 'أولوية الفرع', dStoreReport: 'تقرير الفرع', dSupportContact: 'بيانات تواصل الدعم',
@@ -9293,7 +9315,7 @@ function perfCalc_(b, A, reps, SC, TS) {
   all.forEach(v => {
     // 1) المرتجعات من سجل الجودة نفسه (حتى لو الفاتورة لسه "يتم الادخال" عند نفس الموظف)
     qaLogList(v).forEach(e => {
-      if (e.type !== 'رجوع' || !e.at || new Date(e.at).getTime() < b.from) return;
+      if (e.type !== 'رجوع' || e.void || !e.at || new Date(e.at).getTime() < b.from) return;
       const who = e.who || v.doneBy; if (!who) return;
       const p = P(who); p.ret++; p.retList.push({ v: v, note: e.note, at: e.at });
     });
@@ -9328,7 +9350,7 @@ function perfCalc_(b, A, reps, SC, TS) {
     p.n++; p.total += v.total; p.mins += m; p.lines += v.count;
     if (m <= SLA_MIN) p.ontime++;
     if (v.receivedAt) { p.pick += mins(start, v.receivedAt); p.pickN++; }
-    if (v.qaBy) { p.qaN++; if (!v.qaRejects) p.firstOk++; if (v.qaBy !== v.doneBy) P(v.qaBy).rev = (P(v.qaBy).rev || 0) + 1; }
+    if (v.qaBy) { p.qaN++; if (!qaBadN(v)) p.firstOk++; if (v.qaBy !== v.doneBy) P(v.qaBy).rev = (P(v.qaBy).rev || 0) + 1; }
   });
   reps.forEach(x => { const p = P(x.by); p.cr += mins(x.asked, x.at); p.crN++; });
   // ---- تذاكر الدعم: اللي حلّها + تقييم الفرع، والمستعجلة اللي اتأخرت في الاستلام (على اللي كانوا في الوردية)
@@ -9484,7 +9506,7 @@ function drawPerf_() {
     log.forEach((x, k) => {
       if ((x.type !== 'اعتماد' && x.type !== 'رجوع') || new Date(x.at) < start) return;
       const q = qa[x.name] = qa[x.name] || { name: x.name, ok: 0, ret: 0, mins: 0, n: 0, compl: 0, late: 0 };
-      const sent = log.slice(0, k).reverse().find(y => y.type === 'للجودة');
+      const sent = log.slice(0, k).reverse().find(y => y.type === 'للجودة' || y.type === 'اعتراض');
       if (sent) { const m = mins(sent.at, x.at); q.mins += m; q.n++; if (m > QA_SLA_MIN) q.late++; }
       if (x.type === 'اعتماد') { q.ok++; if (v.reviewNotes) q.compl++; } else q.ret++;
     });
