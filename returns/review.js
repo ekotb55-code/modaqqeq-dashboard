@@ -34,25 +34,17 @@
   // 🗓️ نوع المرتجع من الجدول: لون لكل حالة
   const TY = { 'تالف': ['🗑️ تالف', '#D22B26', '#fff'], 'سليم': ['✅ سليم', '#1F9E3E', '#fff'], 'الاتنين': ['↔️ تالف وسليم', '#FFD23F', '#4A3600'], 'مقفول': ['🔒 مقفول', '#5B6478', '#fff'] };
   const pill = m => { const t = TY[m] || [esc(m), '#5B6478', '#fff']; return '<b style="background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</b>'; };
-  let busy = false;
   function tile() {
     const on = W && (W.all || (W.stores || []).length), ty = W && W.type;
-    const btn = '<button class="rl" title="تحديث" aria-label="تحديث" onclick="rvReload()"' + (busy ? ' disabled' : '') + '><span>🔄</span></button>';
-    return '<div class="h"><span>' + (W && !on ? '🗓️ نوع المرتجع' : '🕐 ميعاد المرتجع') + '</span>' + (on && W.canEdit ? '<button onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر' : 'حدّد') + '</button>' : '<span style="margin-inline-start:auto"></span>') + btn + '</div>' +
-      (W ? '' : '<div class="s">' + (wErr ? '⚠️ الميعاد ما اتحمّلش - دوس 🔄' : '⏳ بيحمّل الميعاد…') + '</div>') +
+    return '<div class="h"><span>' + (W && !on ? '🗓️ نوع المرتجع' : '🕐 ميعاد المرتجع') + '</span>' + (on && W.canEdit ? '<button onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر' : 'حدّد') + '</button>' : !W && wErr ? '<button onclick="rvWinLoad()">جرّب تاني</button>' : '') + '</div>' +
+      (W ? '' : '<div class="s">' + (wErr ? '⚠️ الميعاد ما اتحمّلش' : '⏳ بيحمّل الميعاد…') + '</div>') +
       (ty ? '<div class="ty">' + (ty.coming ? 'المرتجع الجاي:' : on ? 'نوع المرتجع:' : 'الأسبوع ده:') + ' ' + pill(ty.mode) + '</div>' +
         (ty.ex.length ? '<div class="s">استثناء: ' + ty.ex.map(x => esc(sn(x.store)) + ' (' + esc((TY[x.mode] || [x.mode])[0]) + ')').join('، ') + '</div>' : '') : '') +
       (!on ? '' : '<div class="w">' + esc(W.win ? W.text.replace(/\s*\([^()]*\)\s*$/, '') : 'الميعاد مش متحدد').replace(' لحد ', '<br>لحد ') + '</div>' +
         '<div class="s">' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي' : '🔴 مقفول · الفوارغ بس') : 'الفروع تقدر تعمل مرتجع في أي وقت') + (W.all ? '' : ' · ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</div>') +
-      (W && wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس 🔄</div>' : '') +
+      (W && wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس «عرض»</div>' : '') +
       (dpCan('sch') ? '<button class="sc" onclick="rvSch()">🗓️ جدول المرتجعات</button>' : '');
   }
-  // 🔄 الميعاد والنوع والقايمة والأرقام، بنفس التواريخ والفلاتر
-  window.rvReload = async function () {
-    if (busy) return;
-    busy = true; winDraw();
-    try { await Promise.all([load(), winLoad()]); } finally { busy = false; winDraw(); }
-  };
   // 🗓️ الجدول بقى نافذة من هنا بدل التاب: نفس #schSec بيتنقل جوه النافذة ويرجع مكانه
   window.rvSch = function () {
     const sec = $('schSec'), home = sec.parentNode, next = sec.nextSibling;

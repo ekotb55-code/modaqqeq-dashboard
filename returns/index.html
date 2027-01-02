@@ -56,6 +56,8 @@
   .hbar img { height: 44px; }
   .hbar .title { font-weight: 800; color: var(--navy); font-size: 18px; border-inline-start: 2px solid var(--line); padding-inline-start: 14px; }
   .hbar .sp { flex: 1; }
+  .hreload { width: calc(44px / max(1, var(--z, 1))); height: calc(44px / max(1, var(--z, 1))); flex: 0 0 auto; padding: 0; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.4); background: rgba(255,255,255,.16); color: #fff; display: grid; place-items: center; cursor: pointer; }
+  .hreload:hover { background: rgba(255,255,255,.28); } .hreload.go svg { animation: hrespin .8s linear infinite; } @keyframes hrespin { to { transform: rotate(360deg); } }
   .ver { display: block; font-size: 11px; font-weight: 500; line-height: 1.3; opacity: .8; }
   @media (max-width: 700px) { .hbar .ver { font-size: 9.5px; letter-spacing: -.2px; } }
   .login-card .ver { margin-top: 10px; text-align: center; }
@@ -255,9 +257,6 @@
   .rhero .rh-win { background: rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; flex: 0 1 auto; max-width: 330px; }
   .rhero .rh-win .h { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
   .rhero .rh-win .h button { margin-inline-start: auto; border: 0; border-radius: 10px; padding: 5px 11px; font: inherit; font-size: 13px; font-weight: 800; background: #FFD23F; color: #12305E; cursor: pointer; }
-  .rhero .rh-win .h button + button { margin-inline-start: 0; }
-  .rhero .rh-win .h .rl { background: rgba(255,255,255,.22); color: #fff; padding: 5px 9px; } .rhero .rh-win .h .rl:disabled { cursor: default; opacity: .8; }
-  .rhero .rh-win .h .rl span { display: inline-block; } .rhero .rh-win .h .rl:disabled span { animation: rvspin 1s linear infinite; } @keyframes rvspin { to { transform: rotate(360deg); } }
   .rhero .rh-win .ty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; margin-top: 8px; }
   .rhero .rh-win .ty b { border-radius: 10px; padding: 2px 11px; font-size: 14.5px; }
   .rhero .rh-win .sc { display: block; width: 100%; margin-top: 8px; border: 1.5px solid rgba(255,255,255,.45); border-radius: 11px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 800; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
@@ -580,6 +579,7 @@
       <button class="install shareb" id="shareH" onclick="shareApp()" title="ابعت رابط التطبيق لحد">🔗<span class="lbl"> شارك / QR</span></button>
       <span id="me" style="color:var(--muted);font-weight:600"></span>
       <button class="btn ghost" id="hOut" onclick="logout()">خروج</button>
+      <button class="hreload" id="hRe" onclick="this.classList.add('go'); location.reload()" title="تحديث الصفحة" aria-label="تحديث الصفحة"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg></button>
     </div>
     <div class="savbar hidden" id="savBar" onclick="this.classList.toggle('open')" title="دوس عشان تفتح/تقفل التفاصيل"></div>
   </header>
@@ -3446,7 +3446,7 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=5"></script>
+<script src="review.js?v=6"></script>
 <script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>
