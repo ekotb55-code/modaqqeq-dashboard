@@ -251,6 +251,13 @@
   .rhero .rh-lbl { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85); }
   .rhero .rh-big { font-size: 34px; font-weight: 800; line-height: 1.1; margin-top: 2px; }
   .rhero .rh-sub { font-size: 13px; color: rgba(255,255,255,.8); margin-top: 6px; }
+  .rhero .rh-win:empty { display: none; }
+  .rhero .rh-win { background: rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; flex: 0 1 auto; max-width: 330px; }
+  .rhero .rh-win .h { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
+  .rhero .rh-win .h button { margin-inline-start: auto; border: 0; border-radius: 10px; padding: 5px 11px; font: inherit; font-size: 13px; font-weight: 800; background: #FFD23F; color: #12305E; cursor: pointer; }
+  .rhero .rh-win .w { font-size: 15.5px; font-weight: 800; line-height: 1.6; margin-top: 4px; }
+  .rhero .rh-win .s { font-size: 12px; color: rgba(255,255,255,.88); font-weight: 700; margin-top: 2px; }
+  @media (max-width: 700px) { .rhero .rh-win { flex: 1 1 100%; max-width: none; } }
   .rhero .rh-spark { width: 190px; height: 64px; }
   .rhero .rh-status { background: rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; text-align: center; min-width: 120px; }
   .rhero .rh-status .d { font-size: 12px; color: rgba(255,255,255,.85); font-weight: 700; }
@@ -589,12 +596,11 @@
       <label>الفرع<select id="fStore"><option value="">كل الفروع</option></select></label>
       <label>النوع<select id="fType"><option value="">الكل</option><option>تالف</option><option>سليم</option></select></label>
       <label>حالة المخزن<select id="fWh"><option value="">الكل</option><option value="wait">مستني المخزن</option><option value="ok">المخزن أكد</option></select></label>
-      <button class="btn" onclick="tab === 'diff' ? loadDiffs() : load()">عرض</button>
+      <button class="btn" onclick="tab === 'diff' ? loadDiffs() : (load(), rvWinLoad())">عرض</button>
       <button class="btn green" onclick="exportXlsx()">⬇️ نزّل إكسل</button>
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
     <div id="retSec">
-      <div id="rvWinRet"></div>
       <div class="arbar" id="retBar"></div>
       <div id="retHero"></div>
       <div class="stats" id="stats"></div>
@@ -717,7 +723,6 @@
       <div id="psBox"><div class="empty">بيحمّل…</div></div>
     </div>
     <div id="schSec" class="hidden">
-      <div id="rvWinSch"></div>
       <div class="sch-note">الأسبوع من <b>السبت للجمعة</b>. اختار لكل أسبوع المرتجع المسموح لكل الفروع، وممكن تعمل استثناء لفرع معيّن. الفرع اللي يحاول يعمل نوع مش مسموح <b>بيتمنع</b> وبتطلع له رسالة. الأسبوع اللي من غير قرار = مسموح تالف وسليم.</div>
       <div id="schList"><div class="empty">بيحمّل الجدول…</div></div>
     </div>
@@ -794,7 +799,7 @@ async function dpBoot() {
   if (!had) dpFirst();
   dpBooted = true;
 }
-function dpFirst() { if (dpCan('ret') || dpCan('sch')) rvWinLoad(); if (dpCan('ret')) load(); if (dpCan('diff')) loadDiffs(true); }
+function dpFirst() { if (dpCan('ret')) { rvWinLoad(); load(); } if (dpCan('diff')) loadDiffs(true); }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // ===== 🏷️ اسم العرض + ترتيب المحلات (13/12/2026) =====
@@ -1180,6 +1185,7 @@ function renderViz() {
     '<div class="rh-main"><div class="rh-lbl">' + (st ? '↩️ مرتجعات ' + esc(sn(st)) : '↩️ إجمالي مرتجعات الفترة') + '</div>' +
     '<div class="rh-big num">' + money(tot) + ' <span style="font-size:18px">ج</span></div>' +
     '<div class="rh-sub">' + shown.length + ' مرتجع · تالف ' + money(bad) + ' · سليم ' + money(good) + '</div></div>' +
+    '<div class="rh-win" id="rvWinRet">' + (window.rvWinTile ? rvWinTile() : '') + '</div>' +
     '<div class="rh-spark">' + sparkSvg(series.map(x => x[1]), 190, 64, '#FFD23F', 'rgba(255,210,63,.18)') + '</div>' +
     '<div class="rh-status"><div class="d"><span class="rh-dot"></span>متصل</div><div class="n">' + ranked.length + '</div><div class="d">فرع · آخر تحديث ' + upd + '</div></div>' +
     '</div>';
@@ -3432,7 +3438,7 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=2"></script>
+<script src="review.js?v=3"></script>
 <script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>

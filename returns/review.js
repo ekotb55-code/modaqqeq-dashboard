@@ -4,8 +4,6 @@
 (function () {
   const css = document.createElement('style');
   css.textContent = `
-  .rvwin { background: #fff; border-radius: 18px; padding: 12px 16px; margin: 0 0 12px; box-shadow: 0 4px 14px rgba(11,61,110,.07); border-inline-start: 5px solid #D9480F; display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
-  .rvwin b { color: var(--navy); } .rvwin .t { flex: 1; min-width: 220px; line-height: 1.8; } .rvwin small { color: var(--muted); font-size: 13px; }
   .rvbox label { display: block; font-weight: 700; margin-top: 12px; color: var(--navy); } .rvbox .p { display: flex; gap: 8px; margin-top: 4px; } .rvbox select, .rvbox input { flex: 1; min-width: 0; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line); font: inherit; background: #fff; }
   .rvl { border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; margin-bottom: 8px; display: flex; gap: 8px 12px; align-items: center; flex-wrap: wrap; }
   .rvl.ch { border-color: #F0883E; background: #FFF8EF; } .rvl.del { border-color: var(--red); background: #FFF1F1; } .rvl.del .n b { text-decoration: line-through; } .rvl.bad { border-color: var(--red); }
@@ -19,15 +17,30 @@
   let W = null, ed = null; // W = الميعاد · ed = { id, sig, lines, q: {n: كمية}, t: {n: ملاحظة}, miss }
 
   // ---------- 🕐 الميعاد ----------
-  async function winLoad() { try { W = await api('rvwWinGet'); } catch (e) { W = null; } winDraw(); }
-  function winDraw() {
-    const on = W && (W.all || (W.stores || []).length);
-    const h = !on ? '' : '<div class="rvwin"><div class="t">🕐 <b>ميعاد المرتجع:</b> ' + esc(W.win ? W.text : 'مش متحدد — الفروع تقدر تعمل مرتجع في أي وقت') +
-      '<br><small>' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي لحد ' + esc(W.to) : '🔴 مقفول دلوقتي (الفوارغ بس) · بيفتح ' + esc(W.next)) + ' · بيتكرر كل أسبوع' + (W.win.by ? ' · حدّده ' + esc(W.win.by) : '') : '') +
-      (W.all ? '' : (W.win ? ' · ' : '') + 'شغال على: ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</small></div>' +
-      (W.canEdit ? '<button class="btn soft" onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر الميعاد' : 'حدّد الميعاد') + '</button>' : '') + '</div>';
-    ['rvWinRet', 'rvWinSch'].forEach(id => { const e = $(id); if (e) e.innerHTML = h; });
+  // لو الرد ضاع بنعيد المحاولة مرتين، وبعدها يظهر «جرّب تاني» بدل ما الميعاد يختفي
+  let wErr = false, wSeq = 0, wAt = 0;
+  async function winLoad() {
+    const my = ++wSeq; wAt = Date.now();
+    for (const wait of [0, 2000, 5000]) {
+      if (wait) await new Promise(ok => setTimeout(ok, wait));
+      if (my !== wSeq) return; // طلب أحدث أو حفظ جديد
+      try { const j = await api('rvwWinGet'); if (my !== wSeq) return; W = j; wErr = false; winDraw(); return; }
+      catch (e) { if (/انتهت الجلسة/.test(msg(e))) return; }
+    }
+    if (my === wSeq) { wErr = true; winDraw(); }
   }
+  // رجع للصفحة بعد ما كان سايبها: نجيب الميعاد تاني (مرة كل 5 دقايق بالكتير علشان طلبات جوجل)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && wAt && token && Date.now() - wAt > 300000) winLoad(); });
+  function tile() {
+    if (!W) return wErr ? '<div class="h"><span>🕐 ميعاد المرتجع</span><button onclick="rvWinLoad()">جرّب تاني</button></div><div class="s">⚠️ الميعاد ما اتحمّلش</div>' : '';
+    if (!(W.all || (W.stores || []).length)) return '';
+    return '<div class="h"><span>🕐 ميعاد المرتجع</span>' + (W.canEdit ? '<button onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر' : 'حدّد') + '</button>' : '') + '</div>' +
+      '<div class="w">' + esc(W.win ? W.text.replace(/\s*\(.*\)\s*$/, '') : 'مش متحدد').replace(' لحد ', '<br>لحد ') + '</div>' +
+      '<div class="s">' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي' : '🔴 مقفول · الفوارغ بس') : 'الفروع تقدر تعمل مرتجع في أي وقت') + (W.all ? '' : ' · ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</div>' +
+      (wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس «عرض»</div>' : '');
+  }
+  window.rvWinTile = tile;
+  function winDraw() { const e = $('rvWinRet'); if (e) e.innerHTML = tile(); }
   const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   function box(html) {
     const b = document.createElement('div');
@@ -44,7 +57,7 @@
       '<div style="color:var(--muted);font-size:13px;margin-top:10px">آخر وردية الأحد الساعة 1 بالليل = الاثنين 1:00 صباحًا.</div><div id="rvWe" style="color:var(--red);font-weight:700;min-height:22px;margin-top:8px"></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn green" id="rvWs">حفظ</button>' + (W.win ? '<button class="btn ghost" id="rvWc" style="color:var(--red)">شيل الميعاد</button>' : '') + '<button class="btn ghost" data-x>رجوع</button></div>');
     const q = i => b.querySelector('#' + i), mins = v => { const m = /^(\d{1,2}):(\d{2})/.exec(v || ''); return m ? +m[1] * 60 + +m[2] : ''; };
-    const send = async (btn, d) => { btn.disabled = true; q('rvWe').textContent = ''; try { W = await api('rvwWinSet', d); b.remove(); winDraw(); toast('اتحفظ ✓ ' + W.text); } catch (e) { q('rvWe').textContent = msg(e); btn.disabled = false; } };
+    const send = async (btn, d) => { btn.disabled = true; q('rvWe').textContent = ''; try { W = await api('rvwWinSet', d); wSeq++; wErr = false; b.remove(); winDraw(); toast('اتحفظ ✓ ' + W.text); } catch (e) { q('rvWe').textContent = msg(e); btn.disabled = false; } };
     q('rvWs').onclick = e => send(e.target, { fd: q('rvFd').value, fm: mins(q('rvFm').value), td: q('rvTd').value, tm: mins(q('rvTm').value) });
     if (q('rvWc')) q('rvWc').onclick = e => { if (confirm('تشيل الميعاد؟ الفروع هتقدر تعمل مرتجع في أي وقت.')) send(e.target, { clear: true }); };
   };
