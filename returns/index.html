@@ -841,7 +841,7 @@ async function api(action, data) {
   let res;
   try { res = await fetch(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, data || {})) }); }
   catch (e) { throw new Error('النت فصل أو السيرفر ما ردّش - حاول تاني'); }
-  const j = await res.json();
+  let j; try { j = await res.json(); } catch (e) { throw new Error('النت فصل أو السيرفر ما ردّش - حاول تاني'); } // صفحة خطأ من جوجل بدل الرد
   if (!j.ok) {
     if ((j.error || '').indexOf('انتهت الجلسة') !== -1) { toast(j.error); setTimeout(logout, 1500); }
     if (j.error === 'action غير معروف' || j.error === 'مفتاح غلط') throw new Error('المرتجعات لسه مش شغالة على السيرفر - كلّم الدعم');
@@ -3432,7 +3432,7 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=1"></script>
+<script src="review.js?v=2"></script>
 <script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>

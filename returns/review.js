@@ -103,6 +103,21 @@
       redo(l, +v !== l.qty);
     };
   }
+  // الرد ضاع (النت قطع أو جوجل رجّعت صفحة بدل الرد): ممكن يكون اتحفظ. نسأل السيرفر ← {ret, empty} لو اتحفظ، أو null لو لأ
+  const lost = e => e instanceof SyntaxError || /النت فصل|Failed to fetch|NetworkError|Load failed/i.test(msg(e));
+  async function checkSaved(id, waits) {
+    let seen = false;
+    for (const wait of waits || [1500, 4000, 7000]) { // الطلب ممكن يكون لسه شغال على السيرفر
+      await new Promise(z => setTimeout(z, wait));
+      try {
+        const r = (await api('rvwOpen', { id })).ret; seen = true;
+        if (r.rvAt) return { ret: r, empty: r.wh !== 'مستني المخزن' && r.wh !== 'المخزن أكد' };
+      } catch (e) { if (!lost(e)) throw e; }
+    }
+    if (ed) ed.unsure = !seen;
+    if (!seen) throw new Error('النت فاصل ومش قادرين نتأكد اتحفظ ولا لأ. سيب الشاشة مفتوحة، ولما النت يرجع دوس «تأكيد» تاني (مش هيتسجل مرتين)');
+    return null;
+  }
   window.rvSave = async function () {
     if (!ed || ed.busy) return;
     const c = ed.lines.filter(ch), miss = c.filter(l => !(ed.t[l.n] || '').trim());
@@ -111,7 +126,14 @@
     if (!confirm(gone ? 'كل الأصناف محذوفة - المرتجع كله هيتلغى والفرع هيتبلّغ. تمام؟' : 'تأكيد المرتجع رقم ' + cur.no + ' (' + sn(cur.store) + ')' + (c.length ? '\n' + c.length + ' تعديل هيوصلوا للفرع بملاحظاتهم.' : ' من غير تعديل.') + '\nبعدها هيظهر للمندوب.')) return;
     const id = ed.id, b = $('rvOk'); ed.busy = true; if (b) { b.disabled = true; b.textContent = 'بيحفظ…'; }
     try {
-      const j = await api('rvwDone', { id, sig: ed.sig, items: c.map(l => ({ n: l.n, qty: qOf(l), note: ed.t[l.n].trim() })) });
+      let j = ed.unsure ? await checkSaved(id, [0]) : null; // المرة اللي فاتت ما عرفناش اتحفظ ولا لأ
+      if (!j) try { j = await api('rvwDone', { id, sig: ed.sig, items: c.map(l => ({ n: l.n, qty: qOf(l), note: ed.t[l.n].trim() })) }); }
+      catch (e) {
+        if (!lost(e)) throw e;
+        if (b) b.textContent = 'بنتأكد إنه اتحفظ…';
+        j = await checkSaved(id);
+        if (!j) throw new Error('ما اتحفظش - الرد ضاع. تعديلاتك زي ما هي، دوس «تأكيد» تاني');
+      }
       ed = null; toast(j.empty ? 'المرتجع اتلغى والفرع اتبلّغ' : 'اتراجع ✓ ووصل للمندوب');
       if (j.empty) { all = all.filter(x => x.id !== id); closeModal(); render(); } else repUpd(id, j.ret);
     } catch (e) {
