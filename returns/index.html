@@ -596,7 +596,7 @@
       <label>الفرع<select id="fStore"><option value="">كل الفروع</option></select></label>
       <label>النوع<select id="fType"><option value="">الكل</option><option>تالف</option><option>سليم</option></select></label>
       <label>حالة المخزن<select id="fWh"><option value="">الكل</option><option value="wait">مستني المخزن</option><option value="ok">المخزن أكد</option></select></label>
-      <button class="btn" onclick="tab === 'diff' ? loadDiffs() : (load(), rvWinLoad())">عرض</button>
+      <button class="btn" onclick="tab === 'diff' ? loadDiffs() : (load(), window.rvWinLoad && rvWinLoad())">عرض</button>
       <button class="btn green" onclick="exportXlsx()">⬇️ نزّل إكسل</button>
       <button class="btn soft" onclick="printList()">🖨️ اطبع القايمة</button>
     </div>
@@ -799,7 +799,9 @@ async function dpBoot() {
   if (!had) dpFirst();
   dpBooted = true;
 }
-function dpFirst() { if (dpCan('ret')) { rvWinLoad(); load(); } if (dpCan('diff')) loadDiffs(true); }
+// review.js بيتحمّل بعد الكود ده: لو الحساب داخل من قبل كده لازم نستناه (8 ثواني بالكتير)، وإلا الميعاد والقايمة ما بيظهروش
+const rvFile = new Promise(ok => { window.rvFileOk = ok; setTimeout(ok, 8000); });
+function dpFirst() { if (dpCan('ret')) rvFile.then(() => { if (window.rvWinLoad) rvWinLoad(); load(); }); if (dpCan('diff')) loadDiffs(true); }
 
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 // ===== 🏷️ اسم العرض + ترتيب المحلات (13/12/2026) =====
@@ -3438,7 +3440,7 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=3"></script>
+<script src="review.js?v=4"></script>
 <script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>

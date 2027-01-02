@@ -156,4 +156,5 @@
     }
   };
   window.rvWinLoad = winLoad;
+  if (window.rvFileOk) window.rvFileOk();
 })();
