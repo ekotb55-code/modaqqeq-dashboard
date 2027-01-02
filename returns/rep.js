@@ -285,15 +285,19 @@
     try {
       const j = await api('repStart', { id: r.id });
       S.cur = j.ret; S.lines = j.lines; S.pend = {}; S.tab = 'left'; S.q = '';
-      try { const c = JSON.parse(localStorage.getItem(pk(r.id)) || 'null'); if (c) S.pend = c.p || {}; } catch (e) {}
+      try { const c = JSON.parse(localStorage.getItem(pk(r.id)) || 'null'); if (c) { S.pend = c.p || {}; Object.keys(S.pend).forEach(n => { if (S.pend[n] === null || typeof S.pend[n] !== 'object') S.pend[n] = { g: S.pend[n], h: 'اختيار' }; }); } } catch (e) {}
       overlay(); imgLoad(S.cur.store);
       scr.classList.remove('hidden'); history.pushState({ rep: 1 }, ''); draw(true); queue();
     } catch (e) { toast(msg(e)); reload(); }
     S.busy = false; if (btn) btn.disabled = false;
   }
   // اللي اتسجل على الموبايل ولسه ما اترفعش بيتحط فوق بيانات السيرفر
-  function overlay() { S.lines.forEach(l => { if (l.n in S.pend) { l.got = S.pend[l.n]; } }); }
-  const isShort = l => l.got !== null && l.got < l.qty;
+  function overlay() { S.lines.forEach(l => { if (l.n in S.pend) { const p = S.pend[l.n]; l.got = p.g; l.how = p.g === null ? '' : p.h; } }); }
+  // الفوارغ (النظام الجديد بس): المندوب بيكتب اللي لقاه. الصنف العادي: كامل أو مرفوض
+  const isFar = l => !!(S.cur && S.cur.rv && l.empty);
+  const isShort = l => l.got !== null && l.got < l.qty && !(isFar(l) && l.got > 0);
+  const isMod = l => isFar(l) && l.got > 0 && l.got !== l.qty, isLess = l => isMod(l) && l.got < l.qty;
+  const howTxt = l => !S.cur || !S.cur.rv || l.got === null || !l.how ? '' : l.how === 'سكان' ? '📷 استلام بالسكان' : '👆 استلام بالاختيار';
 
   // ---------- 🖼️ صور الأصناف ----------
   // نفس مصدر الصور اللي في التطبيق المجمع وقت عمل المرتجع: سيرفر الجرد (pos-assist) بيرجّع الرابط، والموبايل بيحمّل الصورة متصغّرة
@@ -360,12 +364,12 @@
 
   function item(l) {
     const st = l.got === null ? '' : isShort(l) ? 'short' : 'ok', p = packOf(l.name);
-    return '<button class="rp-it ' + st + '" data-n="' + l.n + '">' + pic(l) + '<span class="n">' + esc(l.name) + '<small>' + (p ? cartons(l.qty, p) : esc(l.barcode.split(/[,،]/)[0])) + '</small></span>' +
-      '<span class="q">' + num(l.qty) + (st ? '<small style="color:var(--' + (st === 'ok' ? 'green' : 'red') + ')">' + (st === 'ok' ? '✓ اتسلم' : '🚫 اتلغى') + '</small>' : '') + '</span></button>';
+    return '<button class="rp-it ' + st + '" data-n="' + l.n + '">' + pic(l) + '<span class="n">' + esc(l.name) + '<small>' + (p ? cartons(l.qty, p) : esc(l.barcode.split(/[,،]/)[0])) + (howTxt(l) ? ' · ' + howTxt(l) : '') + (isMod(l) ? ' · ✏️ الفرع كاتب ' + num(l.qty) : '') + '</small></span>' +
+      '<span class="q">' + num(isMod(l) ? l.got : l.qty) + (st ? '<small style="color:var(--' + (st === 'ok' ? 'green' : 'red') + ')">' + (isMod(l) ? '✏️ اتعدّل' : st === 'ok' ? '✓ اتسلم' : '🚫 اتلغى') + '</small>' : '') + '</span></button>';
   }
   function draw(top) {
     if (!S.cur) return;
-    const L = S.lines, left = L.filter(l => l.got === null), sh = L.filter(isShort), ok = L.filter(l => l.got !== null && l.got >= l.qty);
+    const L = S.lines, left = L.filter(l => l.got === null), sh = L.filter(isShort), ok = L.filter(l => l.got !== null && !isShort(l));
     $('rpT').textContent = sn(S.cur.store) + ' · مرتجع ' + S.cur.no + ' (' + S.cur.type + ')';
     $('rpTabs').innerHTML = [['left', 'المتبقي (' + left.length + ')'], ['ok', '✓ اتسلم (' + ok.length + ')'], ['short', '🚫 مش كامل (' + sh.length + ')']]
       .map(t => '<button class="' + (S.tab === t[0] ? 'on' : '') + '" data-t="' + t[0] + '">' + t[1] + '</button>').join('');
@@ -380,7 +384,7 @@
     const n = Object.keys(S.pend).length;
     $('rpS').textContent = n ? (S.saving ? 'بيحفظ…' : '☁️ ' + n + ' مستني') : '✓ محفوظ';
   }
-  function setGot(l, g) { l.got = g; S.pend[l.n] = g; keep(); draw(); queue(); }
+  function setGot(l, g, h) { l.got = g; l.how = g === null ? '' : h || 'اختيار'; S.pend[l.n] = { g, h: l.how }; keep(); draw(); queue(); }
 
   // ---------- الحفظ ----------
   function queue(ms) { clearTimeout(S.timer); if (Object.keys(S.pend).length) S.timer = setTimeout(flush, ms || 900); }
@@ -391,7 +395,7 @@
     while (S.cur && Object.keys(S.pend).length) {
       const id = S.cur.id, sent = Object.assign({}, S.pend); S.saving = true; draw();
       try {
-        const d = { id, items: Object.keys(sent).map(n => ({ n: +n, got: sent[n] })) };
+        const d = { id, items: Object.keys(sent).map(n => ({ n: +n, got: sent[n].g, how: sent[n].h })) };
         const j = await api('repSave', d);
         if (!S.cur || S.cur.id !== id) return true;
         Object.keys(sent).forEach(n => { if (S.pend[n] === sent[n]) delete S.pend[n]; });
@@ -426,20 +430,30 @@
   }
   const ask = (t, b, ok, red) => sheet('<h3>' + esc(t) + '</h3><p style="line-height:1.8;font-weight:600">' + esc(b) + '</p><button class="btn' + (red ? '' : ' green') + '" data-v="1">' + esc(ok) + '</button><button class="btn ghost" data-v="">رجوع</button>').then(v => v === '1');
 
-  async function lineSheet(l, fromCam) {
-    const p = packOf(l.name), g = l.got, full = g !== null && g >= l.qty, no = isShort(l);
-    const v = await sheet(pic(l, true) + '<h3 class="it">' + esc(l.name) + '</h3><div class="rp-bcd">' + esc(code1(l)) + '</div><div class="big">الكمية المطلوبة<b>' + num(l.qty) + '</b>' + (p ? cartons(l.qty, p) : '') + '</div>' +
-      (full ? '<p style="text-align:center;font-weight:800;color:var(--green)">✓ الصنف ده اتسلم</p>' : no ? '<p style="text-align:center;font-weight:800;color:var(--red)">🚫 مش كامل - اتلغى من المرتجع</p>' : '<p style="text-align:center;font-weight:700;color:var(--muted);margin-top:0">لو لقيت أكتر، خد ' + num(l.qty) + ' بس. ولو أقل، ما تستلمش منه حاجة.</p>') +
-      (full ? '' : '<button class="btn green" data-v="ok">✓ استلمت ' + num(l.qty) + '</button>') +
-      (no ? '' : '<button class="btn ghost" data-v="none" style="color:var(--red)">🚫 مش كامل - الغي الصنف</button>') +
-      (g !== null ? '<button class="btn ghost" data-v="undo">↩ رجّعه للمتبقي</button>' : ''), el => { el.querySelector('.rp-pic').onclick = () => zoom(code1(l), l.name); });
+  // scan: الصنف اتفتح بالكاميرا (بيتكتب «استلام بالسكان»). غير كده «استلام بالاختيار»
+  async function lineSheet(l, scan) {
+    const p = packOf(l.name), g = l.got, no = isShort(l), full = g !== null && !no, far = isFar(l);
+    const v = await sheet(pic(l, true) + '<h3 class="it">' + esc(l.name) + '</h3><div class="rp-bcd">' + esc(code1(l)) + '</div><div class="big">' + (far ? '🛢️ الفرع كاتب' : 'الكمية المطلوبة') + '<b>' + num(l.qty) + '</b>' + (p ? cartons(l.qty, p) : '') + '</div>' +
+      (full ? '<p style="text-align:center;font-weight:800;color:var(--green)">✓ اتسلم' + (isMod(l) ? ' ' + num(g) + ' (اتعدّل)' : '') + (howTxt(l) ? ' · ' + howTxt(l) : '') + '</p>' : no ? '<p style="text-align:center;font-weight:800;color:var(--red)">🚫 مش كامل - اتلغى من المرتجع</p>' : far ? '' : '<p style="text-align:center;font-weight:700;color:var(--muted);margin-top:0">لو لقيت أكتر، خد ' + num(l.qty) + ' بس. ولو أقل، ما تستلمش منه حاجة.</p>') +
+      (far ? '<label style="display:block;text-align:center">اللي استلمته فعلًا (الفوارغ بس بتتعدّل)</label><div class="rp-row" style="flex-wrap:nowrap;margin:6px 0 10px"><button class="btn soft" type="button" data-q="1" style="width:64px;margin:0" aria-label="زوّد">+</button><input id="lsQ" type="text" inputmode="numeric" autocomplete="off" aria-label="الكمية" style="flex:1;margin:0;font-weight:800;font-size:26px" value="' + (g || l.qty) + '"><button class="btn soft" type="button" data-q="-1" style="width:64px;margin:0" aria-label="نقّص">−</button></div><div class="err" id="lsE" style="min-height:22px;text-align:center"></div>' : '') +
+      (full && !far ? '' : '<button class="btn green" ' + (far ? 'type="button" id="lsOk"' : 'data-v="ok"') + '>✓ استلمت ' + num(far ? g || l.qty : l.qty) + '</button>') +
+      (no ? '' : '<button class="btn ghost" data-v="none" style="color:var(--red)">🚫 ' + (far ? 'مفيش منه حاجة' : 'مش كامل') + ' - الغي الصنف</button>') +
+      (g !== null ? '<button class="btn ghost" data-v="undo">↩ رجّعه للمتبقي</button>' : ''), el => {
+      el.querySelector('.rp-pic').onclick = () => zoom(code1(l), l.name);
+      if (!far) return;
+      const q = el.querySelector('#lsQ'), ok = el.querySelector('#lsOk'), val = () => { const t = digits(q.value).trim(); return /^\d{1,5}$/.test(t) && +t > 0 ? +t : 0; };
+      const show = () => { const n = val(); ok.textContent = '✓ استلمت ' + (n ? num(n) : ''); el.querySelector('#lsE').textContent = !n ? 'اكتب عدد صحيح' : n < l.qty ? 'أقل من المكتوب بـ' + num(l.qty - n) + ' - الفرع لازم يأكد بالباسوورد' : n > l.qty ? 'أزيد من المكتوب بـ' + num(n - l.qty) : ''; };
+      q.oninput = show; q.onfocus = () => q.select();
+      el.querySelectorAll('[data-q]').forEach(b => { b.onclick = () => { q.value = Math.max(1, Math.min(99999, val() + +b.dataset.q)); show(); }; });
+      ok.onclick = () => { if (val()) shClose('q' + val()); else show(); };
+    });
     if (!v || !S.cur) return;
     const x = S.lines.find(z => z.n === l.n); if (!x) return;
-    const got = v === 'ok' ? x.qty : v === 'none' ? 0 : null;
-    setGot(x, got);
-    toast(got === null ? 'رجع للمتبقي' : got ? '✓ ' + x.name : '🚫 الصنف اتلغى والفرع اتبلّغ - ما تستلمش منه حاجة');
+    const got = v === 'ok' ? x.qty : v[0] === 'q' ? +v.slice(1) : v === 'none' ? 0 : null;
+    setGot(x, got, scan ? 'سكان' : 'اختيار');
+    toast(got === null ? 'رجع للمتبقي' : got ? '✓ ' + x.name + (isMod(x) ? ' (' + num(got) + ' بدل ' + num(x.qty) + ')' : '') : S.cur.rv ? '🚫 الصنف مرفوض - ما تستلمش منه حاجة' : '🚫 الصنف اتلغى والفرع اتبلّغ - ما تستلمش منه حاجة');
     if (got !== null && !S.lines.some(z => z.got === null)) return allDone();
-    if (fromCam && got !== null) camStart();
+    if (scan && got !== null) camStart();
   }
   // آخر صنف اتسجل: رسالة لوحدها، والتأكيد بإيد المندوب
   async function allDone() {
@@ -529,25 +543,29 @@
     const left = S.lines.filter(l => l.got === null);
     if (left.length) { S.tab = 'left'; S.q = ''; $('rpQ').value = ''; draw(true); beep(false); return toast('فاضل ' + left.length + ' صنف - اعمل له سكان، أو دوس عليه واختار «مش كامل»'); }
     if (!(await flush()) || Object.keys(S.pend).length) return toast('فيه أصناف لسه ما اتحفظتش - اتأكد من النت وجرّب تاني');
-    const sh = S.lines.filter(isShort), got = S.lines.filter(l => !isShort(l)), pcs = got.reduce((a, l) => a + l.qty, 0);
+    const sh = S.lines.filter(isShort), got = S.lines.filter(l => !isShort(l)), mod = got.filter(isMod), less = got.some(isLess), pcs = got.reduce((a, l) => a + (isMod(l) ? l.got : l.qty), 0);
     const v = await sheet('<h3>مراجعة أخيرة · ' + esc(sn(S.cur.store)) + '</h3><div class="big">هتستلم<b>' + got.length + ' صنف</b>' + num(pcs) + ' قطعة · ' + esc(S.cur.type) + '</div>' +
       (sh.length ? '<b style="color:var(--red)">🚫 مش كامل - اتلغى (ما تاخدش منه حاجة)</b>' + sh.map(l => '<div class="rp-row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">' + esc(l.name) + '</span><b>' + num(l.qty) + '</b></div>').join('') : '') +
+      (mod.length ? '<b style="color:#B45309">✏️ فوارغ عدّلتها</b>' + mod.map(l => '<div class="rp-row" style="padding:7px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">' + esc(l.name) + '</span><b>' + num(l.qty) + ' ← ' + num(l.got) + '</b></div>').join('') : '') +
       '<p style="font-weight:700;color:var(--red)">⚠️ ' + (got.length ? 'بعد التأكيد المرتجع بيترفع على السيستم وما ينفعش يترجع.' : 'كل الأصناف مش كاملة - المرتجع كله هيتلغى.') + '</p><button class="btn green" data-v="1">✓ ' + (got.length ? 'أكدت الاستلام' : 'الغي المرتجع') + '</button><button class="btn ghost" data-v="">رجوع</button>');
     if (v !== '1' || !S.cur) return;
-    if (sh.length && S.cur.rv) return signSheet(); // 🔒 حد من الفرع لازم يأكد الأصناف المرفوضة
+    if ((sh.length || less) && S.cur.rv) return signSheet(); // 🔒 حد من الفرع لازم يأكد الأصناف المرفوضة
     return sendConfirm();
   }
   // 🔒 المندوب رفض أصناف: يدّي الموبايل للفرع، يشوف الأصناف ويكتب اسمه وكلمة المرور (زي التحصيل). كلمة المرور ما بتتحفظش في أي مكان
   const ids = l => l.map(x => x.n).sort((a, b) => a - b).join(',');
   async function signSheet(user, bad) {
-    const rej = S.lines.filter(isShort), all = rej.length === S.lines.length; if (!S.cur) return;
+    if (!S.cur) return;
+    const no = S.lines.filter(isShort), less = S.lines.filter(isLess), rej = no.concat(less), all = no.length === S.lines.length;
     let cred = null;
     const names = typeof crNames === 'function' ? crNames(S.cur.store) : [];
-    await sheet('<h3>🔒 تأكيد الفرع · ' + esc(sn(S.cur.store)) + '</h3><p style="font-weight:700;line-height:1.9;margin:0 0 8px">ادّي الموبايل لحد من الفرع.<br>المندوب <b>' + esc(me) + '</b> ما استلمش الأصناف دي' + (all ? '، والمرتجع كله هيتلغى' : '') + '. شيلها من المرتجع عندك:</p>' +
-      rej.map(l => '<div class="rp-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">🚫 ' + esc(l.name) + '</span><b>' + num(l.qty) + '</b></div>').join('') +
+    await sheet('<h3>🔒 تأكيد الفرع · ' + esc(sn(S.cur.store)) + '</h3><p style="font-weight:700;line-height:1.9;margin:0 0 8px">ادّي الموبايل لحد من الفرع.<br>المندوب <b>' + esc(me) + '</b> ' + (no.length ? 'ما استلمش الأصناف دي' + (all ? '، والمرتجع كله هيتلغى' : '') + '. شيلها من المرتجع عندك:' : 'استلم فوارغ أقل من المكتوب:') + '</p>' +
+      no.map(l => '<div class="rp-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">🚫 ' + esc(l.name) + '</span><b>' + num(l.qty) + '</b></div>').join('') +
+      (no.length && less.length ? '<p style="font-weight:700;margin:12px 0 0">واستلم فوارغ أقل من المكتوب:</p>' : '') +
+      less.map(l => '<div class="rp-row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span style="flex:1;font-weight:700">🛢️ ' + esc(l.name) + '</span><b>' + num(l.qty) + ' ← ' + num(l.got) + '</b></div>').join('') +
       (names.length ? '<div class="rp-row" style="margin-top:12px">' + names.map((n, i) => '<button class="btn soft" type="button" style="width:auto;padding:8px 14px;font-size:15px" data-nm="' + i + '">' + esc(n) + '</button>').join('') + '</div>' : '') +
       '<label style="display:block;margin-top:12px">اسم المستخدم بتاعك<input id="sgU" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(user || '') + '"></label><label style="display:block">كلمة المرور<input id="sgP" type="password" autocomplete="off"></label>' +
-      '<div class="err" id="sgE" style="min-height:22px">' + esc(bad || '') + '</div><button class="btn green" type="button" id="sgOk">✓ أأكد إني شلتها من المرتجع</button><button class="btn ghost" data-v="">رجوع</button>', el => {
+      '<div class="err" id="sgE" style="min-height:22px">' + esc(bad || '') + '</div><button class="btn green" type="button" id="sgOk">✓ ' + (no.length ? 'أأكد إني شلتها من المرتجع' : 'أأكد الكمية دي') + '</button><button class="btn ghost" data-v="">رجوع</button>', el => {
       const q = i => el.querySelector('#' + i);
       el.querySelectorAll('[data-nm]').forEach(b => { b.onclick = () => { q('sgU').value = names[+b.dataset.nm]; q('sgP').focus(); }; });
       const go = () => { const u = q('sgU').value.trim(), p = q('sgP').value; if (!u || !p) { q('sgE').textContent = 'اكتب اسم المستخدم وكلمة المرور'; return; } cred = { cUser: u, cPass: p }; q('sgP').value = ''; shClose('1'); };

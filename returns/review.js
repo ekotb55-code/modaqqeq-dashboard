@@ -42,6 +42,8 @@
         (ty.ex.length ? '<div class="s">استثناء: ' + ty.ex.map(x => esc(sn(x.store)) + ' (' + esc((TY[x.mode] || [x.mode])[0]) + ')').join('، ') + '</div>' : '') : '') +
       (!on ? '' : '<div class="w">' + esc(W.win ? W.text.replace(/\s*\([^()]*\)\s*$/, '') : 'الميعاد مش متحدد').replace(' لحد ', '<br>لحد ') + '</div>' +
         '<div class="s">' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي' : '🔴 مقفول · الفوارغ بس') : 'الفروع تقدر تعمل مرتجع في أي وقت') + (W.all ? '' : ' · ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</div>') +
+      (on && W.flow ? (W.note ? '<div class="s">📌 ' + esc(W.note) + '</div>' : '') + ((W.none || []).length ? '<div class="s">🚫 مفيش مرتجع: ' + W.none.map(x => esc(sn(x.store)) + ' (' + esc(x.by) + ')').join('، ') + '</div>' : '') +
+        (W.canEdit ? '<button class="sc" onclick="rvNote()">📝 ملاحظة للفروع</button>' : '') : '') +
       (W && wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس «عرض»</div>' : '') +
       (dpCan('sch') ? '<button class="sc" onclick="rvSch()">🗓️ جدول المرتجعات</button>' : '');
   }
@@ -69,9 +71,14 @@
     b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) b.remove(); };
     return b;
   }
+  // 📝 بتظهر مع إشعار «المرتجعات الجديدة اتفتحت» وفي شاشة الفرع، وبتتمسح لوحدها مع القفل
+  window.rvNote = function () {
+    const b = box('<h3 style="margin:0;color:var(--navy)">📝 ملاحظة للفروع</h3><div style="color:var(--muted);font-size:13px;line-height:1.8">بتظهر مع إشعار فتح المرتجعات وفي شاشة الفرع، وبتتمسح لوحدها بعد القفل.</div><textarea id="rvNt" maxlength="300" rows="4" style="width:100%;margin-top:10px;padding:10px;border-radius:12px;border:1.5px solid var(--line);font:inherit" placeholder="مثال: ابعتوا كل الفوارغ المرة دي">' + esc(W.note || '') + '</textarea><div id="rvNe" style="color:var(--red);font-weight:700;min-height:22px;margin-top:6px"></div><div style="display:flex;gap:8px"><button class="btn green" id="rvNs">حفظ</button><button class="btn ghost" data-x>رجوع</button></div>');
+    b.querySelector('#rvNs').onclick = async e => { const t = e.target; t.disabled = true; try { W = await api('rflNoteSet', { text: b.querySelector('#rvNt').value }); wSeq++; wErr = false; b.remove(); winDraw(); toast(W.note ? 'الملاحظة اتحفظت ✓' : 'الملاحظة اتمسحت ✓'); } catch (x) { b.querySelector('#rvNe').textContent = msg(x); t.disabled = false; } };
+  };
   window.rvWinEdit = function () {
     const w = W.win || { fd: 4, fm: 0, td: 1, tm: 60 }, sel = (id, v) => '<select id="' + id + '">' + DAYS.map(d => '<option value="' + d[0] + '"' + (d[0] === v ? ' selected' : '') + '>' + d[1] + '</option>').join('') + '</select>';
-    const b = box('<h3 style="margin:0;color:var(--navy)">🕐 ميعاد المرتجع</h3><div style="color:var(--muted);font-size:13px;line-height:1.8">بيتكرر كل أسبوع لحد ما حد يغيّره. بعد الميعاد الفرع يقدر يعدّل الفوارغ بس.</div>' +
+    const b = box('<h3 style="margin:0;color:var(--navy)">🕐 ميعاد المرتجع</h3><div style="color:var(--muted);font-size:13px;line-height:1.8">بيتكرر كل أسبوع لحد ما حد يغيّره. بعد القفل الفرع يقدر يعدّل الفوارغ بس.' + (W.flow ? '<br>الفرع اللي مرتجعه القديم اترفع بيتفتحله الجديد بعدها بساعتين، والباقي في ميعاد البداية.' : '') + '</div>' +
       '<label>يبدأ من<span class="p">' + sel('rvFd', w.fd) + '<input type="time" id="rvFm" value="' + hm(w.fm) + '"></span></label>' +
       '<label>لحد<span class="p">' + sel('rvTd', w.td) + '<input type="time" id="rvTm" value="' + hm(w.tm) + '"></span></label>' +
       '<div style="color:var(--muted);font-size:13px;margin-top:10px">آخر وردية الأحد الساعة 1 بالليل = الاثنين 1:00 صباحًا.</div><div id="rvWe" style="color:var(--red);font-weight:700;min-height:22px;margin-top:8px"></div>' +

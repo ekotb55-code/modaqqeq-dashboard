@@ -1385,7 +1385,7 @@ function drawModal() {
     (r.posBranch ? '<div style="margin-bottom:6px;font-weight:700;color:' + (/✓/.test(r.posBranch) ? 'var(--green)' : 'var(--red)') + '">' + esc(r.posBranch) + '</div>' : '') +
     '<div style="color:var(--muted);margin-bottom:8px">اتعمل ' + dt(r.at) + ' · ' + esc(r.by) + ' · ' + (r.prints ? 'اتطبع في الوردية ' + r.prints + ' مرة (' + esc(r.printedBy) + ')' : 'لسه ما اتطبعش في الوردية') + '</div>' +
     (rvEditing(r) ? rvBody() : '<table class="tbl"><thead><tr><th>م</th><th>الصنف</th><th>الباركود</th><th>الكمية</th><th>سعر الشراء</th><th>الإجمالي</th></tr></thead><tbody>' +
-    curLines.map(l => '<tr><td class="num">' + l.n + '</td><td>' + esc(l.name) + '</td><td class="num">' + esc(l.barcode) + '</td><td class="num">' + num(l.qty) + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.total) + '</td></tr>').join('') +
+    curLines.map(l => '<tr><td class="num">' + l.n + '</td><td>' + esc(l.name) + (l.how ? '<br><small style="color:var(--muted);font-weight:600">' + (l.how === 'سكان' ? '📷 استلام بالسكان' : '👆 استلام بالاختيار') + (l.was ? ' · ✏️ المندوب عدّلها، كانت ' + num(l.was) : '') + '</small>' : '') + '</td><td class="num">' + esc(l.barcode) + '</td><td class="num">' + num(l.qty) + '</td><td class="num">' + money(l.price) + '</td><td class="num">' + money(l.total) + '</td></tr>').join('') +
     '</tbody></table>' +
     '<div style="max-width:360px;margin:12px 0 0 auto">' +
     '<div class="tot"><span>المجموع (' + r.items + ' صنف · ' + num(r.qty) + ' قطعة)</span><b class="num">' + money(r.sub) + '</b></div>' +
@@ -3446,8 +3446,8 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=6"></script>
-<script src="rep.js?v=7"></script>
+<script src="review.js?v=7"></script>
+<script src="rep.js?v=8"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>
 <script src="perms.js?v=3"></script>
