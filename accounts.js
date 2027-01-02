@@ -16,7 +16,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="accCss">' +
   '#pageAcc h2{margin:0;color:var(--navy);font-size:21px}.acbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.acbar .sp{flex:1}' +
   '.actabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px;overflow-x:auto}.actabs button{background:none;border-radius:0;color:var(--muted);padding:9px 14px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}.actabs button.on{color:var(--blue-2);border-color:var(--blue)}' +
   '.accards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}.accards button{border-radius:16px;padding:12px 16px;color:#fff;background:var(--navy);text-align:start;display:flex;flex-direction:column;align-items:flex-start;transition:transform .12s}.accards button:hover{transform:translateY(-2px)}.accards em{font-style:normal;font-size:12.5px;margin-top:auto;padding-top:6px;text-decoration:underline;text-underline-offset:3px}.accards button:nth-child(2){background:#1A8A3E}.accards button:nth-child(3){background:var(--blue)}.accards button:nth-child(4){background:#7A5A00}.accards small{display:block;font-weight:600;opacity:.95}.accards b{font-size:24px;line-height:1.5}' +
-  '.achubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.achub{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--text)}.achub:hover{border-color:var(--blue);background:var(--sky)}.achub i{font-style:normal;font-size:28px;line-height:1.3}.achub b{font-size:17px;color:var(--navy)}.achub small{color:var(--muted);font-weight:600}.ach3{color:var(--navy);margin:20px 0 6px;font-size:17px}.acdet{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}.acdet summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:17px;color:var(--navy)}.acdet summary::before{content:"▾";margin-inline-end:2px}.acdet summary b{flex:1}.actbl tr.go{cursor:pointer}.actbl tr.go:hover td{background:var(--sky)}.actbl tfoot td{font-weight:800;color:var(--navy);background:#F1F6FC}.acflt input,.acflt select{width:auto;flex:1;min-width:140px}.acchip.bad{background:#FDE7E5;color:#A3211A}button.acchip{font-family:inherit;border:0;cursor:pointer;margin-top:5px;padding:3px 10px;text-align:start;line-height:1.6}button.acchip:hover{text-decoration:underline}.acsndq{border:2px solid #1A7A38;background:#F0FAF3;border-radius:14px;padding:12px 14px;margin:10px 0}.acsndq b{font-size:17px;color:var(--navy)}.acsndq .acseg{margin:10px 0 0}.acsndq.ok{font-weight:700;color:#1A7A38}.acpm{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);font-weight:700}.acrow.acpr{grid-template-columns:minmax(0,1fr) 150px 150px 150px}' +
+  '.achubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.achub{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--text)}.achub:hover{border-color:var(--blue);background:var(--sky)}.achub i{font-style:normal;font-size:28px;line-height:1.3}.achub b{font-size:17px;color:var(--navy)}.achub small{color:var(--muted);font-weight:600}.ach3{color:var(--navy);margin:20px 0 6px;font-size:17px}.acdet{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}.acdet summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:17px;color:var(--navy)}.acdet summary::before{content:"▾";margin-inline-end:2px}.acdet summary b{flex:1}.actbl tr.go{cursor:pointer}.actbl tr.go:hover td{background:var(--sky)}.actbl tfoot td{font-weight:800;color:var(--navy);background:#F1F6FC}.acflt input,.acflt select{width:auto;flex:1;min-width:140px}.acchip.bad{background:#FDE7E5;color:#A3211A}button.acchip{font-family:inherit;border:0;cursor:pointer;margin-top:5px;padding:3px 10px;text-align:start;line-height:1.6}button.acchip:hover{text-decoration:underline}.acsndq{border:2px solid #1A7A38;background:#F0FAF3;border-radius:14px;padding:12px 14px;margin:10px 0}.acsndq b{font-size:17px;color:var(--navy)}.acsndq .acseg{margin:10px 0 0}.acsndq.ok{font-weight:700;color:#1A7A38}.acrem{border:2px solid #E3A33B;background:#FFFBF2;border-radius:18px;padding:12px 16px;margin-bottom:16px}.acrem h3{margin:0;font-size:18px;color:var(--navy)}.acrem .acbar{margin:0}.acrem .acrow:last-child{border-bottom:0}.acrem details{margin-top:6px}.acrem summary{cursor:pointer;font-weight:700;color:var(--blue-2);padding:4px 0}.acrem .r{text-align:start}.acrem .ok{color:#1A7A38;font-weight:700;padding:6px 0}.acpm{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);font-weight:700}.acrow.acpr{grid-template-columns:minmax(0,1fr) 150px 150px 150px}' +
   '.acposb{width:100%;display:flex;align-items:center;gap:14px;text-align:start;background:linear-gradient(120deg,#0B3D6E,#1479D3);color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:12px}.acposb i{font-style:normal;font-size:30px;line-height:1}.acposb span{flex:1}.acposb b{display:block;font-size:20px}.acposb small{font-weight:600;opacity:.95}.acposb em{font-style:normal;font-size:24px}.acposr{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;font-weight:800;font-size:18px;margin-bottom:10px}.acposr .acnum{font-size:26px}.acwals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 14px}.acwals div{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.acwals small{display:block;color:var(--muted);font-weight:700}.acwals b{font-size:20px;color:var(--navy)}' +
   '.acwp{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px}.acwp button{background:#fff;border:2px solid var(--line);border-radius:13px;padding:9px 5px;color:var(--navy);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.45}.acwp button i{font-style:normal;font-size:20px}.acwp button small{font-size:12px;color:var(--muted)}.acwp button.on{border-color:var(--blue);background:var(--sky);box-shadow:0 0 0 2px var(--blue)}.acwp.need button{border-color:#E08A84}.acw1{color:#A3211A;font-size:13px;font-weight:700;margin-top:5px;min-height:1px}' +
   /* 🎨 الصفحة الرئيسية */
@@ -52,17 +52,58 @@ document.head.insertAdjacentHTML('beforeend', '<style id="accCss">' +
     try {
       const r = await api('accMe', { token });
       accMeR = { lv: r.lv || 0, pay: r.pay || 0, off: r.off || 0 };
-      if ((r.lv > 0 || r.pay > 0 || r.off > 0) && !$('navAcc')) { const b = document.createElement('button'); b.id = 'navAcc'; b.innerHTML = '<i>💰</i><span>الحسابات</span>'; b.onclick = () => window.page('acc'); nav.append(b); }
+      if ((r.lv > 0 || r.pay > 0 || r.off > 0) && !$('navAcc')) { const b = document.createElement('button'); b.id = 'navAcc'; b.innerHTML = '<i>💰</i><span>الحسابات</span><span class="nbadge hidden" id="accBadge"></span>'; b.onclick = () => window.page('acc'); nav.append(b); }
+      if (r.lv > 0) accRemGet();
     } catch (e) { if (/النت|fetch|network/i.test(msg(e))) setTimeout(() => { asked = ''; }, 30000); }
   }
   window.page = function (p) {
     page0(p);
     st.classList.toggle('hidden', p !== 'acc');
     if ($('navAcc')) $('navAcc').classList.toggle('on', p === 'acc');
-    if (p === 'acc') accLoad();
+    if (p === 'acc') accJob = accLoad();
   };
   check(); setInterval(check, 3000);
+  setInterval(() => { if (!document.hidden && token && accMeR.lv && st.classList.contains('hidden')) accRemGet(); }, 20 * 60000);
 })();
+// ---------- 🔔 تاسك إرسال الفاتورة: السيرفر بيحسبها (accRem_)، وبتبان للي ليه صلاحية الحسابات بس ----------
+let accJob = null, accRemX = { d: 3, list: [] };
+const accRemDue = () => accRemX.list.filter(x => x.now);
+function accRemSet(x) {
+  if (!x) return;
+  accRemX = x; const n = accRemDue().length, b = $('accBadge');
+  if (b) { b.textContent = n || ''; b.classList.toggle('hidden', !n); }
+  if (typeof hmNewPane === 'function') hmNewPane();
+  if (typeof hmHome === 'function') hmHome();
+}
+async function accRemGet() { const t = token; try { const r = await api('accRem', { token }); if (t === token) accRemSet(r); } catch (e) { /* السيرفر لسه قديم أو النت فصل: المرة الجاية */ } }
+// من «الجديد علينا» أو من الحسابات: يفتح إرسال الفاتورة على طول
+async function accRemGo(iid) {
+  if ($('pageAcc').classList.contains('hidden')) { window.page('acc'); await accJob; }
+  const v = acc && acc.invoices.find(x => x.id === iid); if (!v) return toast('مقدرتش أفتح الفاتورة - اعمل تحديث وجرّب تاني');
+  accInvCur = v; accWa();
+}
+const accRemWhen = x => x.n ? 'اتبعتت ' + accTimes(x.n) + ' • آخر مرة ' + accTm(x.last) : 'لسه ما اتبعتتش خالص';
+const accRemRow = x => '<div class="acrow"><div><b>ابعت فاتورة ' + esc(x.client) + '</b><small>فاتورة ' + esc(x.no) + ' • ' + accMon(x.month) + ' • ' + accRemWhen(x) + '</small></div><div class="c2">' + (x.now ? '<span class="acchip arr">' + (x.n ? 'ميعاد التذكير جه' : 'أول إرسال') + '</span>' : '<span class="acchip off">' + (x.days ? 'الجاي ' + accDay(x.due) : 'التكرار واقف') + '</span>') + '</div><div class="r">باقي ' + accP(x.owe) + '</div><div class="c4" style="display:flex;gap:6px">' +
+  (acc.lv === 3 ? '<button class="btn soft" title="ميعاد التكرار" aria-label="ميعاد تكرار ' + esc(x.client) + '" onclick="accRemDlg(\'' + x.cid + '\')">⏱️</button>' : '') + '<button class="btn ' + (x.now ? 'green' : 'soft') + '" style="flex:1" onclick="accRemGo(\'' + x.iid + '\')">💬 ابعت</button></div></div>';
+function accRemBox() {
+  const R = acc.rem; if (!R || !R.list.length) return '';
+  const now = R.list.filter(x => x.now), next = R.list.filter(x => !x.now);
+  return '<section class="acrem"><div class="acbar"><h3>🔔 فواتير محتاجة تتبعت' + (now.length ? ' (' + now.length + ')' : '') + '</h3><span class="sp"></span>' + (acc.lv === 3 ? '<button class="btn soft" onclick="accRemDlg(\'\')">⏱️ كل ' + accDays(R.d) + '</button>' : '<small>كل ' + accDays(R.d) + '</small>') + '</div>' +
+    (now.length ? now.map(accRemRow).join('') : '<div class="ok">✅ كله اتبعت، ومفيش تذكير مستني النهارده</div>') +
+    (next.length ? '<details><summary>اللي جاي والواقف (' + next.length + ')</summary>' + next.map(accRemRow).join('') + '</details>' : '') + '</section>';
+}
+const accDays = n => n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم';
+function accRemDlg(cid) {
+  const x = cid && acc.rem.list.find(y => y.cid === cid), c = cid && accCli(cid); if (cid && !x) return;
+  dlg('<div class="acf"><h3>ميعاد تكرار الإرسال</h3><p>' + (c ? esc(c.name) : 'لكل العملاء') + '</p>' + (c ? '<label for="arK">التكرار</label><select id="arK" onchange="$(\'arB\').classList.toggle(\'hidden\',this.value!==\'own\')">' + accOpt([['', 'زي الكل (كل ' + accDays(acc.rem.d) + ')'], ['own', 'ميعاد خاص بالعميل ده'], ['off', 'واقف: ما تفكرنيش بيه']], !x.own ? '' : x.days ? 'own' : 'off') + '</select>' : '') +
+    '<div id="arB"' + (c && !(x.own && x.days) ? ' class="hidden"' : '') + '><label for="arD">يتكرر كل كام يوم؟</label><input id="arD" type="number" min="1" max="60" inputmode="numeric" value="' + (c && x.days ? x.days : acc.rem.d) + '"></div><div class="hint">العدّ من آخر مرة اتبعتت. والتاسك بيقفل لوحده أول ما الحساب يتدفع كله.</div>' +
+    '<div class="end"><button class="btn" onclick="accRemSave(\'' + cid + '\')">💾 احفظ</button><button class="btn ghost" onclick="closeDlg()">رجوع</button></div></div>');
+}
+function accRemSave(cid) {
+  const k = $('arK') ? $('arK').value : 'own', n = $('arD').value.trim();
+  if (k === 'own' && !(Number(n) >= 1 && Number(n) <= 60)) return toast('اكتب عدد أيام من 1 لـ 60');
+  accSend('remSave', { cid, days: k === 'own' ? n : k === 'off' ? 0 : '' }, '✅ اتحفظ');
+}
 async function accLoad() {
   const box = $('pageAcc');
   if (!acc) box.innerHTML = '<div class="pane"><div class="empty"><span class="spin"></span></div></div>';
@@ -112,6 +153,7 @@ const accCName = id => { const c = accCli(id); return c ? c.name : ''; };
 const accBName = m => { const b = m.bid && accBrn(m.bid), c = accCli(m.cid); return b && c && c.group === 'نعم' ? b.name : ''; };
 
 function accRender() {
+  accRemSet(acc.rem);
   if (accV.cid && acc.lv && accCli(accV.cid)) return accRenderCli();
   accV.cid = '';
   const boss = acc.lv === 3; let t = accV.tab;
@@ -157,7 +199,7 @@ function accHome() {
   const inn = grp('gi', 'فلوس داخلة', 'العملاء واللي عليهم', [row('cli', on ? on + ' عميل • ' + acc.branches.filter(b => b.on).length + ' فرع شغال' : 'ضيف أول عميل'), row('inv', dr ? `<u>${dr}</u> مستنية اعتماد • ${acc.invoices.length} معتمدة` : acc.invoices.length + ' معتمدة'), row('svc', M.svc.length + ' خدمة في ' + accMon(acc.cur))]);
   const ou = grp('go', 'فلوس خارجة', 'اللي بنصرفه', [acc.pay && row('pay', acs ? acs.emps.filter(e => !e.end).length + ' موظف' + (acs.canClose && !acs.closed && acs.slips.length ? ' • <u>' + accMon(acs.month) + '</u> مستني' : acs.owe > 0 ? ' • باقي صرف ' + accM(acs.owe) : '') : 'موظفين وخصومات وسلف'), boss && row('exp', accExpT(acc.cur) ? accP(accExpT(acc.cur)) + ' في ' + accMon(acc.cur) : 'إيجار وإنترنت وكهرباء'), acc.off && row('off', aco && aco.open ? 'فيها ' + accP(aco.bal) + (aco.low && aco.bal < aco.low ? ' • <u>محتاجة فلوس</u>' : '') : acb && acb.open ? 'فيها ' + accP(acb.wal[acb.off]) + (acb.low && acb.wal[acb.off] < acb.low ? ' • <u>محتاجة فلوس</u>' : '') : 'عهدة المكتب ومصاريفها')]);
   const tr = grp('gt', 'المتابعة', 'الرصيد والنتيجة', [boss && row('box', acb && acb.open ? 'معانا ' + accP(acb.total) : 'اللي داخل واللي خارج والرصيد'), row('mon', 'إيراد وتحصيل وصافي كل شهر'), boss && row('set', 'الخدمات والصلاحيات وبيانات الدفع')]);
-  return `<div class="achome">${hero}${mid}<div class="acgs">${inn}${ou}${tr}</div></div>`;
+  return `<div class="achome">${hero}${accRemBox()}${mid}<div class="acgs">${inn}${ou}${tr}</div></div>`;
 }
 // اللي على العميل اتكوّن من إيه: سابق (اتفوتر قبل كده) + الجديد - المدفوع
 function accParts(c) {
@@ -417,7 +459,7 @@ function accInvTab() {
   const M = acc.month, ms = []; let y = +acc.cur.slice(0, 4), n = +acc.cur.slice(5);
   for (let i = 0; i < 12; i++) { ms.push([y + '-' + ('0' + n).slice(-2), ACC_MON[n - 1] + ' ' + y]); if (!--n) { n = 12; y--; } }
   const ds = acc.drafts, ok = ds.filter(d => !d.warn.length && !d.empty);
-  return '<div class="acbar"><h3 class="ach3" style="margin:0">مستنية اعتماد - شهر</h3><select id="accMonth" aria-label="شهر المسودات" style="width:auto" onchange="accV.month=this.value;accLoad()">' + accOpt(ms, M) + '</select><span class="sp"></span>' + (acc.lv === 3 && ok.length > 1 ? '<button class="btn green" onclick="accAllDlg()">✅ اعتمد الجاهز كله (' + ok.length + ')</button>' : '') + '</div>' +
+  return accRemBox() + '<div class="acbar"><h3 class="ach3" style="margin:0">مستنية اعتماد - شهر</h3><select id="accMonth" aria-label="شهر المسودات" style="width:auto" onchange="accV.month=this.value;accLoad()">' + accOpt(ms, M) + '</select><span class="sp"></span>' + (acc.lv === 3 && ok.length > 1 ? '<button class="btn green" onclick="accAllDlg()">✅ اعتمد الجاهز كله (' + ok.length + ')</button>' : '') + '</div>' +
     (ds.length ? ds.map(accDrRow).join('') : '<div class="empty" style="padding:18px">مفيش مسودات في الشهر ده</div>') +
     '<h3 class="ach3">الفواتير المعتمدة</h3><div class="acbar acflt"><input id="acIq" placeholder="🔍 اسم العميل أو رقم الفاتورة" value="' + esc(accV.iq || '') + '" oninput="accV.iq=this.value;accInvList()"><select id="acIs" aria-label="الحالة" onchange="accV.is=this.value;accInvList()">' + accOpt([['', 'كل الحالات'], ['no', 'عليها فلوس'], ['ok', 'مدفوعة']], accV.is || '') + '</select><select id="acId" aria-label="الإرسال" onchange="accV.sd=this.value;accInvList()">' + accOpt([['', 'اتبعتت ولا لأ: الكل'], ['no', 'لسه ما اتبعتتش'], ['ok', 'اتبعتت']], accV.sd || '') + '</select></div><div id="acInL"></div>';
 }
@@ -667,15 +709,23 @@ function accPaySave() {
   accSend('noteSave', { note }, '✅ اتحفظ');
 }
 // رسالة الواتساب: بيانات التحويل للفاتورة المعتمدة اللي عليها فلوس بس
+// الباقي دلوقتي على العميل لحد الفاتورة دي (نفس حسبة accRem_ في السيرفر)
+function accOwe(v) {
+  const c = accCli(v.cid); if (!c) return v.due;
+  const mv = acc.moves.filter(m => m.cid === c.id && !m.cancel && (m.type === 'دفعة' || (m.type === 'خصم' && !m.inv)));
+  return accR(c.open + accSum(acc.invoices.filter(x => x.cid === c.id && x.month <= v.month), x => x.subs + x.extra - x.disc) - accSum(mv, m => m.amount));
+}
 function accMsg(v) {
-  const p = accPayParse(), pay = [];
-  if (v.no && v.due > 0) {
+  const p = accPayParse(), pay = [], owe = v.no && v.due > 0 ? accOwe(v) : v.due, done = v.no && v.due > 0 && owe <= 0, part = owe > 0 && owe < v.due, again = !!(v.no && (v.snds || []).length && owe > 0);
+  if (v.no && v.due > 0 && !done) {
     if (p.num) pay.push('التحويل على إنستاباي أو فودافون كاش على الرقم ده:\n' + p.num);
     if (p.link) pay.push((p.num ? 'أو على لينك إنستاباي ده على طول:\n' : 'التحويل على لينك إنستاباي ده:\n') + p.link);
     if (p.more) pay.push(p.more);
   }
+  const sum = part ? 'إجمالي المطلوب في الفاتورة: ' + accM(v.due) + ' جنيه.\nاتدفع منهم: ' + accM(accR(v.due - owe)) + ' جنيه.\nالباقي: ' + accM(owe) + ' جنيه.' : '';
+  if (again) return ['السلام عليكم، إزي حضرتك يا فندم؟', 'بنفكّر حضرتك بفاتورة مدقق رقم ' + v.no + ' عن شهر ' + accMon(v.month) + '.\n' + (sum || 'المطلوب سداده: ' + accM(v.due) + ' جنيه.')].concat(pay, 'ولو حضرتك حوّلت المبلغ، ابعت لنا صورة التحويل.\nشكرًا لحضرتك.').join('\n\n');
   return ['السلام عليكم، إزي حضرتك يا فندم؟\nكل شهر وحضرتك طيب 🌷', 'دي ' + (v.no ? 'فاتورة مدقق رقم ' + v.no : 'مسودة فاتورة مدقق للمراجعة') + ' عن شهر ' + accMon(v.month) + '.\n' +
-    (v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لحضرتك: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص.')].concat(pay, 'شكرًا لحضرتك.').join('\n\n');
+    (done ? 'الفاتورة اتدفعت بالكامل.' : sum ? sum : v.due > 0 ? 'المطلوب سداده: ' + accM(v.due) + ' جنيه.' : v.due < 0 ? 'رصيد لحضرتك: ' + accM(-v.due) + ' جنيه.' : 'الحساب خالص.')].concat(pay, 'شكرًا لحضرتك.').join('\n\n');
 }
 let accInvCur = null;
 function accInvDlg(k, id) {

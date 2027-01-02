@@ -28,7 +28,7 @@ const HM_G = [
     { k: 'perf', t: 'أداء الدعم', n: () => hmToday(), s: 'فاتورة دخلت النهارده' },
     { k: 'ask', t: 'فهيم أفندي', s: 'حسابات ورصيد أصحاب المحلات' }]],
   ['المكتب', [
-    { k: 'acc', t: 'الحسابات', s: 'العملاء والفواتير والخزنة' },
+    { k: 'acc', t: 'الحسابات', badge: 'accBadge', s1: 'فواتير محتاجة تتبعت', s: 'العملاء والفواتير والخزنة' },
     { k: 'rnw', t: 'التجديدات', badge: 'rnwBadge', s1: 'محتاجة تجديد', s: 'السيرفرات والاشتراكات' },
     { k: 'lnk', t: 'اللينكات', s: 'لينكات الفروع والشيتات' },
     { k: 'sup', t: 'التطبيق المجمع', s: 'بحساب الدعم' }]]
@@ -116,17 +116,19 @@ async function hmTool(f) {
 // «الجديد علينا»: كل اللي لسه محدش استلمه في قايمة واحدة (والجودة: اللي مستني المراجعة)
 function hmNewPane() {
   if (!$('newPane')) return;
-  const qa = isQA(), kinds = qa ? [[ST_QA, 'مراجعة', '#6A3CB5']] : HM_NEW, base = hmAll(), late = hmTab('late').f;
-  const L = []; kinds.forEach(x => { const f = hmTab(x[0]).f; base.forEach(v => { if (f(v)) L.push([v, x]); }); });
+  const qa = isQA(), kinds = qa ? [[ST_QA, 'مراجعة', '#6A3CB5']] : HM_NEW.slice(), base = hmAll(), late = hmTab('late').f;
+  // تاسكات إرسال فواتير العملاء (accounts.js): للي ليه صلاحية الحسابات بس
+  const rem = typeof accRemDue === 'function' && !qa ? accRemDue() : []; if (rem.length) kinds.push(['rem', 'تحصيل', '#1F6F2B']);
+  const L = []; kinds.filter(x => x[0] !== 'rem').forEach(x => { const f = hmTab(x[0]).f; base.forEach(v => { if (f(v)) L.push([v, x]); }); });
   if (!kinds.some(x => x[0] === hmNewF)) hmNewF = 'all';
   const show = L.filter(x => hmNewF === 'all' || x[1][0] === hmNewF).sort((a, b) => qSort(a[0], b[0]));
   const name = v => v.kind === 'lu' ? (v.r.type === 'load' ? 'تحميل ' : 'تفريغ ') + v.driver : v.kind === 'jr' ? 'طلب جرد' : v.kind ? v.title : 'فاتورة ' + (v.supplier || 'من غير مورد');
   const go = v => v.kind === 'tk' ? "openTk('" + esc(v.id) + "')" : v.kind ? "openTask('" + v.kind + "','" + esc(v.id) + "')" : "openInv('" + esc(v.id) + "')";
   const box = document.querySelector('#newPane .nwl'), y = box ? box.scrollTop : 0;
-  hmPut('newPane', '<h3>' + (qa ? 'مستنية مراجعتك' : 'الجديد علينا') + ' <b>' + L.length + '</b></h3>' +
+  hmPut('newPane', '<h3>' + (qa ? 'مستنية مراجعتك' : 'الجديد علينا') + ' <b>' + (L.length + rem.length) + '</b></h3>' +
     (qa ? '' : '<div class="nwt">' + [['all', 'الكل']].concat(kinds).map(x => '<button class="' + (hmNewF === x[0] ? 'on' : '') + '" aria-pressed="' + (hmNewF === x[0]) + '" onclick="hmNewF=\'' + x[0] + '\';hmNewPane()">' + x[1] + '</button>').join('') + '</div>') +
-    '<div class="nwl">' + (show.length ? show.map(([v, k]) => '<button class="nwi" onclick="' + go(v) + '"><span class="a"><b>' + esc(name(v)) + '</b><i style="--c:' + k[2] + '">' + k[1] + '</i></span>' +
-      '<span class="b"><span>' + sdot(v.store) + esc(v.store) + '</span><span' + (late(v) ? ' class="l">متأخرة • ' : '>') + dt(qa ? v.doneAt : qTime(v)) + '</span></span></button>').join('') : '<div class="empty" style="padding:30px 10px">مفيش جديد 🎉</div>') + '</div>');
+    '<div class="nwl">' + (hmNewF === 'all' || hmNewF === 'rem' ? rem.map(x => '<button class="nwi" onclick="accRemGo(\'' + esc(x.iid) + '\')"><span class="a"><b>ابعت فاتورة ' + esc(x.client) + '</b><i style="--c:#1F6F2B">تحصيل</i></span><span class="b"><span>باقي ' + accP(x.owe) + '</span><span>' + (x.n ? 'اتبعتت ' + accTimes(x.n) : 'لسه ما اتبعتتش') + '</span></span></button>').join('') : '') + (show.length ? show.map(([v, k]) => '<button class="nwi" onclick="' + go(v) + '"><span class="a"><b>' + esc(name(v)) + '</b><i style="--c:' + k[2] + '">' + k[1] + '</i></span>' +
+      '<span class="b"><span>' + sdot(v.store) + esc(v.store) + '</span><span' + (late(v) ? ' class="l">متأخرة • ' : '>') + dt(qa ? v.doneAt : qTime(v)) + '</span></span></button>').join('') : rem.length && (hmNewF === 'all' || hmNewF === 'rem') ? '' : '<div class="empty" style="padding:30px 10px">مفيش جديد 🎉</div>') + '</div>');
   const nb = document.querySelector('#newPane .nwl'); if (nb && nb.scrollTop !== y) nb.scrollTop = y;
 }
 
