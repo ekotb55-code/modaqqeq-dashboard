@@ -31,14 +31,42 @@
   }
   // رجع للصفحة بعد ما كان سايبها: نجيب الميعاد تاني (مرة كل 5 دقايق بالكتير علشان طلبات جوجل)
   document.addEventListener('visibilitychange', () => { if (!document.hidden && wAt && token && Date.now() - wAt > 300000) winLoad(); });
+  // 🗓️ نوع المرتجع من الجدول: لون لكل حالة
+  const TY = { 'تالف': ['🗑️ تالف', '#D22B26', '#fff'], 'سليم': ['✅ سليم', '#1F9E3E', '#fff'], 'الاتنين': ['↔️ تالف وسليم', '#FFD23F', '#4A3600'], 'مقفول': ['🔒 مقفول', '#5B6478', '#fff'] };
+  const pill = m => { const t = TY[m] || [esc(m), '#5B6478', '#fff']; return '<b style="background:' + t[1] + ';color:' + t[2] + '">' + t[0] + '</b>'; };
+  let busy = false;
   function tile() {
-    if (!W) return wErr ? '<div class="h"><span>🕐 ميعاد المرتجع</span><button onclick="rvWinLoad()">جرّب تاني</button></div><div class="s">⚠️ الميعاد ما اتحمّلش</div>' : '';
-    if (!(W.all || (W.stores || []).length)) return '';
-    return '<div class="h"><span>🕐 ميعاد المرتجع</span>' + (W.canEdit ? '<button onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر' : 'حدّد') + '</button>' : '') + '</div>' +
-      '<div class="w">' + esc(W.win ? W.text.replace(/\s*\(.*\)\s*$/, '') : 'مش متحدد').replace(' لحد ', '<br>لحد ') + '</div>' +
-      '<div class="s">' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي' : '🔴 مقفول · الفوارغ بس') : 'الفروع تقدر تعمل مرتجع في أي وقت') + (W.all ? '' : ' · ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</div>' +
-      (wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس «عرض»</div>' : '');
+    const on = W && (W.all || (W.stores || []).length), ty = W && W.type;
+    const btn = '<button class="rl" title="تحديث" aria-label="تحديث" onclick="rvReload()"' + (busy ? ' disabled' : '') + '><span>🔄</span></button>';
+    return '<div class="h"><span>' + (W && !on ? '🗓️ نوع المرتجع' : '🕐 ميعاد المرتجع') + '</span>' + (on && W.canEdit ? '<button onclick="rvWinEdit()">✏️ ' + (W.win ? 'غيّر' : 'حدّد') + '</button>' : '<span style="margin-inline-start:auto"></span>') + btn + '</div>' +
+      (W ? '' : '<div class="s">' + (wErr ? '⚠️ الميعاد ما اتحمّلش - دوس 🔄' : '⏳ بيحمّل الميعاد…') + '</div>') +
+      (ty ? '<div class="ty">' + (ty.coming ? 'المرتجع الجاي:' : on ? 'نوع المرتجع:' : 'الأسبوع ده:') + ' ' + pill(ty.mode) + '</div>' +
+        (ty.ex.length ? '<div class="s">استثناء: ' + ty.ex.map(x => esc(sn(x.store)) + ' (' + esc((TY[x.mode] || [x.mode])[0]) + ')').join('، ') + '</div>' : '') : '') +
+      (!on ? '' : '<div class="w">' + esc(W.win ? W.text.replace(/\s*\([^()]*\)\s*$/, '') : 'الميعاد مش متحدد').replace(' لحد ', '<br>لحد ') + '</div>' +
+        '<div class="s">' + (W.win ? (W.open ? '🟢 مفتوح دلوقتي' : '🔴 مقفول · الفوارغ بس') : 'الفروع تقدر تعمل مرتجع في أي وقت') + (W.all ? '' : ' · ' + W.stores.map(s => esc(sn(s))).join('، ')) + '</div>') +
+      (W && wErr ? '<div class="s">⚠️ ما اتحدّثش - دوس 🔄</div>' : '') +
+      (dpCan('sch') ? '<button class="sc" onclick="rvSch()">🗓️ جدول المرتجعات</button>' : '');
   }
+  // 🔄 الميعاد والنوع والقايمة والأرقام، بنفس التواريخ والفلاتر
+  window.rvReload = async function () {
+    if (busy) return;
+    busy = true; winDraw();
+    try { await Promise.all([load(), winLoad()]); } finally { busy = false; winDraw(); }
+  };
+  // 🗓️ الجدول بقى نافذة من هنا بدل التاب: نفس #schSec بيتنقل جوه النافذة ويرجع مكانه
+  window.rvSch = function () {
+    const sec = $('schSec'), home = sec.parentNode, next = sec.nextSibling;
+    if (sec.closest('.rvsch')) return;
+    const b = document.createElement('div'); b.className = 'rvsch';
+    b.style.cssText = 'position:fixed;inset:0;background:rgba(11,30,50,.45);display:flex;align-items:center;justify-content:center;padding:12px;z-index:25';
+    b.innerHTML = '<div class="mbox" style="background:#F4F6FB"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><h3 style="margin:0;color:var(--navy);flex:1">🗓️ جدول المرتجعات</h3><button class="btn ghost" data-x>✕ قفل</button></div></div>';
+    b.firstChild.appendChild(sec); sec.classList.remove('hidden'); document.body.appendChild(b);
+    const key = e => { if (e.key === 'Escape') close(); };
+    const close = () => { document.removeEventListener('keydown', key); sec.classList.add('hidden'); home.insertBefore(sec, next); b.remove(); };
+    b.onclick = e => { if (e.target === b || e.target.closest('[data-x]')) close(); };
+    document.addEventListener('keydown', key);
+    schLoad();
+  };
   window.rvWinTile = tile;
   function winDraw() { const e = $('rvWinRet'); if (e) e.innerHTML = tile(); }
   const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');

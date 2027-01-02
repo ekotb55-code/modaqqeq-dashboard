@@ -255,6 +255,12 @@
   .rhero .rh-win { background: rgba(255,255,255,.16); border-radius: 16px; padding: 10px 14px; flex: 0 1 auto; max-width: 330px; }
   .rhero .rh-win .h { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; }
   .rhero .rh-win .h button { margin-inline-start: auto; border: 0; border-radius: 10px; padding: 5px 11px; font: inherit; font-size: 13px; font-weight: 800; background: #FFD23F; color: #12305E; cursor: pointer; }
+  .rhero .rh-win .h button + button { margin-inline-start: 0; }
+  .rhero .rh-win .h .rl { background: rgba(255,255,255,.22); color: #fff; padding: 5px 9px; } .rhero .rh-win .h .rl:disabled { cursor: default; opacity: .8; }
+  .rhero .rh-win .h .rl span { display: inline-block; } .rhero .rh-win .h .rl:disabled span { animation: rvspin 1s linear infinite; } @keyframes rvspin { to { transform: rotate(360deg); } }
+  .rhero .rh-win .ty { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; margin-top: 8px; }
+  .rhero .rh-win .ty b { border-radius: 10px; padding: 2px 11px; font-size: 14.5px; }
+  .rhero .rh-win .sc { display: block; width: 100%; margin-top: 8px; border: 1.5px solid rgba(255,255,255,.45); border-radius: 11px; padding: 7px 10px; font: inherit; font-size: 13.5px; font-weight: 800; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; }
   .rhero .rh-win .w { font-size: 15.5px; font-weight: 800; line-height: 1.6; margin-top: 4px; }
   .rhero .rh-win .s { font-size: 12px; color: rgba(255,255,255,.88); font-weight: 700; margin-top: 2px; }
   @media (max-width: 700px) { .rhero .rh-win { flex: 1 1 100%; max-width: none; } }
@@ -583,7 +589,7 @@
       <button class="tab" id="tabDiff" onclick="showTab('diff')">📦 فروقات الاستلام<span class="bd hidden" id="diffBd"></span></button>
       <button class="tab" id="tabStag" onclick="showTab('stag')">📉 الأصناف الراكدة</button>
       <button class="tab" id="tabCol" onclick="showTab('col')">💰 التحصيل اليومي</button>
-      <button class="tab" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
+      <button class="tab hidden" id="tabSch" onclick="showTab('sch')">🗓️ جدول المرتجعات</button>
       <button class="tab" id="tabOrd" onclick="showTab('ord')">🧾 طلب الفروع</button>
       <button class="tab" id="tabPs" onclick="showTab('ps')">💲 تحديث الأسعار</button>
       <button class="tab hidden" id="tabRg" onclick="showTab('rg')">🧭 مراجعات الاستلام<span class="bd hidden" id="rgBd"></span></button>
@@ -777,7 +783,7 @@ function dpCan(k) { return !myPerm || myRole === 'مدير' || (myPerm[k] || 0) 
 function dpSave() { try { localStorage.setItem('retd', JSON.stringify({ token, me, role: myRole, perm: myPerm })); } catch (e) {} }
 function dpApply() {
   const boss = myRole === 'مدير';
-  DP_TABS.forEach(x => { $(x[1]).classList.toggle('hidden', !dpCan(x[0])); document.body.classList.toggle('ro-' + x[0], !!myPerm && !boss && myPerm[x[0]] < 2); });
+  DP_TABS.forEach(x => { $(x[1]).classList.toggle('hidden', !dpCan(x[0]) || x[0] === 'sch' && dpCan('ret')); /* الجدول جوه مربع الميعاد، والتاب للي مش معاه المرتجعات بس */ document.body.classList.toggle('ro-' + x[0], !!myPerm && !boss && myPerm[x[0]] < 2); });
   const staff = boss || myRole === 'مدير المخزن'; // DashStaff.gs
   $('tabPerm').classList.toggle('hidden', !staff);
   if (window.rgBoot) window.rgBoot(); // 🧭 مراجعات الاستلام (area.js) - المدير ومدير المخزن بس
@@ -1095,7 +1101,7 @@ async function schSet(week, store, mode) {
     : 'كل الفروع في أسبوع ' + rng + ' يبقى المرتجع «' + mode + '»' + (mode === 'مقفول' ? ' (مفيش مرتجعات خالص)' : '') + '؟' + (w.cur ? '\n\n⚠️ ده الأسبوع الحالي — القرار هيمشي على الفروع من دلوقتي.' : '');
   if (!confirm(q)) return;
   schBusy = true;
-  try { schData = await api('rsSet', { week, store, mode }); schDraw(); toast('اتحفظ ✓'); }
+  try { schData = await api('rsSet', { week, store, mode }); schDraw(); toast('اتحفظ ✓'); if (dpCan('ret') && window.rvWinLoad) rvWinLoad(); }
   catch (e) { alert('❌ ' + msg(e)); }
   schBusy = false;
 }
@@ -3440,7 +3446,7 @@ async function psPdf(id) {
   doPrint(h, 'تقرير تحديث ' + (m.label || 'الأسعار') + ' - ' + (m.date || '') + ' - أبو سمرة');
 }
 </script>
-<script src="review.js?v=4"></script>
+<script src="review.js?v=5"></script>
 <script src="rep.js?v=7"></script>
 <script src="collect.js?v=12"></script>
 <script src="c90.js?v=1"></script>
