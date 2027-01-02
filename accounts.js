@@ -16,7 +16,7 @@ document.head.insertAdjacentHTML('beforeend', '<style id="accCss">' +
   '#pageAcc h2{margin:0;color:var(--navy);font-size:21px}.acbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.acbar .sp{flex:1}' +
   '.actabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px;overflow-x:auto}.actabs button{background:none;border-radius:0;color:var(--muted);padding:9px 14px;white-space:nowrap;border-bottom:3px solid transparent;margin-bottom:-2px}.actabs button.on{color:var(--blue-2);border-color:var(--blue)}' +
   '.accards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:16px}.accards button{border-radius:16px;padding:12px 16px;color:#fff;background:var(--navy);text-align:start;display:flex;flex-direction:column;align-items:flex-start;transition:transform .12s}.accards button:hover{transform:translateY(-2px)}.accards em{font-style:normal;font-size:12.5px;margin-top:auto;padding-top:6px;text-decoration:underline;text-underline-offset:3px}.accards button:nth-child(2){background:#1A8A3E}.accards button:nth-child(3){background:var(--blue)}.accards button:nth-child(4){background:#7A5A00}.accards small{display:block;font-weight:600;opacity:.95}.accards b{font-size:24px;line-height:1.5}' +
-  '.achubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.achub{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--text)}.achub:hover{border-color:var(--blue);background:var(--sky)}.achub i{font-style:normal;font-size:28px;line-height:1.3}.achub b{font-size:17px;color:var(--navy)}.achub small{color:var(--muted);font-weight:600}.ach3{color:var(--navy);margin:20px 0 6px;font-size:17px}.acdet{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}.acdet summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:17px;color:var(--navy)}.acdet summary::before{content:"▾";margin-inline-end:2px}.acdet summary b{flex:1}.actbl tr.go{cursor:pointer}.actbl tr.go:hover td{background:var(--sky)}.actbl tfoot td{font-weight:800;color:var(--navy);background:#F1F6FC}.acflt input,.acflt select{width:auto;flex:1;min-width:140px}.acchip.bad{background:#FDE7E5;color:#A3211A}.acpm{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);font-weight:700}.acrow.acpr{grid-template-columns:minmax(0,1fr) 150px 150px 150px}' +
+  '.achubs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}.achub{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px;text-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;color:var(--text)}.achub:hover{border-color:var(--blue);background:var(--sky)}.achub i{font-style:normal;font-size:28px;line-height:1.3}.achub b{font-size:17px;color:var(--navy)}.achub small{color:var(--muted);font-weight:600}.ach3{color:var(--navy);margin:20px 0 6px;font-size:17px}.acdet{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:10px}.acdet summary{display:flex;justify-content:space-between;gap:10px;cursor:pointer;font-size:17px;color:var(--navy)}.acdet summary::before{content:"▾";margin-inline-end:2px}.acdet summary b{flex:1}.actbl tr.go{cursor:pointer}.actbl tr.go:hover td{background:var(--sky)}.actbl tfoot td{font-weight:800;color:var(--navy);background:#F1F6FC}.acflt input,.acflt select{width:auto;flex:1;min-width:140px}.acchip.bad{background:#FDE7E5;color:#A3211A}button.acchip{font-family:inherit;border:0;cursor:pointer;margin-top:5px;padding:3px 10px;text-align:start;line-height:1.6}button.acchip:hover{text-decoration:underline}.acsndq{border:2px solid #1A7A38;background:#F0FAF3;border-radius:14px;padding:12px 14px;margin:10px 0}.acsndq b{font-size:17px;color:var(--navy)}.acsndq .acseg{margin:10px 0 0}.acsndq.ok{font-weight:700;color:#1A7A38}.acpm{display:flex;flex-direction:column;font-size:12.5px;color:var(--muted);font-weight:700}.acrow.acpr{grid-template-columns:minmax(0,1fr) 150px 150px 150px}' +
   '.acposb{width:100%;display:flex;align-items:center;gap:14px;text-align:start;background:linear-gradient(120deg,#0B3D6E,#1479D3);color:#fff;border-radius:18px;padding:14px 18px;margin-bottom:12px}.acposb i{font-style:normal;font-size:30px;line-height:1}.acposb span{flex:1}.acposb b{display:block;font-size:20px}.acposb small{font-weight:600;opacity:.95}.acposb em{font-style:normal;font-size:24px}.acposr{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:16px;padding:14px 18px;font-weight:800;font-size:18px;margin-bottom:10px}.acposr .acnum{font-size:26px}.acwals{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:10px 0 14px}.acwals div{border:1.5px solid var(--line);border-radius:14px;padding:10px 14px}.acwals small{display:block;color:var(--muted);font-weight:700}.acwals b{font-size:20px;color:var(--navy)}' +
   '.acwp{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:7px}.acwp button{background:#fff;border:2px solid var(--line);border-radius:13px;padding:9px 5px;color:var(--navy);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:1px;line-height:1.45}.acwp button i{font-style:normal;font-size:20px}.acwp button small{font-size:12px;color:var(--muted)}.acwp button.on{border-color:var(--blue);background:var(--sky);box-shadow:0 0 0 2px var(--blue)}.acwp.need button{border-color:#E08A84}.acw1{color:#A3211A;font-size:13px;font-weight:700;margin-top:5px;min-height:1px}' +
   /* 🎨 الصفحة الرئيسية */
@@ -374,7 +374,40 @@ function accInvStat() {
   return out;
 }
 const accStChip = x => x.left <= 0 ? '<span class="acchip inv">مدفوعة</span>' : x.left < x.own ? '<span class="acchip arr">باقي منها ' + accP(x.left) + '</span>' : '<span class="acchip bad">لسه ما اتدفعتش</span>';
-const accInvRow = (v, st) => '<div class="acrow"><div><b>' + esc(v.client) + '</b><small>فاتورة ' + esc(v.no) + ' • ' + accMon(v.month) + ' • ' + accDay(v.at.slice(0, 10)) + '</small></div><div class="c2">' + accStChip(st[v.id]) + '</div><div class="r">' + accP(st[v.id].own) + '</div><button class="btn soft c4" onclick="accInvDlg(\'i\',\'' + v.id + '\')">افتح / ابعت</button></div>';
+// سجل الإرسال: السيرفر بيرجّع snds لكل فاتورة معتمدة، الأقدم فالأحدث
+const accTm = t => { const h = +t.slice(11, 13); return accDay(t.slice(0, 10)) + ' ' + (h % 12 || 12) + ':' + t.slice(14, 16) + ' ' + (h < 12 ? 'ص' : 'م'); };
+const accTimes = n => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : n <= 10 ? n + ' مرات' : n + ' مرة';
+// دفعة أو خصم اتسجلوا بعد آخر إرسال ولسه فيه باقي
+const accSndNew = (v, x) => { const l = v.snds || [], t = l.length && l[l.length - 1].at; return !!t && x.left > 0 && x.left < x.own && acc.moves.some(m => m.cid === v.cid && !m.cancel && (m.type === 'دفعة' || (m.type === 'خصم' && !m.inv)) && m.at > t); };
+const accSndChip = (v, x) => { const l = v.snds || [], n = l.length; return '<button class="acchip ' + (n ? 'inv' : 'off') + '" title="سجل الإرسال" onclick="accSndDlg(\'' + v.id + '\')">' + (n ? '📤 اتبعتت ' + accTimes(n) + ' • آخر مرة ' + accTm(l[n - 1].at) : 'لسه ما اتبعتتش') + '</button>' + (accSndNew(v, x) ? '<br><span class="acchip arr" style="margin-top:5px">⚠️ اتدفع منها بعد آخر إرسال</span>' : ''); };
+function accSndDlg(id) {
+  const v = acc.invoices.find(x => x.id === id); if (!v) return;
+  const l = (v.snds || []).slice().reverse(), now = new Date(), two = n => ('0' + n).slice(-2);
+  accForm = { rid: accRid() };
+  dlg('<div class="acf"><h3>سجل إرسال فاتورة ' + esc(v.no) + '</h3><p>' + esc(v.client) + ' • ' + accMon(v.month) + '</p>' +
+    (l.length ? accTbl(['#', 'اتبعتت إمتى', 'إيه', 'مين بعتها', ''], l.map((x, i) => [l.length - i, accTm(x.at), esc(x.kind) + (x.old ? ' <span class="acchip off">متسجل بإيدك</span>' : ''), esc(x.by), x.del ? '<button class="btn soft" onclick="accSndDel(\'' + v.id + '\',\'' + x.id + '\')">مسح</button>' : ''])) : '<div class="empty" style="padding:18px">لسه ما اتبعتتش للعميل</div>') +
+    '<details style="margin-top:14px"' + (l.length ? '' : ' open') + '><summary style="cursor:pointer;font-weight:700;color:var(--blue-2)">＋ سجّل إرسال قديم</summary><div class="two"><div><label for="asD">يوم الإرسال</label><input id="asD" type="date" min="' + v.at.slice(0, 10) + '" max="' + acc.today + '" value="' + acc.today + '"></div><div><label for="asH">الساعة</label><input id="asH" type="time" value="' + two(now.getHours()) + ':' + two(now.getMinutes()) + '"></div></div><label for="asK">اتبعتت إيه؟</label><select id="asK">' + accOpt(['صورة', 'PDF'], 'صورة') + '</select><div class="end"><button class="btn" onclick="accSndOld(\'' + v.id + '\')">💾 سجّل</button></div></details>' +
+    '<div class="end"><button class="btn ghost" onclick="closeDlg()">رجوع</button></div></div>');
+}
+async function accSndOld(id) {
+  const d = $('asD').value, h = $('asH').value; if (!d || !h) return toast('اختار اليوم والساعة');
+  if (await accSend('sndAdd', { rid: accForm.rid, iid: id, kind: $('asK').value, at: d + ' ' + h.slice(0, 5) }, '✅ اتسجل الإرسال', true)) accSndDlg(id);
+}
+async function accSndDel(id, sid) { if (await accSend('sndCancel', { id: sid }, 'اتمسح من السجل', true)) accSndDlg(id); }
+// بعد زرار الإرسال: الداش بورد ما يعرفش اللي حصل في الواتساب، فبيسأل
+function accSndAsk() {
+  const o = accSh, q = $('acSndQ'); if (!o || !o.iid || !q) return;
+  o.rid = accRid(); o.sk = accShImg() ? 'صورة' : 'PDF';
+  q.innerHTML = '<div class="acsndq" role="status"><b>' + (accShImg() ? 'الصورة اتبعتت' : 'الملف اتبعت') + ' للعميل؟</b><div class="hint">ابعتها من الواتساب الأول، وبعدها ارجع هنا وأكّد.</div><div class="acseg"><button type="button" class="btn green" style="background:#1A7A38;color:#fff" onclick="accSndYes()">✅ أيوه، اتبعتت</button><button type="button" class="btn" onclick="$(\'acSndQ\').innerHTML=\'\'">لأ</button></div></div>';
+  q.scrollIntoView({ block: 'nearest' });
+}
+async function accSndYes() {
+  const o = accSh, r = await accSend('sndAdd', { rid: o.rid, iid: o.iid, kind: o.sk }, '✅ اتسجل الإرسال', true);
+  if (!r || !$('acSndQ')) return;
+  const v = acc.invoices.find(x => x.id === o.iid);
+  $('acSndQ').innerHTML = '<div class="acsndq ok" role="status">✅ اتسجلت. الفاتورة دي اتبعتت ' + accTimes((v.snds || []).length) + '.</div>';
+}
+const accInvRow = (v, st) => '<div class="acrow"><div><b>' + esc(v.client) + '</b><small>فاتورة ' + esc(v.no) + ' • ' + accMon(v.month) + ' • ' + accDay(v.at.slice(0, 10)) + '</small></div><div class="c2">' + accStChip(st[v.id]) + '<br>' + accSndChip(v, st[v.id]) + '</div><div class="r">' + accP(st[v.id].own) + '</div><button class="btn soft c4" onclick="accInvDlg(\'i\',\'' + v.id + '\')">افتح / ابعت</button></div>';
 const accDrRow = d => '<div class="acrow"><div><b>' + esc(d.client) + '</b><small>' + accMon(d.month) + ' • اشتراكات ' + accM(d.subs) + (d.extra ? ' + خدمات ومصاريف ' + accM(d.extra) : '') + (d.prev ? ' + سابق ' + accM(d.prev) : '') + (d.disc ? ' − خصم ' + accM(d.disc) : '') + (d.paid ? ' − مدفوع ' + accM(d.paid) : '') + '</small>' + (d.warn.length ? '<small class="acdue">⚠️ ' + d.warn.map(esc).join('، ') + '</small>' : '') + '</div><div class="c2"><span class="acchip arr">مسودة</span></div><div class="r">' + accP(d.due) + '</div><button class="btn c4" onclick="accInvDlg(\'d\',\'' + d.cid + '\')">راجع</button></div>';
 function accCliInv(c) {
   const st = accInvStat(), l = acc.invoices.filter(v => v.cid === c.id).slice().reverse(), d = acc.drafts.find(x => x.cid === c.id);
@@ -386,10 +419,10 @@ function accInvTab() {
   const ds = acc.drafts, ok = ds.filter(d => !d.warn.length && !d.empty);
   return '<div class="acbar"><h3 class="ach3" style="margin:0">مستنية اعتماد - شهر</h3><select id="accMonth" aria-label="شهر المسودات" style="width:auto" onchange="accV.month=this.value;accLoad()">' + accOpt(ms, M) + '</select><span class="sp"></span>' + (acc.lv === 3 && ok.length > 1 ? '<button class="btn green" onclick="accAllDlg()">✅ اعتمد الجاهز كله (' + ok.length + ')</button>' : '') + '</div>' +
     (ds.length ? ds.map(accDrRow).join('') : '<div class="empty" style="padding:18px">مفيش مسودات في الشهر ده</div>') +
-    '<h3 class="ach3">الفواتير المعتمدة</h3><div class="acbar acflt"><input id="acIq" placeholder="🔍 اسم العميل أو رقم الفاتورة" value="' + esc(accV.iq || '') + '" oninput="accV.iq=this.value;accInvList()"><select id="acIs" aria-label="الحالة" onchange="accV.is=this.value;accInvList()">' + accOpt([['', 'كل الحالات'], ['no', 'عليها فلوس'], ['ok', 'مدفوعة']], accV.is || '') + '</select></div><div id="acInL"></div>';
+    '<h3 class="ach3">الفواتير المعتمدة</h3><div class="acbar acflt"><input id="acIq" placeholder="🔍 اسم العميل أو رقم الفاتورة" value="' + esc(accV.iq || '') + '" oninput="accV.iq=this.value;accInvList()"><select id="acIs" aria-label="الحالة" onchange="accV.is=this.value;accInvList()">' + accOpt([['', 'كل الحالات'], ['no', 'عليها فلوس'], ['ok', 'مدفوعة']], accV.is || '') + '</select><select id="acId" aria-label="الإرسال" onchange="accV.sd=this.value;accInvList()">' + accOpt([['', 'اتبعتت ولا لأ: الكل'], ['no', 'لسه ما اتبعتتش'], ['ok', 'اتبعتت']], accV.sd || '') + '</select></div><div id="acInL"></div>';
 }
 function accInvList() {
-  const q = accNorm(accV.iq), st = accInvStat(), l = acc.invoices.filter(v => (!q || accNorm(v.client).includes(q) || String(v.no).includes(q)) && (!accV.is || (st[v.id].left > 0) === (accV.is === 'no'))).sort((a, b) => b.no - a.no);
+  const q = accNorm(accV.iq), st = accInvStat(), l = acc.invoices.filter(v => (!q || accNorm(v.client).includes(q) || String(v.no).includes(q)) && (!accV.is || (st[v.id].left > 0) === (accV.is === 'no')) && (!accV.sd || !!(v.snds || []).length === (accV.sd === 'ok'))).sort((a, b) => b.no - a.no);
   $('acInL').innerHTML = l.map(v => accInvRow(v, st)).join('') || '<div class="empty" style="padding:18px">' + (acc.invoices.length ? 'مفيش نتيجة' : 'لسه مفيش فواتير معتمدة') + '</div>';
 }
 function accSetTab() {
@@ -660,7 +693,7 @@ async function accApprove() {
 let accWaF = null, accWaTo = '';
 function accWa() {
   const v = accInvCur, c = accCli(v.cid);
-  accShare({ title: 'مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب', wa: c ? c.wa : '', who: v.client, draft: !v.no, make: () => accPdfFile(v), imgs: () => accImgFiles(v), back: () => accInvDlg(v.no ? 'i' : 'd', v.no ? v.id : v.cid),
+  accShare({ title: 'مشاركة ' + (v.no ? 'الفاتورة' : 'المسودة') + ' على واتساب', wa: c ? c.wa : '', who: v.client, draft: !v.no, iid: v.no ? v.id : '', make: () => accPdfFile(v), imgs: () => accImgFiles(v), back: () => accInvDlg(v.no ? 'i' : 'd', v.no ? v.id : v.cid),
     text: accMsg(v) });
 }
 let accShBack = null, accSh = null;
@@ -668,7 +701,7 @@ const accShImg = () => !!accSh && accSh.kind === 'img';
 function accShare(o) {
   accWaTo = o.wa || ''; accShBack = o.back; accSh = Object.assign({ kind: o.imgs ? 'img' : 'pdf', got: {} }, o);
   dlg('<div class="acf" id="acWaBox"><h3>' + esc(o.title) + '</h3>' + (o.imgs ? '<label>تتبعت إزاي؟</label><div class="acseg" id="acWaK"><button type="button" data-k="img" onclick="accShKind(\'img\')">🖼️ صورة</button><button type="button" data-k="pdf" onclick="accShKind(\'pdf\')">📄 ملف PDF</button></div>' : '') +
-    '<label for="acWaT">الرسالة</label><textarea id="acWaT" rows="' + (o.imgs ? 9 : 4) + '">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، ومكتوب عليها «مسودة للمراجعة».</div>' : '') + '<div id="acWaB"></div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
+    '<div id="acSndQ"></div><label for="acWaT">الرسالة</label><textarea id="acWaT" rows="' + (o.imgs ? 9 : 4) + '">' + esc(o.text) + '</textarea>' + (o.draft ? '<div class="acwarn" style="margin-top:8px">دي لسه مسودة، ومكتوب عليها «مسودة للمراجعة».</div>' : '') + '<div id="acWaB"></div><div class="end"><button class="btn ghost" onclick="accShBack()">رجوع</button></div></div>');
   accShKind(accSh.kind);
 }
 function accShKind(k) {
@@ -690,15 +723,15 @@ function accShKind(k) {
 const accCanCopy = () => !!(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) && matchMedia('(hover: hover)').matches;
 async function accWaShare() {
   const t = $('acWaT').value; try { navigator.clipboard.writeText(t).catch(() => {}); } catch (e) { /* من غير نسخ */ }
-  try { await navigator.share({ files: accWaF, text: t }); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة مش شغالة على الجهاز ده - استعمل «افتح الشات»'); }
+  try { await navigator.share({ files: accWaF, text: t }); accSndAsk(); } catch (e) { if (e.name !== 'AbortError') toast('المشاركة مش شغالة على الجهاز ده - استعمل «افتح الشات»'); }
 }
-async function accWaDown() { for (const f of accWaF) { accSaveFile(f); await new Promise(ok => setTimeout(ok, 500)); } }
+async function accWaDown() { for (const f of accWaF) { accSaveFile(f); await new Promise(ok => setTimeout(ok, 500)); } accSndAsk(); }
 async function accWaChat() {
   const fs = accWaF, url = 'https://wa.me/' + accWaTo + '?text=' + encodeURIComponent($('acWaT').value); let done = false;
   if (accShImg() && accCanCopy()) try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': fs[0] })]); done = true; } catch (e) { done = false; }
   (done ? fs.slice(1) : fs).forEach(accSaveFile);
   if (accShImg()) toast(done ? '✅ الصورة اتنسخت - دوس Ctrl+V في الشات' : 'الصورة نزلت عندك - ارفقها في الشات');
-  const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = url; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement('a'); a.target = '_blank'; a.rel = 'noopener'; a.href = url; document.body.appendChild(a); a.click(); a.remove(); accSndAsk();
 }
 const accLoad1 = src => new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('مقدرتش أجهّز الملف - اتأكد من النت وجرّب تاني')); document.head.appendChild(s); });
 // ملف PDF: كل حتة بتتصور لوحدها علشان الجدول ما يتقطعش في نص سطر
